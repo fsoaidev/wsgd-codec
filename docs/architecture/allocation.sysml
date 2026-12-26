@@ -110,6 +110,8 @@ package WsgdAllocation {
     satisfy configuration.allowEnvironmentNames by project.codec.api;
     satisfy configuration.allowEnvironmentNames by project.codec.evaluator;
     satisfy configuration.reportMachineDependency by project.codec.loader.checker;
+    satisfy configuration.configureDescriptionCharset by project.codec.api;
+    satisfy configuration.configureDescriptionCharset by project.codec.loader.reader;
 
     /* ISO/IEC 25010: functional suitability */
     satisfy functionalSuitability.testEveryConstruct by project.tests;

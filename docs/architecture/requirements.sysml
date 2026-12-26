@@ -92,6 +92,7 @@ package WsgdRequirements {
         requirement <'FR-CFG-002'> configureLimits;
         requirement <'FR-CFG-003'> allowEnvironmentNames;
         requirement <'FR-CFG-004'> reportMachineDependency;
+        requirement <'FR-CFG-005'> configureDescriptionCharset;
     }
     requirement functionalSuitability {
         doc /* ISO/IEC 25010: functional suitability */

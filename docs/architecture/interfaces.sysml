@@ -26,7 +26,8 @@ package WsgdInterfaces {
     /* Configuration */
     enum def Direction { enum fromSide; enum toSide; }
     item def CodecOptions {
-        attribute charsetName : String;
+        attribute stringCharset : String;
+        attribute descriptionCharset : String;
         attribute allowedEnvironmentNames : String[0..*];
         item limits : LimitSet;
     }

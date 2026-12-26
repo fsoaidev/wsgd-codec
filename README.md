@@ -22,6 +22,7 @@ carry out their own safety analysis.
 - [Threat model](docs/security/threat-model.md)
 - [Architecture](docs/architecture/README.md)
 - [Architecture decisions](docs/adr/README.md)
+- [Public API](docs/api/public-api.md)
 
 ## Relation to WSGD
 

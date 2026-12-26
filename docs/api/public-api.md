@@ -223,6 +223,10 @@ public interface DescriptionSource {
 }
 ```
 
+- `ofDirectory` gives an `AccessDeniedException` for a name that leads out of the
+  folder. With this source, `load` reports the code `INCLUDE_REFUSED`.
+- With any other source, an `IOException` or a `null` stream gives the code
+  `SOURCE_UNREADABLE`. Its unchecked exceptions reach the caller unchanged.
 - The library stops reading at the limit `DESCRIPTION_FILE_SIZE`.
 - Names of included files are resolved from the root folder, even when a file in
   a subfolder includes another (AMB-18).
@@ -328,7 +332,7 @@ E (encode).
 | `SYNTAX_ERROR` | L | The text breaks the grammar | FR-DSC-003 |
 | `UNDEFINED_NAME` | L | A name is used but not defined | FR-DSC-004 |
 | `DUPLICATE_NAME` | L | A type, constant or function is defined twice | FR-DSC-004 |
-| `INVALID_DEFINITION` | L | A definition breaks a rule, such as a zero quantum | FR-DSC-004 |
+| `INVALID_DEFINITION` | L | A definition breaks a rule, such as a zero quantum, or a mandatory keyword is missing | FR-DSC-004 |
 | `INVALID_NO_STATEMENT` | L | `ns` is not allowed on the type, or does not fit it | FR-DSC-010 |
 | `INCLUDE_CYCLE` | L | A file includes itself | FR-DSC-007 |
 | `INCLUDE_REFUSED` | L | An include leads out of the root folder | QR-SEC-004 |

@@ -62,18 +62,24 @@ class ArchitectureTest {
 
     /** Internal packages, each with the internal packages that it may use. */
     private static final Map<String, Set<String>> ALLOWED = new TreeMap<>(Map.ofEntries(
-            Map.entry("loader", Set.of("model", "length", "diagnostics", "limits")),
-            Map.entry("decoder", Set.of("model", "evaluator", "converter", "keys", "bits", "diagnostics", "limits")),
-            Map.entry("encoder",
-                    Set.of("model", "evaluator", "length", "converter", "keys", "bits", "diagnostics", "limits")),
-            Map.entry("evaluator", Set.of("model", "bits", "diagnostics", "limits")),
-            Map.entry("length", Set.of("model")),
-            Map.entry("converter", Set.of("model", "bits")),
-            Map.entry("bits", Set.of("limits")),
+            Map.entry("loader", Set.of("model", "length", "failure", "diagnostics", "limits")),
+            Map.entry("decoder", Set.of(
+                    "model", "evaluator", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
+            Map.entry("encoder", Set.of(
+                    "model", "evaluator", "length", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
+            Map.entry("evaluator", Set.of("model", "bits", "failure", "diagnostics", "limits")),
+            Map.entry("length", Set.of("model", "failure")),
+            Map.entry("converter", Set.of("model", "bits", "failure")),
+            Map.entry("bits", Set.of("failure", "limits")),
             Map.entry("model", Set.of()),
-            Map.entry("keys", Set.of()),
-            Map.entry("diagnostics", Set.of()),
-            Map.entry("limits", Set.of())));
+            Map.entry("keys", Set.of("failure")),
+            Map.entry("diagnostics", Set.of("failure")),
+            Map.entry("limits", Set.of("failure")),
+            Map.entry("failure", Set.of())));
+
+    /** Exceptions that only the entry points create (ADR 0023). */
+    private static final Set<String> PUBLIC_EXCEPTIONS = Set.of(
+            API + ".WsgdException", API + ".DescriptionException", API + ".DecodeException", API + ".EncodeException");
 
     /** Classes of the library, without the tests. */
     private static JavaClasses library;
@@ -144,6 +150,13 @@ class ArchitectureTest {
     void internalPackagesDoNotUseTheCodec() {
         check(noClasses().that().resideInAPackage(INTERNAL + "..")
                 .should().dependOnClassesThat(isOneOf(Set.of(API + ".WsgdCodec"))));
+    }
+
+    /** The internal packages signal a failure by the internal exception, never by a public one. */
+    @Test
+    void internalPackagesDoNotUsePublicExceptions() {
+        check(noClasses().that().resideInAPackage(INTERNAL + "..")
+                .should().dependOnClassesThat(isOneOf(PUBLIC_EXCEPTIONS)));
     }
 
     /** No class opens a connection, starts a process, or reaches such calls by reflection. */

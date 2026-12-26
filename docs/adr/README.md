@@ -27,6 +27,7 @@ replaces it.
 | [0020](0020-fuzzing-tool.md) | Fuzz with Jazzer, outside the ordinary build | accepted |  |
 | [0021](0021-quality-gates.md) | Check quality with a small set of tools | accepted |  |
 | [0022](0022-build-security.md) | Secure the build with CycloneDX, Grype and Betterleaks | accepted |  |
+| [0023](0023-internal-failures.md) | Convert internal failures at the API boundary | accepted |  |
 
 `Dn` are the decisions of the project owner, cited as sources by the
 [requirements](../requirements/functional-requirements.md).

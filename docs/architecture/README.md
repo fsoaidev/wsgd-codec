@@ -18,8 +18,9 @@ is right.
 | [requirements.sysml](requirements.sysml) | Identifiers and short names of all requirements |
 | [allocation.sysml](allocation.sysml) | Which component satisfies each requirement and performs each step |
 
-Tools must load the files in this order. The model was checked with the SysML v2
-pilot implementation, kernel 0.64.0, without error or warning.
+Tools must load the files in this order. The model of version 0.0.1 was checked
+with the SysML v2 pilot implementation, kernel 0.64.0, without error or warning.
+Later changes have not been checked yet.
 
 The text of the requirements stays in [docs/requirements](../requirements/functional-requirements.md).
 The model holds only their identifiers and names, to avoid two versions of the
@@ -45,6 +46,7 @@ flowchart TB
     keys["KeyBuilder"]
     bits["BitAccess"]
     diagnostics["DiagnosticCollector"]
+    failure["FailureSignal"]
     limits["LimitGuard"]
   end
   api --> loader & decoder & encoder
@@ -57,14 +59,17 @@ flowchart TB
   bits --> limits
 ```
 
-Loading and the engine also use `DiagnosticCollector` and `LimitGuard`; these
-links are left out of the diagram, as is the one from `CodecApi` to
-`DescriptionModel`. Only `CodecApi` is visible to applications.
+Three groups of links are left out of the diagram: those from loading and the
+engine to `DiagnosticCollector` and `LimitGuard`; those from every component,
+except `DescriptionModel`, to `FailureSignal`; and those from `CodecApi` to
+`DescriptionModel` and `DiagnosticCollector`. Only `CodecApi` is visible to
+applications.
 
 Dependencies form no cycle. The data types of the API, such as `Limit` and
-`DecodeException`, are an exception: internal packages may use them. In return,
-only `WsgdCodec` and `DescriptionSource` may call internal packages, and no
-internal package calls `WsgdCodec`.
+`ErrorCode`, are an exception: internal packages may use them. In return, only
+`WsgdCodec` and `DescriptionSource` may call internal packages. No internal
+package calls `WsgdCodec` or uses the public exceptions: see
+[ADR 0023](../adr/0023-internal-failures.md).
 
 Each component is one Java package below `io.github.fsoaidev.wsgdcodec.internal`,
 named after its part in the model. `lengthSolver` is the package `length`. The

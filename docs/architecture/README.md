@@ -30,6 +30,7 @@ same text.
 ```mermaid
 flowchart TB
   api["CodecApi"]
+  model["DescriptionModel"]
   subgraph loading["Loading"]
     loader["DescriptionLoader<br/>reader, parser, checker"]
   end
@@ -47,7 +48,8 @@ flowchart TB
     limits["LimitGuard"]
   end
   api --> loader & decoder & encoder
-  loader --> solver
+  loader --> solver & model
+  decoder & encoder & evaluator & solver & converter --> model
   decoder --> evaluator
   encoder --> evaluator & solver
   decoder & encoder --> converter & keys & bits
@@ -56,8 +58,17 @@ flowchart TB
 ```
 
 Loading and the engine also use `DiagnosticCollector` and `LimitGuard`; these
-links are left out of the diagram. Only `CodecApi` is visible to applications.
-Dependencies form no cycle.
+links are left out of the diagram, as is the one from `CodecApi` to
+`DescriptionModel`. Only `CodecApi` is visible to applications.
+
+Dependencies form no cycle. The data types of the API, such as `Limit` and
+`DecodeException`, are an exception: internal packages may use them. In return,
+only `WsgdCodec` and `DescriptionSource` may call internal packages, and no
+internal package calls `WsgdCodec`.
+
+Each component is one Java package below `io.github.fsoaidev.wsgdcodec.internal`,
+named after its part in the model. `lengthSolver` is the package `length`. The
+build checks these rules.
 
 ## 3. Principles
 

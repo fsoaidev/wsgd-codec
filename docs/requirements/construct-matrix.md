@@ -105,7 +105,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | F-27 | `[*]`, `[+]` | Full | Full | Yes | Must | Needs the message end: total length or buffer limit |
 | F-28 | `switch`, named or inline | Full | Full | Cond | Must | Integer, enum or string cases. The deprecated second name is accepted |
 | F-29 | `switch_expr`, named or inline | Full | Full | Cond | Should | Conditions evaluated on fields already known |
-| F-30 | Unnamed field (`""`) | Full | Full | Yes | Must | Key rule set by ADR |
+| F-30 | Unnamed field (`""`) | Full | Full | Yes | Must | Key rule in [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
 | F-31 | Forward declarations | n/a | n/a | n/a | Must | |
 
 ### 3.4 Flow control
@@ -113,7 +113,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | ID | Construct | Decode | Encode | Invertible | Priority | Note |
 |---|---|---|---|---|---|---|
 | F-32 | `if`, `else` | Full | Full | Cond | Must | The condition must use values known at that point |
-| F-33 | `while`, `do ... while` | Full | Full | Cond | Should | Iteration limit applies. Fields repeat under one name: key rule set by ADR |
+| F-33 | `while`, `do ... while` | Full | Full | Cond | Should | Iteration limit applies. Fields repeat under one name: key rule in [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
 | F-34 | `loop_size_bytes`, `loop_size_bits` | Full | Partial | Cond | Should | Iterations come from the map; the size is computed as for arrays |
 | F-35 | `continue`, `break` | Full | Full | Cond | Should | As for the enclosing loop |
 
@@ -129,7 +129,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | F-41 | `const` | Full | Full | n/a | Must | |
 | F-42 | `system::os`, `system::bits`, `system::osbits` | Full | Full | n/a | Could | Result depends on the machine: `WARNING` |
 | F-43 | `shark::` directory constants | Fail | Fail | n/a | Won't | EXC-09 |
-| F-44 | Operators, `?:`, literals | Full | Full | Cond | Must | Invertible forms set by ADR. AMB-11 |
+| F-44 | Operators, `?:`, literals | Full | Full | Cond | Must | Invertible forms in [ADR 0018](../adr/0018-invertible-length-expressions.md). AMB-11 |
 | F-45 | Full and partial names | Full | Full | n/a | Must | The last match wins. AMB-12 |
 | F-46 | `function`, `return`, `call` | Full | Partial | Cond | Should | Calculation: both directions. A function that reads message data: decoding only. Recursion limit applies |
 | F-47 | `this_msg`, `nil` | Fail | Fail | n/a | Won't | EXC-08 |

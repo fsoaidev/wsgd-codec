@@ -1,0 +1,174 @@
+# Traceability matrix
+
+Status: accepted. Version: 0.0.1.
+
+One row for each of the 105 requirements: the components that satisfy it, the
+decisions and the threats behind it, and the planned tests. Components come from
+[allocation.sysml](../architecture/allocation.sysml), decisions from
+[docs/adr](../adr/README.md), and threats from the
+[threat model](../security/threat-model.md).
+
+## 1. Test types
+
+| Code | Type | Use | Requirements |
+|---|---|---|---|
+| U | Unit | One rule, with chosen values | 85 |
+| P | Property | A rule that must hold for generated values | 41 |
+| F | Fuzzing | Behaviour on hostile or malformed input | 19 |
+| E | End to end | A complete description and its messages, or a measurement on them | 16 |
+| R | Automated check or review of the build | Requirements on the project or on the code itself, which no execution of the library can verify | 15 |
+
+A requirement may have several types. Tests cite the identifier of the
+requirement they verify, so that this matrix can be checked against the code.
+A dash means that no specific decision or threat applies.
+
+## 2. Loading a description
+
+| Requirement | Name | Priority | Components | ADR | Threats | Tests |
+|---|---|---|---|---|---|---|
+| FR-DSC-001 | loadDescription | Must | `loader` | 0001, 0010 | - | U, E |
+| FR-DSC-002 | parseEveryConstruct | Must | `loader.parser` | 0005, 0010 | - | U, F |
+| FR-DSC-003 | locateSyntaxErrors | Must | `loader.parser` | 0010 | - | U, F |
+| FR-DSC-004 | checkDefinitions | Must | `loader.checker` | 0010, 0011 | - | U |
+| FR-DSC-005 | reportSkippedConstructs | Must | `loader.checker`, `diagnostics` | 0005 | TH-26 | U, E |
+| FR-DSC-006 | deferUnsupportedConstructs | Must | `loader.checker`, `evaluator`, `decoder`, `encoder` | 0005 | - | U |
+| FR-DSC-007 | refuseIncludeCycles | Must | `loader.reader` | - | TH-05 | U |
+| FR-DSC-008 | ignoreHide | Must | `loader.checker` | 0005 | - | U |
+| FR-DSC-009 | exposeProtocolNames | Could | `api` | - | - | U |
+| FR-DSC-010 | checkNoStatementValues | Must | `loader.checker` | 0017 | - | U |
+
+## 3. Value map
+
+| Requirement | Name | Priority | Components | ADR | Threats | Tests |
+|---|---|---|---|---|---|---|
+| FR-MAP-001 | dottedKeys | Must | `keys` | 0002, 0015 | - | U, P |
+| FR-MAP-002 | indexedKeys | Must | `keys` | 0002 | - | U, P |
+| FR-MAP-003 | uniqueKeys | Must | `keys` | 0015 | - | U, P |
+| FR-MAP-004 | nullForNoStatement | Must | `decoder` | 0004 | - | U, P |
+| FR-MAP-005 | noKeyOutsideMessage | Must | `decoder` | 0004 | - | U, P |
+| FR-MAP-006 | messageOrder | Should | `decoder` | 0002 | - | U |
+| FR-MAP-007 | variablesInMap | Must | `decoder`, `evaluator` | 0015 | - | U |
+| FR-MAP-008 | documentedJavaTypes | Must | `converter` | 0012 | - | U, P |
+
+## 4. Decoding
+
+| Requirement | Name | Priority | Components | ADR | Threats | Tests |
+|---|---|---|---|---|---|---|
+| FR-DEC-001 | decodeMessage | Must | `decoder` | 0002, 0011 | - | U, E |
+| FR-DEC-002 | decodeBasicTypes | Must | `converter`, `bits` | 0012 | - | U, P |
+| FR-DEC-003 | applyByteOrder | Must | `bits` | 0006 | - | U, P |
+| FR-DEC-004 | readHeaderFirst | Must | `decoder` | 0011 | - | U, E |
+| FR-DEC-005 | decodeByDirection | Should | `decoder` | - | - | U, E |
+| FR-DEC-006 | findMessageEnd | Must | `decoder` | - | - | U, P |
+| FR-DEC-007 | compareNoStatementRaw | Must | `converter` | 0004, 0017 | - | U, P |
+| FR-DEC-008 | transformValues | Must | `converter` | 0012 | - | U, P |
+| FR-DEC-009 | tolerateOutOfRange | Must | `converter`, `diagnostics` | 0013 | TH-16 | U, E |
+| FR-DEC-010 | tolerateUnknownEnum | Must | `converter`, `diagnostics` | 0012 | TH-16 | U, E |
+| FR-DEC-011 | decodeBitfields | Must | `decoder`, `bits` | 0006 | - | U, P |
+| FR-DEC-012 | decodeArrays | Must | `decoder` | 0002 | - | U, P |
+| FR-DEC-013 | decodeSelectedContent | Must | `decoder` | 0011 | - | U, P |
+| FR-DEC-014 | decodeLoops | Should | `decoder` | 0011, 0015 | - | U, P |
+| FR-DEC-015 | evaluateExpressions | Must | `evaluator` | 0010, 0011 | - | U, P, F |
+| FR-DEC-016 | keepGlobalDataPerMessage | Should | `evaluator` | 0014 | - | U |
+| FR-DEC-017 | moveWithinMessage | Should | `bits` | - | TH-12 | U, P, F |
+| FR-DEC-018 | returnSubProtocolBytes | Should | `decoder` | 0005, 0012 | - | U |
+| FR-DEC-019 | readThroughDecoders | Could | `decoder`, `bits` | 0011 | - | U, F |
+| FR-DEC-020 | reportTruncation | Must | `bits` | - | TH-12 | U, P, F |
+| FR-DEC-021 | reportRemainder | Must | `decoder` | - | - | U |
+| FR-DEC-022 | updateDecodePosition | Must | `decoder` | - | - | U, P, E |
+| FR-DEC-023 | reportDiscardedBits | Should | `decoder` | - | - | U, P |
+| FR-DEC-024 | checkHeaderLength | Should | `decoder` | - | - | U |
+| FR-DEC-025 | resolveAliases | Must | `loader.checker` | 0017 | - | U |
+
+## 5. Encoding
+
+| Requirement | Name | Priority | Components | ADR | Threats | Tests |
+|---|---|---|---|---|---|---|
+| FR-ENC-001 | encodeMessage | Must | `encoder` | 0002, 0011 | - | U, E |
+| FR-ENC-002 | writeDefaults | Must | `encoder` | 0004, 0016 | - | U, P |
+| FR-ENC-003 | writeNoStatementRaw | Must | `converter` | 0004 | - | U, P |
+| FR-ENC-004 | computeLengths | Must | `lengthSolver` | 0003, 0018 | TH-19 | U, P, E |
+| FR-ENC-005 | keepConsistentLength | Must | `lengthSolver` | 0003, 0018 | TH-19 | U, P |
+| FR-ENC-006 | refuseUnknownLength | Must | `lengthSolver` | 0003, 0018 | TH-19 | U, P |
+| FR-ENC-007 | refuseNonInvertibleLength | Must | `lengthSolver` | 0003, 0018 | - | U, P |
+| FR-ENC-008 | invertTransformations | Must | `converter` | 0012 | - | U, P |
+| FR-ENC-009 | refuseOverflow | Must | `converter` | 0012 | TH-18 | U, P |
+| FR-ENC-010 | refuseOutOfRange | Must | `converter` | 0016 | - | U, P |
+| FR-ENC-011 | refuseWrongTypes | Must | `converter` | 0012 | TH-18 | U, P, F |
+| FR-ENC-012 | reportUnusedKeys | Must | `encoder`, `diagnostics` | - | - | U |
+| FR-ENC-013 | recomputeVariables | Must | `encoder`, `evaluator` | 0002 | - | U, P |
+| FR-ENC-014 | selectWrittenBranches | Must | `encoder` | 0003, 0018 | - | U, P |
+| FR-ENC-015 | writeZeroPadding | Must | `bits` | - | TH-23 | U, P |
+| FR-ENC-016 | countElementsFromKeys | Must | `keys`, `encoder` | 0002 | - | U, P |
+| FR-ENC-017 | refuseConflictingWrites | Should | `bits` | - | - | U |
+| FR-ENC-018 | refuseEncodingThroughDecoders | Must | `encoder` | 0005 | - | U |
+| FR-ENC-019 | restoreEncodePosition | Must | `encoder` | - | TH-20 | U, P, F |
+| FR-ENC-020 | roundTrip | Must | `encoder`, `decoder` | 0004, 0009 | - | P, E |
+| FR-ENC-021 | reportInvalidDefaults | Must | `encoder`, `diagnostics` | 0016 | - | U |
+| FR-ENC-022 | requireMessageIdentifier | Must | `encoder` | 0016 | - | U |
+
+## 6. Diagnostics and errors
+
+| Requirement | Name | Priority | Components | ADR | Threats | Tests |
+|---|---|---|---|---|---|---|
+| FR-DIA-001 | describeDiagnostics | Must | `diagnostics` | 0013 | - | U |
+| FR-DIA-002 | returnDiagnostics | Must | `api`, `diagnostics` | 0013 | TH-16 | U, E |
+| FR-DIA-003 | describeErrors | Must | `diagnostics` | 0013 | - | U |
+| FR-DIA-004 | keepDiagnosticsOnFailure | Must | `api`, `diagnostics` | 0013 | - | U |
+
+## 7. Configuration
+
+| Requirement | Name | Priority | Components | ADR | Threats | Tests |
+|---|---|---|---|---|---|---|
+| FR-CFG-001 | configureCharset | Must | `api`, `converter` | - | - | U |
+| FR-CFG-002 | configureLimits | Must | `api`, `limits` | - | - | U |
+| FR-CFG-003 | allowEnvironmentNames | Must | `api`, `evaluator` | 0005 | TH-10 | U |
+| FR-CFG-004 | reportMachineDependency | Could | `loader.checker` | - | - | U |
+| FR-CFG-005 | configureDescriptionCharset | Should | `api`, `loader.reader` | - | - | U, F |
+
+## 8. Quality requirements
+
+| Requirement | Name | Priority | Components | ADR | Threats | Tests |
+|---|---|---|---|---|---|---|
+| QR-FUN-001 | testEveryConstruct | Must | `tests` | 0005, 0009 | - | R |
+| QR-PER-001 | linearTime | Should | `decoder`, `encoder`, `tests` | 0011 | - | E |
+| QR-PER-002 | reuseDescription | Must | `loader` | 0011 | - | U |
+| QR-PER-003 | noSlowdown | Could | `build` | - | - | R |
+| QR-COM-001 | matchWsgd | Should | `tests` | 0007 | TH-26 | E |
+| QR-INT-001 | shortFirstUse | Should | `api` | 0002 | - | E |
+| QR-INT-002 | documentPublicApi | Must | `api`, `documentation` | 0013 | - | R |
+| QR-REL-001 | onlyDocumentedErrors | Must | `api`, `tests` | 0009, 0013 | TH-01, TH-03, TH-11, TH-15 | U, P, F |
+| QR-REL-002 | threadSafeDescription | Must | `loader.checker`, `api` | 0014 | TH-24 | U, P |
+| QR-REL-003 | reproducibleResults | Must | `evaluator` | 0014 | - | P, E |
+| QR-SEC-001 | stayInBounds | Must | `bits` | - | TH-12, TH-20 | U, P, F |
+| QR-SEC-002 | enforceLimits | Must | `limits` | 0011 | TH-01, TH-02, TH-03, TH-06, TH-07, TH-08, TH-14, TH-17 | U, F |
+| QR-SEC-003 | checkBeforeAllocation | Must | `limits`, `bits` | - | TH-13, TH-17 | U, F |
+| QR-SEC-004 | confineIncludes | Must | `loader.reader` | - | TH-04 | U, F |
+| QR-SEC-005 | exactArithmetic | Must | `evaluator` | 0012 | TH-11 | U, P, F |
+| QR-SEC-006 | noContentInTexts | Must | `diagnostics` | 0013 | TH-21 | U, F |
+| QR-SEC-007 | noOtherAccess | Must | `build` | 0001 | TH-25 | R |
+| QR-SEC-008 | escapeNamesInTexts | Must | `diagnostics` | - | TH-22 | U, F |
+| QR-SEC-009 | restrictFormats | Must | `evaluator` | - | TH-09 | U, F |
+| QR-SEC-010 | boundDiagnostics | Must | `diagnostics` | 0013 | TH-14 | U, F |
+| QR-SEC-011 | checkDependencies | Must | `build` | 0001 | TH-25 | R |
+| QR-MNT-001 | branchCoverage | Must | `build`, `tests` | 0009 | - | R |
+| QR-MNT-002 | mutationScore | Must | `build`, `tests` | 0009 | - | R |
+| QR-MNT-003 | propertyTests | Must | `tests` | 0009, 0019 | - | R |
+| QR-MNT-004 | commentEverything | Must | `build` | - | - | R |
+| QR-MNT-005 | noDependencyCycle | Must | whole library, `build` | 0011 | - | R |
+| QR-FLX-001 | supportedSystems | Must | `build` | 0001 | - | R |
+| QR-FLX-002 | minimalDependencies | Must | `build` | 0001 | TH-25 | R |
+| QR-FLX-003 | semanticVersioning | Must | `build` | - | - | R |
+| QR-SAF-001 | stateLimitsOfUse | Must | `documentation` | 0008 | - | R |
+| QR-LEG-001 | noWsgdMaterial | Must | `build`, `documentation` | 0007 | - | R |
+
+## 9. Coverage
+
+| Check | Result |
+|---|---|
+| Requirements with at least one component | 105 of 105 |
+| Requirements with at least one planned test | 105 of 105 |
+| Requirements with an acceptance criterion | 105 of 105 |
+| Decisions linked to at least one requirement | 19 of 19 |
+| Threats linked to at least one requirement | 26 of 26 |
+| Constructs cited by at least one requirement | 85 of 85 |

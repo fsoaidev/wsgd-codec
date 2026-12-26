@@ -17,6 +17,7 @@ carry out their own safety analysis.
 - [Glossary](docs/requirements/glossary.md)
 - [Functional requirements](docs/requirements/functional-requirements.md)
 - [Quality requirements](docs/requirements/quality-requirements.md)
+- [Traceability matrix](docs/requirements/traceability-matrix.md)
 - [Construct matrix](docs/requirements/construct-matrix.md)
 - [Language ambiguities](docs/requirements/language-ambiguities.md)
 - [Threat model](docs/security/threat-model.md)

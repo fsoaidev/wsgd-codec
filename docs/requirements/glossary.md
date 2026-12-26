@@ -53,7 +53,7 @@ Synonyms to avoid are listed where confusion is likely.
 | Transformation | The calculation that turns a raw value into a decoded value, such as a quantum and an offset. |
 | Decoded value | The value given to the caller, after transformation. Avoid: "physical value". |
 | No-statement value | The raw value, set by `{ns=...}`, that means "not provided". It is compared before transformation and written without transformation or `min`/`max` check. Byte order still applies. |
-| Default value | The value encoded when the map gives none: the no-statement value if there is one, otherwise 0. It never applies to a length field: see computed length. |
+| Default value | The value encoded when the map gives none: the no-statement value if there is one, otherwise raw 0. It never applies to a length field (see computed length), nor to a message identifier that selects the main type. |
 | Constraint | One or more ranges, set by `min` and `max`, that the decoded value must respect. When several ranges are given, the value must fall in at least one. |
 
 ## 5. Value map
@@ -61,8 +61,8 @@ Synonyms to avoid are listed where confusion is likely.
 | Term | Definition |
 |---|---|
 | Value map | The flat map from keys to values that decoding returns and encoding reads. |
-| Key | The path of a field, with names separated by dots: `header.size`. |
-| Indexed key | A key with a zero-based position in brackets: `items[0].id`, or `items[0]` when the element is a single value. |
+| Key | The path of a field, with names separated by dots: `header.size`. An unnamed field adds nothing to the path. A path met again outside a loop ends with `#2`, `#3` and so on. |
+| Indexed key | A key with a zero-based position in brackets: `items[0].id`, or `items[0]` when the element is a single value. In a loop, the position is the number of the iteration. |
 | Null entry | A key that is present with the value `null`. In a decoded map: the field was in the message and held its no-statement value. |
 | Missing key | A key that is not in the map. In a decoded map: the field was not in the message, for example in a branch not taken. |
 

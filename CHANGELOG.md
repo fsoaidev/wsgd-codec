@@ -6,6 +6,8 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-26
+
 ### Added
 
 - Maven build for JDK 25, with checks on coverage, comments, structure, likely
@@ -24,5 +26,6 @@ There is no usable code yet.
 
 - Requirements, architecture, decision records, threat model and public API.
 
-[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.1...HEAD
+[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.2...HEAD
+[0.0.2]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.1...0.0.2
 [0.0.1]: https://github.com/fsoaidev/wsgd-codec/releases/tag/0.0.1

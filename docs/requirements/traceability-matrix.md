@@ -137,8 +137,8 @@ A dash means that no specific decision or threat applies.
 | QR-COM-001 | matchWsgd | Should | `tests` | 0007 | TH-26 | E |
 | QR-INT-001 | shortFirstUse | Should | `api` | 0002 | - | E |
 | QR-INT-002 | documentPublicApi | Must | `api`, `documentation` | 0013 | - | R |
-| QR-REL-001 | onlyDocumentedErrors | Must | `api`, `tests` | 0009, 0013 | TH-01, TH-03, TH-11, TH-15 | U, P, F |
-| QR-REL-002 | threadSafeDescription | Must | `loader.checker`, `api` | 0014 | TH-24 | U, P |
+| QR-REL-001 | onlyDocumentedErrors | Must | `api`, `tests` | 0009, 0013, 0020 | TH-01, TH-03, TH-11, TH-15 | U, P, F |
+| QR-REL-002 | threadSafeDescription | Must | `model`, `loader.checker`, `api` | 0014 | TH-24 | U, P |
 | QR-REL-003 | reproducibleResults | Must | `evaluator` | 0014 | - | P, E |
 | QR-SEC-001 | stayInBounds | Must | `bits` | - | TH-12, TH-20 | U, P, F |
 | QR-SEC-002 | enforceLimits | Must | `limits` | 0011 | TH-01, TH-02, TH-03, TH-06, TH-07, TH-08, TH-14, TH-17 | U, F |
@@ -146,16 +146,16 @@ A dash means that no specific decision or threat applies.
 | QR-SEC-004 | confineIncludes | Must | `loader.reader` | - | TH-04 | U, F |
 | QR-SEC-005 | exactArithmetic | Must | `evaluator` | 0012 | TH-11 | U, P, F |
 | QR-SEC-006 | noContentInTexts | Must | `diagnostics` | 0013 | TH-21 | U, F |
-| QR-SEC-007 | noOtherAccess | Must | `build` | 0001 | TH-25 | R |
+| QR-SEC-007 | noOtherAccess | Must | `build` | 0001, 0021 | TH-25 | R |
 | QR-SEC-008 | escapeNamesInTexts | Must | `diagnostics` | - | TH-22 | U, F |
 | QR-SEC-009 | restrictFormats | Must | `evaluator` | - | TH-09 | U, F |
 | QR-SEC-010 | boundDiagnostics | Must | `diagnostics` | 0013 | TH-14 | U, F |
-| QR-SEC-011 | checkDependencies | Must | `build` | 0001 | TH-25 | R |
-| QR-MNT-001 | branchCoverage | Must | `build`, `tests` | 0009 | - | R |
-| QR-MNT-002 | mutationScore | Must | `build`, `tests` | 0009 | - | R |
+| QR-SEC-011 | checkDependencies | Must | `build` | 0001, 0022 | TH-25 | R |
+| QR-MNT-001 | branchCoverage | Must | `build`, `tests` | 0009, 0021 | - | R |
+| QR-MNT-002 | mutationScore | Must | `build`, `tests` | 0009, 0021 | - | R |
 | QR-MNT-003 | propertyTests | Must | `tests` | 0009, 0019 | - | R |
-| QR-MNT-004 | commentEverything | Must | `build` | - | - | R |
-| QR-MNT-005 | noDependencyCycle | Must | whole library, `build` | 0011 | - | R |
+| QR-MNT-004 | commentEverything | Must | `build` | 0021 | - | R |
+| QR-MNT-005 | noDependencyCycle | Must | whole library, `build` | 0011, 0021 | - | R |
 | QR-FLX-001 | supportedSystems | Must | `build` | 0001 | - | R |
 | QR-FLX-002 | minimalDependencies | Must | `build` | 0001 | TH-25 | R |
 | QR-FLX-003 | semanticVersioning | Must | `build` | - | - | R |
@@ -169,6 +169,6 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one component | 105 of 105 |
 | Requirements with at least one planned test | 105 of 105 |
 | Requirements with an acceptance criterion | 105 of 105 |
-| Decisions linked to at least one requirement | 19 of 19 |
+| Decisions linked to at least one requirement | 22 of 22 |
 | Threats linked to at least one requirement | 26 of 26 |
 | Constructs cited by at least one requirement | 85 of 85 |

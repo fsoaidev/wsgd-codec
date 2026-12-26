@@ -24,6 +24,9 @@ replaces it.
 | [0017](0017-no-statement-scope.md) | Limit no-statement values to integers and floats | accepted |  |
 | [0018](0018-invertible-length-expressions.md) | Invert length expressions by finding candidates | accepted |  |
 | [0019](0019-property-test-tool.md) | Write property tests with JUnit and seeded generators | accepted |  |
+| [0020](0020-fuzzing-tool.md) | Fuzz with Jazzer, outside the ordinary build | accepted |  |
+| [0021](0021-quality-gates.md) | Check quality with a small set of tools | accepted |  |
+| [0022](0022-build-security.md) | Secure the build with CycloneDX, Grype and Betterleaks | accepted |  |
 
 `Dn` are the decisions of the project owner, cited as sources by the
 [requirements](../requirements/functional-requirements.md).

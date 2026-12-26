@@ -2,6 +2,11 @@
 package WsgdStructure {
     private import WsgdInterfaces::*;
 
+    /* Shared model */
+    part def DescriptionModel {
+        doc /* Checked, immutable description. Built by the loader, read by the engine. Depends on nothing. */
+    }
+
     /* Loading layer */
     part def SourceReader {
         doc /* Reads description files, only inside the root directory. */
@@ -68,6 +73,7 @@ package WsgdStructure {
         port environment : EnvironmentPort;
 
         part api : CodecApi;
+        part model : DescriptionModel;
         part loader : DescriptionLoader;
         part decoder : MessageDecoder;
         part encoder : MessageEncoder;
@@ -85,13 +91,15 @@ package WsgdStructure {
         bind source = loader.source;
         bind environment = evaluator.environment;
 
-        /* Allowed dependencies. Any other one is a design fault; there is no cycle. */
-        dependency from api to loader, decoder, encoder;
-        dependency from loader to lengthSolver, diagnostics, limits;
-        dependency from decoder to evaluator, converter, keys, bits, diagnostics, limits;
-        dependency from encoder to evaluator, lengthSolver, converter, keys, bits, diagnostics, limits;
-        dependency from evaluator to bits, diagnostics, limits;
-        dependency from converter to bits;
+        /* Allowed dependencies. Any other one is a design fault; there is no cycle.
+           Every component may also use the data types of the API, such as options, limits and errors. */
+        dependency from api to model, loader, decoder, encoder;
+        dependency from loader to model, lengthSolver, diagnostics, limits;
+        dependency from decoder to model, evaluator, converter, keys, bits, diagnostics, limits;
+        dependency from encoder to model, evaluator, lengthSolver, converter, keys, bits, diagnostics, limits;
+        dependency from evaluator to model, bits, diagnostics, limits;
+        dependency from lengthSolver to model;
+        dependency from converter to model, bits;
         dependency from bits to limits;
     }
 

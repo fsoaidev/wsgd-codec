@@ -1,0 +1,31 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+[Semantic Versioning](https://semver.org/). Before 1.0.0, the API may change
+from one minor version to the next.
+
+## [Unreleased]
+
+## [0.0.2] - 2026-12-26
+
+### Added
+
+- Maven build for JDK 25, with checks on coverage, comments, structure, likely
+  faults and licence headers.
+- Property tests with replayable seeds.
+- Checks before a release: mutation score, bill of materials, known
+  vulnerabilities and fuzzing.
+- Continuous integration on Linux, Windows and macOS.
+- Component `model` in the architecture.
+
+There is no usable code yet.
+
+## [0.0.1] - 2026-12-26
+
+### Added
+
+- Requirements, architecture, decision records, threat model and public API.
+
+[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.2...HEAD
+[0.0.2]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.1...0.0.2
+[0.0.1]: https://github.com/fsoaidev/wsgd-codec/releases/tag/0.0.1

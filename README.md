@@ -3,7 +3,7 @@
 A Java library that decodes and encodes binary messages from descriptions in the
 Wireshark Generic Dissector (WSGD) format: `.wsgd` and `.fdesc` files.
 
-Status: architecture phase (0.0.1). There is no usable code yet.
+Status: build and checks in place (0.0.2). There is no usable code yet.
 
 ## Limits of use
 
@@ -24,6 +24,11 @@ carry out their own safety analysis.
 - [Architecture](docs/architecture/README.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Public API](docs/api/public-api.md)
+
+## Build
+
+With JDK 25: `./mvnw clean verify`. See [CONTRIBUTING.md](CONTRIBUTING.md), and
+[SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Relation to WSGD
 

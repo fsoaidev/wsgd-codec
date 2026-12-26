@@ -134,6 +134,7 @@ package WsgdAllocation {
     /* ISO/IEC 25010: reliability */
     satisfy reliability.onlyDocumentedErrors by project.codec.api;
     satisfy reliability.onlyDocumentedErrors by project.tests;
+    satisfy reliability.threadSafeDescription by project.codec.model;
     satisfy reliability.threadSafeDescription by project.codec.loader.checker;
     satisfy reliability.threadSafeDescription by project.codec.api;
     satisfy reliability.reproducibleResults by project.codec.evaluator;

@@ -13,6 +13,7 @@ package WsgdRequirements {
         requirement <'FR-DSC-007'> refuseIncludeCycles;
         requirement <'FR-DSC-008'> ignoreHide;
         requirement <'FR-DSC-009'> exposeProtocolNames;
+        requirement <'FR-DSC-010'> checkNoStatementValues;
     }
     requirement valueMap {
         doc /* Value map */
@@ -75,6 +76,8 @@ package WsgdRequirements {
         requirement <'FR-ENC-018'> refuseEncodingThroughDecoders;
         requirement <'FR-ENC-019'> restoreEncodePosition;
         requirement <'FR-ENC-020'> roundTrip;
+        requirement <'FR-ENC-021'> reportInvalidDefaults;
+        requirement <'FR-ENC-022'> requireMessageIdentifier;
     }
     requirement reporting {
         doc /* Diagnostics and errors */

@@ -23,3 +23,4 @@ Wireshark when that becomes possible. The source code of WSGD is not consulted.
 | AMB-13 | How do decoders and internal frames share data with the message? | One incomplete example | A field is read entirely from one source. Anything else is an error |
 | AMB-14 | What happens to bytes left after the message is decoded? | The FAQ reports a packet that is too large as an error | A `WARNING`; the values already decoded are returned |
 | AMB-15 | What happens when no case of a switch matches and there is no default? | Nothing | Nothing is read, and a `WARNING` is emitted |
+| AMB-16 | What does an expression see when a field holds its no-statement value? | Nothing | The raw value |

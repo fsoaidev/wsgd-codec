@@ -21,6 +21,7 @@ carry out their own safety analysis.
 - [Language ambiguities](docs/requirements/language-ambiguities.md)
 - [Threat model](docs/security/threat-model.md)
 - [Architecture](docs/architecture/README.md)
+- [Architecture decisions](docs/adr/README.md)
 
 ## Relation to WSGD
 

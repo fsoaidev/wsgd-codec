@@ -20,6 +20,7 @@ package WsgdAllocation {
     satisfy loading.refuseIncludeCycles by project.codec.loader.reader;
     satisfy loading.ignoreHide by project.codec.loader.checker;
     satisfy loading.exposeProtocolNames by project.codec.api;
+    satisfy loading.checkNoStatementValues by project.codec.loader.checker;
 
     /* Value map */
     satisfy valueMap.dottedKeys by project.codec.keys;
@@ -89,6 +90,9 @@ package WsgdAllocation {
     satisfy encoding.restoreEncodePosition by project.codec.encoder;
     satisfy encoding.roundTrip by project.codec.encoder;
     satisfy encoding.roundTrip by project.codec.decoder;
+    satisfy encoding.reportInvalidDefaults by project.codec.encoder;
+    satisfy encoding.reportInvalidDefaults by project.codec.diagnostics;
+    satisfy encoding.requireMessageIdentifier by project.codec.encoder;
 
     /* Diagnostics and errors */
     satisfy reporting.describeDiagnostics by project.codec.diagnostics;

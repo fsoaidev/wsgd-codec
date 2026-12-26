@@ -97,13 +97,12 @@ condition. The encoder therefore works in this order:
    result changes, encoding fails, because the message would not decode the same
    way.
 
-## 6. Points that depend on decisions to come
+## 6. Decisions behind the model
 
-| Point | Assumption in the model | To be confirmed by |
-|---|---|---|
-| Number of grammars | Hidden inside `DescriptionParser` | ADR on grammars |
-| Interpretation or generated code | The decoder and the encoder walk the description at run time | ADR on execution |
-| Keys of unnamed and repeated fields | Hidden inside `KeyBuilder` | ADR on keys |
-| Default value 0 against constraints | Step `chooseValue` | ADR on default values |
-| Expressions that can be inverted | Hidden inside `LengthSolver` | ADR on lengths |
-| Direction names | `fromSide`, `toSide` | API design |
+| Point | Decision |
+|---|---|
+| Grammars, inside `DescriptionParser` | [ADR 0010](../adr/0010-two-grammars.md) |
+| The decoder and the encoder walk the description at run time | [ADR 0011](../adr/0011-interpret-descriptions.md) |
+| Keys, inside `KeyBuilder` | [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
+| Default value, step `chooseValue` | [ADR 0016](../adr/0016-default-value-zero.md) |
+| Inversion of expressions, inside `LengthSolver` | [ADR 0018](../adr/0018-invertible-length-expressions.md) |

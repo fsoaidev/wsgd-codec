@@ -1,0 +1,82 @@
+/* Behaviour of the three operations. */
+package WsgdBehavior {
+    private import WsgdInterfaces::*;
+
+    action def LoadDescription {
+        in item options : CodecOptions;
+        out item result : LoadResult[0..1];
+        out item error : CodecError[0..1];
+
+        first start;
+        then action readFiles { doc /* Read the protocol file and its includes. Refuse paths outside the root, cycles, and files over the limits. */ }
+        then action parseText { doc /* Build the syntax trees. Stop at the first syntax error, with its location. */ }
+        then action resolveNames { doc /* Link types, fields, functions and header members. */ }
+        then action classifyConstructs { doc /* Emit INFO or WARNING for the constructs marked Skip or Fail in the construct matrix. */ }
+        then action analyseLengths { doc /* Find the length fields, what they measure, and whether their expression can be inverted. */ }
+        then action freezeDescription { doc /* Build the immutable description. */ }
+        then done;
+    }
+
+    action def DecodeMessage {
+        in ref item description : Description;
+        in attribute direction : Direction[0..1];
+        inout item buffer : MessageBuffer;
+        out item result : DecodeResult[0..1];
+        out item error : CodecError[0..1];
+
+        first start;
+        then action openOperation { doc /* Note the initial position. Create variables, global data, counters and collector for this call. */ }
+        then action peekHeader { doc /* Read the header without filling the map, to obtain the identifier and the length. */ }
+        then action findMessageEnd { doc /* Use the total length, or else the buffer limit. Refuse an end after the limit. */ }
+        then action selectMainType { doc /* Use the main type, or the one of the given direction. */ }
+        then action decodeContent {
+            doc /* From the start of the message, header included, repeat for each field met. */
+            first start;
+            then action selectField { doc /* Evaluate conditions, switches and loops. */ }
+            then action readRawValue { doc /* Read the bits, in the byte order of the field. */ }
+            then action compareNoStatement { doc /* Raw value equal to ns: the entry is null, and the next two steps are skipped. */ }
+            then action transformValue { doc /* Apply quantum, offset or expression. */ }
+            then action checkValue { doc /* Outside the ranges or the enum: keep the value and emit a WARNING. */ }
+            then action storeEntry { doc /* Add the key and the value to the map, and make the value known to expressions. */ }
+            then done;
+        }
+        then action checkRemainder { doc /* Emit a WARNING if bytes remain before the message end. */ }
+        then action commitPosition { doc /* Set the position to the message end. */ }
+        then done;
+
+        action restorePosition { doc /* On any error: set the position to its initial value and return the error. */ }
+    }
+
+    action def EncodeMessage {
+        in ref item description : Description;
+        in attribute direction : Direction[0..1];
+        in item values : ValueMap;
+        inout item buffer : MessageBuffer;
+        out item result : EncodeResult[0..1];
+        out item error : CodecError[0..1];
+
+        first start;
+        then action openOperation { doc /* Note the initial position. Create the state of this call. */ }
+        then action indexMap { doc /* Read the keys, check the indexes against the limits, and count the elements of each array. */ }
+        then action computeKnownLengths { doc /* Compute the lengths that depend only on element counts, so that conditions can use them. */ }
+        then action selectMainType { doc /* Use the main type, or the one of the given direction. */ }
+        then action writeContent {
+            doc /* From the start of the message, repeat for each field met. */
+            first start;
+            then action selectField { doc /* Evaluate conditions, switches and loops on the values already written. */ }
+            then action chooseValue { doc /* Value of the map; or else ns, written raw; or else 0. Never applies to a length. */ }
+            then action checkValue { doc /* Wrong type, range or enum member: error. */ }
+            then action invertTransformation { doc /* Find the nearest raw value. */ }
+            then action writeBits { doc /* Write the bits. For a length not yet known, reserve its place. */ }
+            then done;
+        }
+        then action solvePendingLengths { doc /* One possible value: use it. Several: use the value of the map if it is consistent, or else fail. */ }
+        then action patchLengths { doc /* Write the lengths in their reserved places. */ }
+        then action checkConsistency { doc /* Check that each condition and size already used still holds with the final lengths. Otherwise fail. */ }
+        then action reportUnusedKeys { doc /* Emit a WARNING for each key that matches no field. */ }
+        then action commitPosition { doc /* Set the position after the message. */ }
+        then done;
+
+        action restorePosition { doc /* On any error: set the position to its initial value and return the error. */ }
+    }
+}

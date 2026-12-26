@@ -1,0 +1,109 @@
+/* Internal structure of the library, and its dependencies. */
+package WsgdStructure {
+    private import WsgdInterfaces::*;
+
+    /* Loading layer */
+    part def SourceReader {
+        doc /* Reads description files, only inside the root directory. */
+    }
+    part def DescriptionParser {
+        doc /* Turns text into syntax trees, using ANTLR grammars. */
+    }
+    part def DescriptionChecker {
+        doc /* Resolves names, checks rules, classifies ignored constructs, and builds the immutable description. */
+    }
+    part def DescriptionLoader {
+        port source : SourcePort;
+        part reader : SourceReader;
+        part parser : DescriptionParser;
+        part checker : DescriptionChecker;
+    }
+
+    /* Engine layer */
+    part def MessageDecoder {
+        doc /* Walks the description and reads the buffer. */
+    }
+    part def MessageEncoder {
+        doc /* Walks the description and writes the buffer. */
+    }
+    part def ExpressionEvaluator {
+        doc /* Evaluates expressions and functions; keeps variables for one operation. */
+        port environment : EnvironmentPort;
+    }
+    part def LengthSolver {
+        doc /* Finds which fields give a length, and recovers their value from the content. */
+    }
+
+    /* Support layer */
+    part def ValueConverter {
+        doc /* Converts between bits, raw values, decoded values and Java types, in both directions. */
+    }
+    part def KeyBuilder {
+        doc /* Builds and reads the keys of the value map. */
+    }
+    part def BitAccess {
+        doc /* Reads and writes bits, with a bounds check on each access. */
+    }
+    part def DiagnosticCollector {
+        doc /* Keeps diagnostics in order, up to a limit; builds safe texts. */
+    }
+    part def LimitGuard {
+        doc /* Counts work and refuses to exceed a limit. */
+    }
+
+    /* API layer */
+    part def CodecApi {
+        doc /* Public types and entry points. The only exported Java package. */
+        port loading : LoadPort;
+        port decoding : DecodePort;
+        port encoding : EncodePort;
+    }
+
+    part def WsgdCodec {
+        doc /* The library. Holds no state between two operations. */
+        port loading : LoadPort;
+        port decoding : DecodePort;
+        port encoding : EncodePort;
+        port source : SourcePort;
+        port environment : EnvironmentPort;
+
+        part api : CodecApi;
+        part loader : DescriptionLoader;
+        part decoder : MessageDecoder;
+        part encoder : MessageEncoder;
+        part evaluator : ExpressionEvaluator;
+        part lengthSolver : LengthSolver;
+        part converter : ValueConverter;
+        part keys : KeyBuilder;
+        part bits : BitAccess;
+        part diagnostics : DiagnosticCollector;
+        part limits : LimitGuard;
+
+        bind loading = api.loading;
+        bind decoding = api.decoding;
+        bind encoding = api.encoding;
+        bind source = loader.source;
+        bind environment = evaluator.environment;
+
+        /* Allowed dependencies. Any other one is a design fault; there is no cycle. */
+        dependency from api to loader, decoder, encoder;
+        dependency from loader to lengthSolver, diagnostics, limits;
+        dependency from decoder to evaluator, converter, keys, bits, diagnostics, limits;
+        dependency from encoder to evaluator, lengthSolver, converter, keys, bits, diagnostics, limits;
+        dependency from evaluator to bits, diagnostics, limits;
+        dependency from converter to bits;
+        dependency from bits to limits;
+    }
+
+    /* Project elements that satisfy the requirements on the process */
+    part def BuildPipeline { doc /* Build, continuous integration and release checks. */ }
+    part def TestSuite { doc /* Unit, property, fuzzing and end-to-end tests. */ }
+    part def Documentation { doc /* README, Javadoc and design documents. */ }
+    part def Project {
+        part codec : WsgdCodec;
+        part build : BuildPipeline;
+        part tests : TestSuite;
+        part documentation : Documentation;
+    }
+    part project : Project;
+}

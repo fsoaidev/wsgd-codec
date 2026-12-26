@@ -1,0 +1,130 @@
+# Threat model
+
+Status: accepted. Version: 0.0.1.
+
+Scope: the library, as bounded in the [context](../requirements/context.md).
+Method: data flows and trust boundaries, then threats classified with STRIDE and
+linked to CWE entries and to requirements.
+
+## 1. Assets
+
+| ID | Asset | Need |
+|---|---|---|
+| AS-01 | Availability of the host application: memory, processor time, stack | Availability |
+| AS-02 | Memory and files outside the data given to the library | Confidentiality, integrity |
+| AS-03 | Environment and system information of the host | Confidentiality |
+| AS-04 | Content of messages and maps | Confidentiality, integrity |
+| AS-05 | Accuracy of decoded and encoded values | Integrity |
+| AS-06 | Released library and its dependencies | Integrity |
+
+## 2. Threat agents
+
+| ID | Agent | Controls |
+|---|---|---|
+| AG-01 | Remote sender of messages | The buffer to decode (IF-03) |
+| AG-02 | Supplier of a description | The `.wsgd` and `.fdesc` text (IF-02) |
+| AG-03 | User of the host application | The keys and values of the map to encode (IF-04) |
+| AG-04 | Attacker of the supply chain | Dependencies and build tools |
+
+The code of the host application is trusted. An attacker who can run code in the
+same virtual machine is out of scope.
+
+## 3. Data flows and trust boundaries
+
+```mermaid
+flowchart LR
+  subgraph U["Untrusted input"]
+    D["Description text, includes"]
+    B["Buffer to decode"]
+    M["Map to encode"]
+  end
+  subgraph L["wsgd-codec"]
+    P["Loader and parsers"]
+    K["Checked, immutable description"]
+    E["Decoder, encoder, expressions"]
+  end
+  subgraph H["Host application"]
+    O["Maps, bytes, diagnostics, errors"]
+  end
+  V["Environment variables"]
+  D -->|"TB-1"| P --> K --> E
+  B -->|"TB-2"| E
+  M -->|"TB-3"| E
+  V -.->|"TB-4, off by default"| E
+  E --> O
+  P --> O
+```
+
+| ID | Boundary | Rule |
+|---|---|---|
+| TB-1 | Description text | Checked completely at load; nothing is run at load |
+| TB-2 | Buffer | Every read is checked against the message end |
+| TB-3 | Map | Every key and value is checked before it is written |
+| TB-4 | Environment | Closed unless the caller allows a name |
+
+A description is close to a program: it has loops, functions and recursion. It
+can therefore ask for unbounded work even without a parser fault. This is the
+main risk of the library.
+
+## 4. Threats
+
+Likelihood and impact before treatment: L (low), M (medium), H (high).
+Test types: U (unit), P (property), F (fuzzing), E (end to end), R (review or
+automated check of the build).
+
+| ID | Boundary | Agent | Threat | STRIDE | CWE | Likelihood | Impact | Requirements | Tests |
+|---|---|---|---|---|---|---|---|---|---|
+| TH-01 | TB-1 | AG-02 | Deeply nested text exhausts the stack of the parser | D | CWE-674 | M | H | QR-SEC-002, QR-REL-001 | U, F |
+| TH-02 | TB-1 | AG-02 | Very large files, or many includes, exhaust memory | D | CWE-770 | M | M | QR-SEC-002 | U |
+| TH-03 | TB-1 | AG-02 | A crafted text makes parsing time explode | D | CWE-407 | M | M | QR-SEC-002, QR-REL-001 | F |
+| TH-04 | TB-1 | AG-02 | An include reads a file outside the root, by path or by link | I | CWE-22, CWE-59 | H | H | QR-SEC-004 | U, F |
+| TH-05 | TB-1 | AG-02 | Includes form a cycle | D | CWE-835 | M | M | FR-DSC-007 | U |
+| TH-06 | TB-1 | AG-02 | A loop in the description never ends, or runs for too long | D | CWE-835, CWE-400 | H | H | QR-SEC-002 | U, F |
+| TH-07 | TB-1 | AG-02 | Functions or structures call themselves without end | D | CWE-674 | H | H | QR-SEC-002 | U, F |
+| TH-08 | TB-1 | AG-02 | Expressions build huge texts, for example by repeated concatenation or replacement | D | CWE-770 | M | H | QR-SEC-002 | U, F |
+| TH-09 | TB-1 | AG-02 | A printf format asks for a huge width, or uses an unsupported conversion | D | CWE-134 | M | M | QR-SEC-009 | U, F |
+| TH-10 | TB-4 | AG-02 | A description reads a secret through `getenv` and returns it in the map | I | CWE-497 | M | H | FR-CFG-003 | U |
+| TH-11 | TB-1 | AG-02 | A calculation overflows, or divides by zero, and gives a wrong size or an unexpected exception | T, D | CWE-190, CWE-369 | H | M | QR-SEC-005, QR-REL-001 | U, P, F |
+| TH-12 | TB-2 | AG-01 | A length or a position leads to a read outside the message | I, D | CWE-125 | H | M | QR-SEC-001, FR-DEC-017, FR-DEC-020 | U, P, F |
+| TH-13 | TB-2 | AG-01 | A small message announces a huge size and triggers a huge allocation | D | CWE-789 | H | H | QR-SEC-003 | U, F |
+| TH-14 | TB-2 | AG-01 | A message produces a flood of diagnostics or map entries | D | CWE-770 | H | M | QR-SEC-002, QR-SEC-010 | U, F |
+| TH-15 | TB-2 | AG-01 | Malformed data raises an undocumented exception in the host application | D | CWE-248 | H | M | QR-REL-001 | F |
+| TH-16 | TB-2 | AG-01 | Out-of-range values pass unnoticed because decoding is tolerant | T | CWE-20 | H | M | FR-DEC-009, FR-DEC-010, FR-DIA-002 | U, E |
+| TH-17 | TB-3 | AG-03 | A key with a very large index, such as `a[2000000000]`, triggers a huge message | D | CWE-789 | H | H | QR-SEC-002, QR-SEC-003 | U, F |
+| TH-18 | TB-3 | AG-03 | A value too large for its field is cut and changes its meaning | T | CWE-681 | M | H | FR-ENC-009, FR-ENC-011 | U, P |
+| TH-19 | TB-3 | AG-03 | A false length makes the receiver read outside the message | T | CWE-130 | M | H | FR-ENC-004, FR-ENC-005, FR-ENC-006 | U, P |
+| TH-20 | TB-3 | AG-03 | Encoding writes outside the space given | T | CWE-787 | M | H | QR-SEC-001, FR-ENC-019 | U, P, F |
+| TH-21 | Output | AG-01, AG-03 | Message content or secrets reach the logs of the host through texts | I | CWE-209, CWE-532 | M | M | QR-SEC-006 | U, F |
+| TH-22 | Output | AG-02, AG-03 | Names with line breaks or control characters forge log lines | T, R | CWE-117 | M | M | QR-SEC-008 | U, F |
+| TH-23 | Output | AG-01 | Skipped bits left from earlier use of the buffer are sent out | I | CWE-226 | M | M | FR-ENC-015 | U, P |
+| TH-24 | Internal | AG-01 | Two threads mix the data of two messages | I, T | CWE-362 | L | H | QR-REL-002 | U, P |
+| TH-25 | Build | AG-04 | A dependency is vulnerable or has been tampered with | T, E | CWE-1395 | M | H | QR-FLX-002, QR-SEC-007, QR-SEC-011 | R |
+| TH-26 | Internal | AG-02 | The library interprets a description differently from WSGD, and two systems disagree on a message | T | CWE-436 | M | M | QR-COM-001, FR-DSC-005 | E |
+
+STRIDE letters: S spoofing, T tampering, R repudiation, I information
+disclosure, D denial of service, E elevation of privilege. No spoofing threat is
+listed: the library authenticates nobody.
+
+## 5. Residual risks
+
+| ID | Risk that remains | Owner | Advice |
+|---|---|---|---|
+| RR-01 | Limits bound the work of one operation, not the number of operations | Host application | Limit the rate of messages; lower the limits when messages are small |
+| RR-02 | Decoding is tolerant: a value may be out of range | Host application | Check diagnostics before using values for a decision |
+| RR-03 | Messages are neither authenticated nor encrypted by the library | Host application | Protect the transport |
+| RR-04 | If the caller changes the buffer or the map during an operation, the result is undefined, but accesses stay within bounds | Host application | Do not share them between threads during a call |
+| RR-05 | A file may be replaced between the check of its path and its reading | Host application | Keep the root directory writable by administrators only |
+| RR-06 | Decoded values may hold any text or bytes | Host application | Escape them before display, storage or use in a command |
+
+## 6. Threats removed by exclusion
+
+| Exclusion | Threat avoided | CWE |
+|---|---|---|
+| EXC-06, AES decoder | Weak encryption mode, and a key stored in the description | CWE-327, CWE-321 |
+| EXC-09, machine directories | Disclosure of paths of the host | CWE-497 |
+| EXC-05, sub-protocol calls | Loading or running a dissector chosen by the input | CWE-829 |
+
+## 7. Review
+
+This model is reviewed when an entry point, a dependency or a construct is
+added, and before each minor version.

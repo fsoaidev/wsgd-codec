@@ -26,3 +26,13 @@ Wireshark when that becomes possible. The source code of WSGD is not consulted.
 | AMB-16 | What does an expression see when a field holds its no-statement value? | Nothing | The raw value |
 | AMB-17 | Which charset do description files use? | Nothing | UTF-8 by default, and the caller can change it |
 | AMB-18 | From which folder is an included file searched? | Nothing | From the root folder, whatever the including file |
+| AMB-19 | Is a semicolon allowed after the closing brace of a type, or of an inline switch, an `if` or a loop? | Never shown | Accepted, without effect. Still required after `do ... while (...)` |
+| AMB-20 | Can an `if` or a loop govern one statement without braces? Can `else` be followed by `if`? | Braces are always shown; `else if` is not mentioned | Braces are required. `else if` is accepted |
+| AMB-21 | Which numbers can an enum give? | Integers, and `-` | Decimal or hexadecimal, with an optional sign |
+| AMB-22 | In which order do the specifications of a type come? | No-statement, transformation, display, then constraints | Any order is accepted, since their meaning does not depend on it |
+| AMB-23 | Where does a free text, such as a display format, end? | Nothing | At the closing brace, or at a colon followed by the name of another specification and `=`. It holds no line end |
+| AMB-24 | Which escapes does a text have? | Nothing; Windows paths are shown with single backslashes | A backslash always takes the next character with it, so that `\"` does not end the text. The meaning of each escape is settled with expressions |
+| AMB-25 | Which words cannot name a field? | A list of examples: types, `struct`, `if`, and so on | The words that structure the text. Command words, such as `note` or `output`, stay usable, because their place tells them apart |
+| AMB-26 | What does an unknown setting do in a protocol file? | Nothing | Syntax error, located at the setting |
+| AMB-27 | How are several powers, or a sign before a power, grouped? | Nothing | A sign binds first: `-a ** b` is `(-a) ** b`. The order of several powers is settled with expressions |
+| AMB-28 | May several `case` share one content? | Nothing | An empty `case` is accepted. Whether it runs the next one is settled with switches |

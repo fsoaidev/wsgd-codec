@@ -29,7 +29,12 @@ public enum Limit {
     /** Number of included files. */
     INCLUDED_FILES(100),
 
-    /** Nesting depth of the description text, expressions included. */
+    /**
+     * Nesting depth of the description text, expressions included.
+     *
+     * <p>The default suits a thread that has a stack of 512 KiB or more. A higher value needs a larger stack:
+     * otherwise a {@link StackOverflowError} may stop the loading.
+     */
     TEXT_NESTING(200),
 
     /**

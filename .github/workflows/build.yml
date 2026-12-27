@@ -16,8 +16,11 @@
 
 name: build
 
+# A branch is built through its pull request, so that nothing runs twice.
 on:
   push:
+    branches: [main]
+    tags: ["**"]
   pull_request:
 
 permissions:
@@ -35,8 +38,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Intel for now: GitHub is short of Apple silicon machines. Go back to macos-latest later.
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        # macOS has its own workflow: see build-macos.yml.
+        os: [ubuntu-latest, windows-latest]
     defaults:
       run:
         shell: bash

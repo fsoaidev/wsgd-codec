@@ -98,7 +98,8 @@ package WsgdAllocation {
     satisfy reporting.describeDiagnostics by project.codec.diagnostics;
     satisfy reporting.returnDiagnostics by project.codec.api;
     satisfy reporting.returnDiagnostics by project.codec.diagnostics;
-    satisfy reporting.describeErrors by project.codec.diagnostics;
+    satisfy reporting.describeErrors by project.codec.failure;
+    satisfy reporting.describeErrors by project.codec.api;
     satisfy reporting.keepDiagnosticsOnFailure by project.codec.api;
     satisfy reporting.keepDiagnosticsOnFailure by project.codec.diagnostics;
 
@@ -148,6 +149,7 @@ package WsgdAllocation {
     satisfy security.exactArithmetic by project.codec.evaluator;
     satisfy security.noContentInTexts by project.codec.diagnostics;
     satisfy security.noOtherAccess by project.build;
+    satisfy security.escapeNamesInTexts by project.codec.failure;
     satisfy security.escapeNamesInTexts by project.codec.diagnostics;
     satisfy security.restrictFormats by project.codec.evaluator;
     satisfy security.boundDiagnostics by project.codec.diagnostics;

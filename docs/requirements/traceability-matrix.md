@@ -113,8 +113,8 @@ A dash means that no specific decision or threat applies.
 |---|---|---|---|---|---|---|
 | FR-DIA-001 | describeDiagnostics | Must | `diagnostics` | 0013 | - | U |
 | FR-DIA-002 | returnDiagnostics | Must | `api`, `diagnostics` | 0013 | TH-16 | U, E |
-| FR-DIA-003 | describeErrors | Must | `diagnostics` | 0013 | - | U |
-| FR-DIA-004 | keepDiagnosticsOnFailure | Must | `api`, `diagnostics` | 0013 | - | U |
+| FR-DIA-003 | describeErrors | Must | `api`, `failure` | 0013, 0023 | - | U |
+| FR-DIA-004 | keepDiagnosticsOnFailure | Must | `api`, `diagnostics` | 0013, 0023 | - | U |
 
 ## 7. Configuration
 
@@ -137,7 +137,7 @@ A dash means that no specific decision or threat applies.
 | QR-COM-001 | matchWsgd | Should | `tests` | 0007 | TH-26 | E |
 | QR-INT-001 | shortFirstUse | Should | `api` | 0002 | - | E |
 | QR-INT-002 | documentPublicApi | Must | `api`, `documentation` | 0013 | - | R |
-| QR-REL-001 | onlyDocumentedErrors | Must | `api`, `tests` | 0009, 0013, 0020 | TH-01, TH-03, TH-11, TH-15 | U, P, F |
+| QR-REL-001 | onlyDocumentedErrors | Must | `api`, `tests` | 0009, 0013, 0020, 0023 | TH-01, TH-03, TH-11, TH-15 | U, P, F |
 | QR-REL-002 | threadSafeDescription | Must | `model`, `loader.checker`, `api` | 0014 | TH-24 | U, P |
 | QR-REL-003 | reproducibleResults | Must | `evaluator` | 0014 | - | P, E |
 | QR-SEC-001 | stayInBounds | Must | `bits` | - | TH-12, TH-20 | U, P, F |
@@ -147,7 +147,7 @@ A dash means that no specific decision or threat applies.
 | QR-SEC-005 | exactArithmetic | Must | `evaluator` | 0012 | TH-11 | U, P, F |
 | QR-SEC-006 | noContentInTexts | Must | `diagnostics` | 0013 | TH-21 | U, F |
 | QR-SEC-007 | noOtherAccess | Must | `build` | 0001, 0021 | TH-25 | R |
-| QR-SEC-008 | escapeNamesInTexts | Must | `diagnostics` | - | TH-22 | U, F |
+| QR-SEC-008 | escapeNamesInTexts | Must | `failure`, `diagnostics` | 0023 | TH-22 | U, F |
 | QR-SEC-009 | restrictFormats | Must | `evaluator` | - | TH-09 | U, F |
 | QR-SEC-010 | boundDiagnostics | Must | `diagnostics` | 0013 | TH-14 | U, F |
 | QR-SEC-011 | checkDependencies | Must | `build` | 0001, 0022 | TH-25 | R |
@@ -169,6 +169,15 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one component | 105 of 105 |
 | Requirements with at least one planned test | 105 of 105 |
 | Requirements with an acceptance criterion | 105 of 105 |
-| Decisions linked to at least one requirement | 22 of 22 |
+| Decisions linked to at least one requirement | 23 of 23 |
 | Threats linked to at least one requirement | 26 of 26 |
 | Constructs cited by at least one requirement | 85 of 85 |
+
+## 10. Codes tested after version 0.1.0
+
+These codes can arise when loading, but need parts that come later.
+
+| Code | Waits for | Planned version |
+|---|---|---|
+| `EVALUATION_FAILED`, `ARITHMETIC_OVERFLOW`, `INVALID_FORMAT` | Evaluation of expressions | 0.4.0 |
+| `LENGTH_MAY_BE_REQUIRED` | Analysis of lengths | 0.5.0 |

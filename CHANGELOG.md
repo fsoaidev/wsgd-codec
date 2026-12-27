@@ -6,6 +6,11 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+### Added
+
+- Component `failure` in the architecture: internal failures become public
+  exceptions at the entry points only.
+
 ## [0.0.2] - 2026-12-26
 
 ### Added

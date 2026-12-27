@@ -40,6 +40,9 @@ package WsgdStructure {
     }
 
     /* Support layer */
+    part def FailureSignal {
+        doc /* Carries a failure to the entry point, which turns it into a public exception. Builds safe texts. */
+    }
     part def ValueConverter {
         doc /* Converts between bits, raw values, decoded values and Java types, in both directions. */
     }
@@ -50,7 +53,7 @@ package WsgdStructure {
         doc /* Reads and writes bits, with a bounds check on each access. */
     }
     part def DiagnosticCollector {
-        doc /* Keeps diagnostics in order, up to a limit; builds safe texts. */
+        doc /* Keeps diagnostics in order, up to a limit. */
     }
     part def LimitGuard {
         doc /* Counts work and refuses to exceed a limit. */
@@ -82,6 +85,7 @@ package WsgdStructure {
         part converter : ValueConverter;
         part keys : KeyBuilder;
         part bits : BitAccess;
+        part failure : FailureSignal;
         part diagnostics : DiagnosticCollector;
         part limits : LimitGuard;
 
@@ -92,15 +96,19 @@ package WsgdStructure {
         bind environment = evaluator.environment;
 
         /* Allowed dependencies. Any other one is a design fault; there is no cycle.
-           Every component may also use the data types of the API, such as options, limits and errors. */
-        dependency from api to model, loader, decoder, encoder;
-        dependency from loader to model, lengthSolver, diagnostics, limits;
-        dependency from decoder to model, evaluator, converter, keys, bits, diagnostics, limits;
-        dependency from encoder to model, evaluator, lengthSolver, converter, keys, bits, diagnostics, limits;
-        dependency from evaluator to model, bits, diagnostics, limits;
-        dependency from lengthSolver to model;
-        dependency from converter to model, bits;
-        dependency from bits to limits;
+           Every component may also use the data types of the API, such as options, limits and codes.
+           Only the API uses the public exceptions. */
+        dependency from api to model, loader, decoder, encoder, failure, diagnostics;
+        dependency from loader to model, lengthSolver, failure, diagnostics, limits;
+        dependency from decoder to model, evaluator, converter, keys, bits, failure, diagnostics, limits;
+        dependency from encoder to model, evaluator, lengthSolver, converter, keys, bits, failure, diagnostics, limits;
+        dependency from evaluator to model, bits, failure, diagnostics, limits;
+        dependency from lengthSolver to model, failure;
+        dependency from converter to model, bits, failure;
+        dependency from bits to limits, failure;
+        dependency from keys to failure;
+        dependency from diagnostics to failure;
+        dependency from limits to failure;
     }
 
     /* Project elements that satisfy the requirements on the process */

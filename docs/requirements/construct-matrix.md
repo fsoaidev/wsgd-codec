@@ -51,10 +51,10 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | W-10 | `MSG_HEADER_LENGTH` | Full | Full | n/a | Should | Constant. Checked against the header actually read or written |
 | W-11 | `MSG_TRAILER_LENGTH` | Full | Full | n/a | Should | Constant. Bounds open-ended content |
 | W-12 | `PACKET_CONTAINS_ONLY_COMPLETE_MSG`, `PACKET_CONTAINS_ONLY_1_MSG` | Skip | Skip | n/a | Won't | EXC-01 |
-| W-13 | `MANAGE_WIRESHARK_PINFO` | Skip | Skip | n/a | Won't | EXC-04 |
+| W-13 | `MANAGE_WIRESHARK_PINFO` | Skip | Skip | n/a | Won't | EXC-04. `WARNING` at load; the setting itself never stops an operation |
 | W-14 | `MSG_MAIN_TYPE` | Full | Full | Cond | Must | Entry point: switch with parameter, struct, or header type. As invertible as its content. AMB-14 |
 | W-15 | `MSG_FROM_MAIN_TYPE`, `MSG_TO_MAIN_TYPE` | Full | Full | Cond | Should | The caller gives the message direction. AMB-01 |
-| W-16 | `SUBFIELD`, with or without `from` | Skip | Skip | n/a | Won't | EXC-05 |
+| W-16 | `SUBFIELD`, with or without `from` | Skip | Skip | n/a | Won't | EXC-05. `INFO` at load |
 | W-17 | `GLOBAL_DATA_TYPE` and the `global.` prefix | Full | Full | n/a | Should | One instance per message. Variables only |
 | W-18 | `STATISTICS` | Skip | Skip | n/a | Won't | EXC-02 |
 | W-19 | `PROTO_TYPE_DEFINITIONS` | n/a | n/a | n/a | Must | Starts the type definitions, at the end of the file |

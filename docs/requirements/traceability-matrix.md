@@ -184,11 +184,10 @@ These codes can arise when loading, but need parts that come later.
 | `ARITHMETIC_OVERFLOW` | Tested for numbers written in the text; for results, evaluation of expressions | 0.4.0 |
 | `LENGTH_MAY_BE_REQUIRED` | Analysis of lengths | 0.5.0 |
 
-## 11. State of the requirements in version 0.1.0
+## 11. State of the requirements
 
-State of the 43 requirements that this version concerns, against their acceptance
-criterion: 17 are verified in full, and 26 in part. The others wait for decoding
-and encoding.
+State of the 55 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 17 are verified in full, and 38 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -205,12 +204,22 @@ cites a requirement.
 | FR-DSC-008 | `MatrixLoadingTest` | Partial | Hidden field in the map, when decoding and encoding |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-010 | `DescriptionFaultsTest`, `ModelContentTest` | Partial | A value that must be calculated |
+| FR-MAP-001 | `KeyBuilderTest` | Partial | The operation `decode` |
+| FR-MAP-002 | `KeyBuilderTest` | Partial | The operation `decode` |
+| FR-MAP-003 | `KeyBuilderTest` | Partial | The operation `decode`, and loops |
+| FR-MAP-008 | `EnumConverterTest`, `NumberConverterTest` | Partial | The operation `decode` |
+| FR-DEC-002 | `BitReaderTest`, `NumberConverterTest`, `TextConverterTest` | Partial | The operation `decode` |
+| FR-DEC-003 | `BitReaderTest` | Partial | The operation `decode`. Byte order as a state of the message |
+| FR-DEC-007 | `NumberConverterTest` | Partial | The operation `decode` |
+| FR-DEC-010 | `EnumConverterTest` | Partial | The operation `decode` |
+| FR-DEC-020 | `BitReaderTest` | Partial | The operation `decode`. Key of the field |
+| FR-DEC-023 | `TextConverterTest` | Partial | The operation `decode` |
 | FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | Codes of the messages, and `LENGTH_MAY_BE_REQUIRED` |
 | FR-DIA-002 | `DiagnosticCollectorTest`, `DiagnosticTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Diagnostics of decoding and encoding |
 | FR-DIA-003 | `CodecFailureTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `WsgdExceptionTest` | Partial | Codes of the messages, `EVALUATION_FAILED` and `INVALID_FORMAT` |
 | FR-DIA-004 | `WsgdCodecTest`, `WsgdExceptionTest` | Partial | Failures of decoding and encoding |
-| FR-CFG-001 | `CodecOptionsTest` | Partial | Use of the charset by strings |
-| FR-CFG-002 | `CodecOptionsTest` | Partial | Effect of the six limits that concern messages |
+| FR-CFG-001 | `CodecOptionsTest`, `TextConverterTest` | Partial | The operation `decode` |
+| FR-CFG-002 | `CodecOptionsTest`, `LimitGuardTest` | Partial | Effect of the six limits that concern messages |
 | FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
 | FR-CFG-004 | `MatrixLoadingTest` | Full | - |
 | FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Full | - |
@@ -219,7 +228,9 @@ cites a requirement.
 | QR-REL-001 | `LoadingFuzz`, `SyntaxErrorTest` | Partial | Decoding and encoding. The hour of fuzzing runs before the release |
 | QR-REL-002 | `ModelContentTest`, `WsgdCodecTest` | Partial | Parallel operations on one description |
 | QR-REL-003 | `WsgdCodecTest` | Partial | Decoding and encoding |
-| QR-SEC-002 | `DocumentedCodesTest`, `IncludeTest`, `ParserLimitsTest`, `SourceReaderTest` | Partial | The six limits that concern messages |
+| QR-SEC-001 | `BitReaderTest` | Partial | Fuzzing of decoding, then writing |
+| QR-SEC-002 | `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `ParserLimitsTest`, `SourceReaderTest` | Partial | Use of the limits by decoding; loops, evaluation, texts and internal frames |
+| QR-SEC-003 | `BitReaderTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest` | Partial | Operators. Numbers of the text and members of enums are done |
 | QR-SEC-007 | `ArchitectureTest` | Full | - |

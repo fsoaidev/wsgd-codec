@@ -295,7 +295,7 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `LENGTH_MAY_BE_REQUIRED` | `WARNING` | A length may have to be given when encoding | FR-ENC-005, FR-ENC-007 |
 | `BYTE_ORDER_NOT_STATED` | `WARNING` | Big endian is assumed | AMB-10 |
 | `MACHINE_DEPENDENT` | `WARNING` | The result depends on the machine | FR-CFG-004 |
-| `MALFORMED_TEXT` | `WARNING` | A description file does not match its charset | FR-CFG-005 |
+| `MALFORMED_TEXT` | `WARNING` | A description file, or a text of a message, does not match its charset | FR-CFG-005, AMB-05 |
 | `VALUE_OUT_OF_RANGE` | `WARNING` | A decoded value is outside its ranges | FR-DEC-009 |
 | `UNKNOWN_ENUM_VALUE` | `WARNING` | A decoded number is not a member of its enum | FR-DEC-010 |
 | `UNUSUAL_BOOLEAN` | `WARNING` | A boolean is neither 0 nor 1 | AMB-03 |

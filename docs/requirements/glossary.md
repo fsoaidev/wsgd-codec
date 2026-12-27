@@ -61,7 +61,7 @@ Synonyms to avoid are listed where confusion is likely.
 | Term | Definition |
 |---|---|
 | Value map | The flat map from keys to values that decoding returns and encoding reads. |
-| Key | The path of a field, with names separated by dots: `header.size`. An unnamed field adds nothing to the path. A path met again outside a loop ends with `#2`, `#3` and so on. |
+| Key | The path of a field, with names separated by dots: `header.size`. An unnamed field adds nothing to the path. A name met again at the same place, outside a loop, is followed by `#2`, `#3` and so on: `point#2.x`. |
 | Indexed key | A key with a zero-based position in brackets: `items[0].id`, or `items[0]` when the element is a single value. In a loop, the position is the number of the iteration. |
 | Null entry | A key that is present with the value `null`. In a decoded map: the field was in the message and held its no-statement value. |
 | Missing key | A key that is not in the map. In a decoded map: the field was not in the message, for example in a branch not taken. |

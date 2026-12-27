@@ -43,7 +43,7 @@ public enum DiagnosticCode {
     /** The result depends on the machine. */
     MACHINE_DEPENDENT(DiagnosticLevel.WARNING),
 
-    /** A description file does not match its charset. */
+    /** A description file, or a text of a message, does not match its charset. */
     MALFORMED_TEXT(DiagnosticLevel.WARNING),
 
     /** A decoded value is outside its ranges. */

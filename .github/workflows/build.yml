@@ -38,7 +38,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS has its own workflow: see build-macos.yml.
         os: [ubuntu-latest, windows-latest]
     defaults:
       run:

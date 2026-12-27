@@ -27,7 +27,8 @@ file="jupyter-sysml-kernel-${version}-pyhd8ed1ab_0.conda"
 # From the index of conda-forge. A new version needs a new checksum.
 checksum=fd77326f125b48d8698cb5c1a56cf21680878f36d1246304836d4e85979c6e03
 
-home="${SYSML_HOME:-target/sysml}"
+# An absolute path: with a relative one, the tool does not find the folders whose name has a space.
+home="$(realpath --canonicalize-missing "${SYSML_HOME:-target/sysml}")"
 tool="$home/share/jupyter/kernels/sysml"
 jar="$tool/jupyter-sysml-kernel-${version}-all.jar"
 

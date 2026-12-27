@@ -8,6 +8,8 @@ from one minor version to the next.
 
 ### Added
 
+- Public types: options, limits, diagnostics, codes, exceptions, locations,
+  protocol names and description sources. The public package is now exported.
 - Component `failure` in the architecture: internal failures become public
   exceptions at the entry points only.
 

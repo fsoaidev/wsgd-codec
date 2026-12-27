@@ -2,8 +2,20 @@
 
 Status: accepted. Version: 0.0.1.
 
-Signatures and contracts only. The Javadoc of the code will carry these
-contracts from version 0.1.0.
+Signatures and contracts only. The Javadoc of the code carries these contracts
+from version 0.1.0.
+
+This page describes the whole API. A method is published only in the version
+that makes it work:
+
+| Version | Added |
+|---|---|
+| 0.1.0 | `WsgdCodec` with `load`, `protocol`, `loadDiagnostics` and `options`; `DescriptionSource`; `ProtocolInfo`; options, limits, diagnostics, codes and exceptions |
+| 0.2.0 | `decode`, `DecodeResult`, `MessageDirection` |
+| 0.3.0 | `encode`, `EncodeResult` |
+
+Codes, limits and options are complete from 0.1.0. Those that concern messages
+have no effect before the version that uses them.
 
 ## 1. Overview
 
@@ -269,6 +281,10 @@ elements. The two counts include those that were not kept. `bitOffset` counts
 from the first bit of the message. Texts are in English, may change between
 versions, and never hold message content.
 
+Control characters are escaped in texts, and names are cut at 200 characters. Keys
+and file names given by `key()` and `location()` are exact instead: escape them
+before writing them to a log. `Diagnostic.toString()` leaves them out.
+
 | `DiagnosticCode` | Level | Meaning | Source |
 |---|---|---|---|
 | `IGNORED_CONSTRUCT` | `INFO` | A construct has no effect in the library | FR-DSC-005, FR-DSC-008 |
@@ -362,7 +378,7 @@ E (encode).
 | `BUFFER_TOO_SMALL` | E | The message does not fit in the buffer | FR-ENC-019 |
 
 `ErrorCode` is an enum. The serialized form of the exceptions is not part of the
-API.
+API, and leaves out the diagnostics.
 
 ## 9. Link with the model
 

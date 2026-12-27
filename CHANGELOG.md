@@ -22,6 +22,11 @@ from one minor version to the next.
 - Component `failure` in the architecture: internal failures become public
   exceptions at the entry points only.
 
+### Removed
+
+- macOS from the supported systems. The library is built and tested on Linux and
+  Windows.
+
 ## [0.0.2] - 2026-12-26
 
 ### Added

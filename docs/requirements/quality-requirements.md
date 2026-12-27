@@ -74,7 +74,7 @@ is left out of every code measure.
 
 | ID | Requirement | Rationale | Source | Priority | Acceptance criterion |
 |---|---|---|---|---|---|
-| QR-FLX-001 | The library shall build and pass its tests with JDK 25 on Linux, Windows and macOS. | Portable library | D1, CON-01 | Must | Continuous integration passes on the three systems. |
+| QR-FLX-001 | The library shall build and pass its tests with JDK 25 on Linux and Windows. | Portable library | D1, CON-01 | Must | Continuous integration passes on both systems. |
 | QR-FLX-002 | At run time, the library shall depend only on the JDK and the ANTLR runtime. | Easy to embed, small supply chain | D1, CON-02 | Must | The dependency report lists nothing else. |
 | QR-FLX-003 | Versions shall follow Semantic Versioning. | Predictable upgrades | SRC-03 | Must | From 1.0.0, an API comparison finds no incompatible change without a new major version. |
 

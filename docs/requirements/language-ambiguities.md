@@ -36,3 +36,12 @@ Wireshark when that becomes possible. The source code of WSGD is not consulted.
 | AMB-26 | What does an unknown setting do in a protocol file? | Nothing | Syntax error, located at the setting |
 | AMB-27 | How are several powers, or a sign before a power, grouped? | Nothing | A sign binds first: `-a ** b` is `(-a) ** b`. The order of several powers is settled with expressions |
 | AMB-28 | May several `case` share one content? | Nothing | An empty `case` is accepted. Whether it runs the next one is settled with switches |
+| AMB-29 | What happens when a file is included twice, without a cycle? | Nothing | It is read twice, so its types are defined twice, which is an error |
+| AMB-30 | From where does a byte order apply, and until where? | A command sets the global byte order | The order in effect is a state of the processing, when decoding as when encoding. Each message starts, and its main type starts again from the first byte, with the order stated outside the types, or else the default one (AMB-10). A `byte_order` met inside a type applies from there on, even after the end of that type, until the next one: a header can be little endian and its body big endian. An order given to a field applies to this field only. Two different orders outside the types are an error at load, since no point of the message tells when to change |
+| AMB-31 | Can a transformation or a range be given to a type that is neither an integer nor a float? | Shown for integers and floats only | Error at load |
+| AMB-32 | Can `q`, `o`, `min`, `max` or `ns` use a field? | Their expressions have no variable | Error at load. `tei` and `tef` can |
+| AMB-33 | Can a constant use one that is defined after it? | Nothing; types must be defined before use | Error at load, so that no constant depends on itself |
+| AMB-34 | Can an alias name an array? | Never shown | Error at load |
+| AMB-35 | Which types other than `raw` accept `(*)`? | Shown for `raw` only | `subproto` and `insproto`, handled as `raw`. Error for texts |
+| AMB-36 | Can a repeated setting replace the first one? | Only the settings about the parent protocol are said to be repeatable | Error at load for a setting that has an effect |
+| AMB-37 | Is a type known inside its own definition? | Forward declarations exist; this case is not mentioned | Yes, as if it had been declared first. Not for an alias |

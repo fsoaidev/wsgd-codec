@@ -1,0 +1,127 @@
+/*
+ * Copyright 2026 fsoaidev
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
+
+import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * What the checks need to know about a type, once its aliases are followed.
+ *
+ * @param category kind of type
+ * @param root name of the type behind the aliases
+ * @param basic the basic type, if it is one
+ * @param bits size, or 0 if it is not fixed
+ * @param hasArgument true if an alias already gives the size, or the value of the switch
+ */
+record TypeShape(Category category, String root, Optional<BasicType> basic, int bits, boolean hasArgument) {
+
+    /**
+     * Kind of type.
+     */
+    enum Category {
+
+        /** Built into the language. */
+        BASIC,
+
+        /** Defined by {@code enum}. */
+        ENUM,
+
+        /** Defined by {@code bitfield}. */
+        BITFIELD,
+
+        /** Defined by {@code struct}. */
+        STRUCT,
+
+        /** Defined by {@code switch} or {@code switch_expr}. */
+        SWITCH,
+
+        /** Accepts several types: only for parameters. */
+        OPEN
+    }
+
+    /**
+     * Describes a basic type.
+     *
+     * @param name its name
+     * @param type the type
+     * @return its shape
+     */
+    static TypeShape of(String name, BasicType type) {
+        return new TypeShape(Category.BASIC, name, Optional.of(type), type.bits(), false);
+    }
+
+    /**
+     * Describes a type of the description.
+     *
+     * @param category kind of type
+     * @param name its name
+     * @param bits size, or 0 if it is not fixed
+     * @return its shape
+     */
+    static TypeShape of(Category category, String name, int bits) {
+        return new TypeShape(category, name, Optional.empty(), bits, false);
+    }
+
+    /**
+     * Describes an alias of this type that also gives the argument.
+     *
+     * @return the shape of the alias
+     */
+    TypeShape withArgument() {
+        return new TypeShape(category, root, basic, bits, true);
+    }
+
+    /**
+     * Tells whether the type is one of some basic kinds.
+     *
+     * @param kinds the kinds
+     * @return true if it is a basic type of one of these kinds
+     */
+    boolean isBasic(BasicType.Kind... kinds) {
+        return basic.isPresent() && List.of(kinds).contains(basic.get().kind());
+    }
+
+    /**
+     * Tells whether the type holds integers or floats, which {@code ns} and transformations need.
+     *
+     * @return true if it does
+     */
+    boolean isNumber() {
+        return basic.isPresent() && basic.get().isNumber();
+    }
+
+    /**
+     * Tells whether a variable can have this type.
+     *
+     * @return true for an enum, and for a basic type that expressions can use
+     */
+    boolean isSimple() {
+        return category == Category.ENUM
+                || category == Category.BASIC && !isBasic(BasicType.Kind.BYTES, BasicType.Kind.SKIPPED);
+    }
+
+    /**
+     * Tells whether the type accepts a size, or a value to compare.
+     *
+     * @return true if parentheses may follow its name
+     */
+    boolean acceptsArgument() {
+        return !hasArgument
+                && (category == Category.SWITCH || isBasic(BasicType.Kind.TEXT, BasicType.Kind.BYTES));
+    }
+}

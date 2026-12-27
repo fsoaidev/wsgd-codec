@@ -99,7 +99,7 @@ measurement in version 0.8.0.
 |---|---|---|
 | Size of one description file | 1 MiB | Memory use at load |
 | Number of included files | 100 | Memory use at load |
-| Nesting depth of the description text, expressions included | 200 | Stack exhaustion in the parser |
+| Nesting depth of the description text, expressions and enums that expand one another included | 200 | Stack exhaustion in the parser; search time |
 | Nesting depth of structures and function calls in a message | 64 | Endless recursion |
 | Iterations of all loops in one operation | 1,000,000 | Endless loops |
 | Evaluation steps in one operation | 10,000,000 | Costly calculations |

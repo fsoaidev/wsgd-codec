@@ -179,5 +179,6 @@ These codes can arise when loading, but need parts that come later.
 
 | Code | Waits for | Planned version |
 |---|---|---|
-| `EVALUATION_FAILED`, `ARITHMETIC_OVERFLOW`, `INVALID_FORMAT` | Evaluation of expressions | 0.4.0 |
+| `EVALUATION_FAILED`, `INVALID_FORMAT` | Evaluation of expressions | 0.4.0 |
+| `ARITHMETIC_OVERFLOW` | Tested for numbers written in the text; for results, evaluation of expressions | 0.4.0 |
 | `LENGTH_MAY_BE_REQUIRED` | Analysis of lengths | 0.5.0 |

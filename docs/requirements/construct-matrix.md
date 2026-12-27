@@ -122,7 +122,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | ID | Construct | Decode | Encode | Invertible | Priority | Note |
 |---|---|---|---|---|---|---|
 | F-36 | `include` | n/a | n/a | n/a | Must | Kept inside one root directory. Cycles are an error |
-| F-37 | `byte_order big_endian`, `little_endian` | Full | Full | Yes | Must | AMB-10 for the default |
+| F-37 | `byte_order big_endian`, `little_endian` | Full | Full | Yes | Must | AMB-10 for the default, AMB-30 for the scope |
 | F-38 | `byte_order as_host` | Full | Full | Yes | Could | Result depends on the machine: `WARNING` |
 | F-39 | `var`, scalar or array | Full | Full | n/a | Must | In the decoded map; recomputed when encoding, never read from the map |
 | F-40 | `set` | Full | Full | n/a | Must | Changes later expressions only. The map keeps the value read |

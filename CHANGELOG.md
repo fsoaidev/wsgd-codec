@@ -13,6 +13,8 @@ from one minor version to the next.
   unsupported constructs are reported.
 - `DescriptionSource.ofDirectory`: reads files inside one folder only.
 - Fuzzing of the loading.
+- Check of the licences of the dependencies in each build.
+- Procedure for defects, with a form for tickets.
 - Grammars of the protocol file and of the format file. Every construct of the
   matrix is parsed, and the first syntax error is located.
 - Public types: options, limits, diagnostics, codes, exceptions, locations,

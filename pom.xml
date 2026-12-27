@@ -187,6 +187,60 @@
                 </executions>
             </plugin>
 
+            <!-- Licences of the dependencies, indirect ones included (ADR 0024). An unknown licence blocks too. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>license-maven-plugin</artifactId>
+                <version>2.7.1</version>
+                <configuration>
+                    <failOnMissing>true</failOnMissing>
+                    <failOnBlacklist>true</failOnBlacklist>
+                    <!-- The names that projects give to the same licence. The first one is used below. -->
+                    <licenseMerges>
+                        <licenseMerge>Apache-2.0|Apache License, Version 2.0|The Apache License, Version 2.0|The Apache Software License, Version 2.0</licenseMerge>
+                        <licenseMerge>BSD-3-Clause|BSD</licenseMerge>
+                        <licenseMerge>EPL-2.0|Eclipse Public License v2.0</licenseMerge>
+                    </licenseMerges>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>check-licences-of-distributed-dependencies</id>
+                        <!-- After the resources are copied: the list that the plugin writes stays out of the jar. -->
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>add-third-party</goal>
+                        </goals>
+                        <configuration>
+                            <includedScopes>compile,runtime,provided,system</includedScopes>
+                            <includedLicenses>
+                                <includedLicense>Apache-2.0</includedLicense>
+                                <includedLicense>BSD-3-Clause</includedLicense>
+                                <includedLicense>MIT</includedLicense>
+                            </includedLicenses>
+                            <outputDirectory>${project.build.directory}/licences</outputDirectory>
+                            <thirdPartyFilename>distributed.txt</thirdPartyFilename>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>check-licences-of-every-dependency</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>add-third-party</goal>
+                        </goals>
+                        <configuration>
+                            <includedLicenses>
+                                <includedLicense>Apache-2.0</includedLicense>
+                                <includedLicense>BSD-3-Clause</includedLicense>
+                                <includedLicense>MIT</includedLicense>
+                                <includedLicense>EPL-2.0</includedLicense>
+                            </includedLicenses>
+                            <outputDirectory>${project.build.directory}/licences</outputDirectory>
+                            <thirdPartyFilename>all.txt</thirdPartyFilename>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- Grammars go to src/main/antlr4/io/github/fsoaidev/wsgdcodec/internal/loader/generated.
                  Every measure leaves out the package "generated". -->
             <plugin>

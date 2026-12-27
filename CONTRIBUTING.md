@@ -32,6 +32,8 @@ On Windows, use `mvnw.cmd`.
 - No network, process or reflection. Files are read by the loader only.
 - No compiler warning, and no SpotBugs finding.
 - A licence header in every source file.
+- Dependencies only under the licences accepted by
+  [ADR 0024](docs/adr/0024-dependency-licences.md).
 
 A release also needs a mutation score of 80%, and 90% in the core.
 
@@ -44,6 +46,23 @@ A release also needs a mutation score of 80%, and 90% in the core.
 - A fuzz test is one class, named `*Fuzz`, with one method annotated with
   `@FuzzTest(maxDuration = "1h")`. Keep an input that reveals a fault as an
   ordinary test.
+
+## Defects
+
+A defect is any result that differs from a requirement or from the documentation,
+whoever finds it: a user, a review, fuzzing or a release check.
+
+1. **Ticket.** Open one with the form "Defect". A vulnerability follows
+   [SECURITY.md](SECURITY.md) instead. A defect of code that is not merged yet needs
+   no ticket.
+2. **Cause.** Write in the ticket why the result is wrong, and why no check found it.
+   Look for the same cause elsewhere.
+3. **Test.** Add a test that fails because of the defect. It stays as a
+   non-regression test, and cites the requirement.
+4. **Correction.** Correct the code in the same pull request, with a commit `fix(...)`
+   and `Closes #<ticket>`. If a requirement or a document was wrong, correct it too.
+5. **Closure.** The ticket closes when the pull request is merged. The changelog
+   mentions the correction if a released version had the defect.
 
 ## Commits and versions
 

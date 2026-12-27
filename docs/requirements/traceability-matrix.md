@@ -157,7 +157,7 @@ A dash means that no specific decision or threat applies.
 | QR-MNT-004 | commentEverything | Must | `build` | 0021 | - | R |
 | QR-MNT-005 | noDependencyCycle | Must | whole library, `build` | 0011, 0021 | - | R |
 | QR-FLX-001 | supportedSystems | Must | `build` | 0001 | - | R |
-| QR-FLX-002 | minimalDependencies | Must | `build` | 0001 | TH-25 | R |
+| QR-FLX-002 | minimalDependencies | Must | `build` | 0001, 0024 | TH-25 | R |
 | QR-FLX-003 | semanticVersioning | Must | `build` | - | - | R |
 | QR-SAF-001 | stateLimitsOfUse | Must | `documentation` | 0008 | - | R |
 | QR-LEG-001 | noWsgdMaterial | Must | `build`, `documentation` | 0007 | - | R |
@@ -169,7 +169,7 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one component | 105 of 105 |
 | Requirements with at least one planned test | 105 of 105 |
 | Requirements with an acceptance criterion | 105 of 105 |
-| Decisions linked to at least one requirement | 23 of 23 |
+| Decisions linked to at least one requirement | 24 of 24 |
 | Threats linked to at least one requirement | 26 of 26 |
 | Constructs cited by at least one requirement | 85 of 85 |
 

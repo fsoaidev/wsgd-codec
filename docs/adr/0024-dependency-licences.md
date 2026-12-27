@@ -48,8 +48,8 @@ is added to the POM, once the licence itself has been read.
 
 ### Confirmation
 
-Related to QR-FLX-002, which already refuses any run-time dependency other than
-the ANTLR runtime. Each case was seen failing on a planted dependency: EPL among
+Verified by the check of QR-LEG-002, in each build. QR-FLX-002 also refuses any
+run-time dependency other than the ANTLR runtime. Each case was seen failing on a planted dependency: EPL among
 the distributed ones, GPL and LGPL in the tests, a licence outside the list on an
 indirect dependency, and no licence at all.
 

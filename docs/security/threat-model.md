@@ -1,6 +1,6 @@
 # Threat model
 
-Status: accepted. Version: 0.0.1.
+Status: accepted. Version: 0.1.0.
 
 Scope: the library, as bounded in the [context](../requirements/context.md).
 Method: data flows and trust boundaries, then threats classified with STRIDE and
@@ -113,8 +113,9 @@ listed: the library authenticates nobody.
 | RR-02 | Decoding is tolerant: a value may be out of range | Host application | Check diagnostics before using values for a decision |
 | RR-03 | Messages are neither authenticated nor encrypted by the library | Host application | Protect the transport |
 | RR-04 | If the caller changes the buffer or the map during an operation, the result is undefined, but accesses stay within bounds | Host application | Do not share them between threads during a call |
-| RR-05 | A file may be replaced between the check of its path and its reading | Host application | Keep the root directory writable by administrators only |
+| RR-05 | A folder may be replaced by a link between the check of a path and its reading. A file replaced by a link is refused | Host application | Keep the root directory writable by administrators only |
 | RR-06 | Decoded values may hold any text or bytes | Host application | Escape them before display, storage or use in a command |
+| RR-07 | A deep description may exhaust a stack smaller than 512 KiB, with the default nesting limit | Host application | Load descriptions in a thread with a larger stack, or lower `TEXT_NESTING` |
 
 ## 6. Threats removed by exclusion
 
@@ -128,3 +129,27 @@ listed: the library authenticates nobody.
 
 This model is reviewed when an entry point, a dependency or a construct is
 added, and before each minor version.
+
+### Review of version 0.1.0
+
+Date: 2026-12-27. New entry points: `WsgdCodec.load` and `DescriptionSource.ofDirectory`.
+They belong to the boundary TB-1, already in the model. No new threat.
+
+| Threats | State |
+|---|---|
+| TH-01, TH-02, TH-03, TH-04, TH-05 | Treated for the loading, and tested |
+| TH-22 | Treated for the texts of the loading, and tested |
+| TH-24 | Treated by an immutable description; to be tested again with decoding |
+| TH-25 | Bill of materials, search for vulnerabilities, and licences of the dependencies |
+| TH-10 | `getenv` is not run by this version. A name that is not allowed gives a `WARNING` at load |
+| Others | Not reachable: this version runs no expression, and reads no message and no map |
+
+Findings of this version:
+
+- **TH-01:** the checks used more stack than the parser, and a deep description
+  could exhaust 512 KiB. Corrected, with a test at the limit. The margin is small:
+  see RR-07.
+- **TH-02:** enums that copy one another could multiply the members in memory.
+  Members are shared, and the number of enums that expand one another is limited.
+- **TH-03:** names chosen to have equal hash codes could slow the searches down.
+  The maps used keep a bounded time.

@@ -1,6 +1,6 @@
 # Quality requirements
 
-Status: accepted. Version: 0.0.1.
+Status: accepted. Version: 0.1.0.
 
 Classified by the product quality characteristics of ISO/IEC 25010. The
 conventions are those of the [functional requirements](functional-requirements.md).

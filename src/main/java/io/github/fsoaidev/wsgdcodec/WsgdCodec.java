@@ -60,8 +60,9 @@ public final class WsgdCodec {
      * the files that links lead to, protocol file included.
      *
      * @param protocolFile the protocol file ({@code .wsgd})
-     * @return a codec, ready to use
+     * @return a codec, ready to use, never {@code null}
      * @throws DescriptionException if a file cannot be read, or if the description is wrong
+     * @throws NullPointerException if an argument is {@code null}
      */
     public static WsgdCodec load(Path protocolFile) {
         return load(protocolFile, CodecOptions.defaults());
@@ -75,8 +76,9 @@ public final class WsgdCodec {
      *
      * @param protocolFile the protocol file ({@code .wsgd})
      * @param options the options
-     * @return a codec, ready to use
+     * @return a codec, ready to use, never {@code null}
      * @throws DescriptionException if a file cannot be read, or if the description is wrong
+     * @throws NullPointerException if an argument is {@code null}
      */
     public static WsgdCodec load(Path protocolFile, CodecOptions options) {
         Path file = protocolFile.toAbsolutePath().normalize();
@@ -91,8 +93,9 @@ public final class WsgdCodec {
      * @param source gives the files
      * @param protocolFile name of the protocol file, given to the source
      * @param options the options
-     * @return a codec, ready to use
+     * @return a codec, ready to use, never {@code null}
      * @throws DescriptionException if a file cannot be read, or if the description is wrong
+     * @throws NullPointerException if an argument is {@code null}
      */
     public static WsgdCodec load(DescriptionSource source, String protocolFile, CodecOptions options) {
         Objects.requireNonNull(source, "source");
@@ -111,7 +114,7 @@ public final class WsgdCodec {
     /**
      * Names stated by the description.
      *
-     * @return the names, empty for those that are not stated
+     * @return the names, empty for those that are not stated, never {@code null}
      */
     public ProtocolInfo protocol() {
         return description.protocol();
@@ -120,7 +123,7 @@ public final class WsgdCodec {
     /**
      * Diagnostics emitted while loading.
      *
-     * @return the diagnostics, in the order in which they arose
+     * @return the diagnostics, in the order in which they arose, never {@code null}
      */
     public Diagnostics loadDiagnostics() {
         return loadDiagnostics;
@@ -129,7 +132,7 @@ public final class WsgdCodec {
     /**
      * Options used by this codec.
      *
-     * @return the options
+     * @return the options, never {@code null}
      */
     public CodecOptions options() {
         return options;

@@ -8,6 +8,8 @@ from one minor version to the next.
 
 ### Added
 
+- Grammars of the protocol file and of the format file. Every construct of the
+  matrix is parsed, and the first syntax error is located.
 - Public types: options, limits, diagnostics, codes, exceptions, locations,
   protocol names and description sources. The public package is now exported.
 - Component `failure` in the architecture: internal failures become public

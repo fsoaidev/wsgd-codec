@@ -153,9 +153,9 @@ function. The functions themselves run in both directions.
 |---|---|---|---|---|---|---|
 | F-53 | `save_position`, `goto_position` | Full | Partial | Cond | Should | Writing the same bits twice with different values is an error |
 | F-54 | `move_position_bytes`, `move_position_bits` | Full | Partial | Cond | Should | As F-53. Skipped bits are written as 0 |
-| F-55 | `decoder_base64`, `decoder_utf8`, `decoder_utf16be`, `decoder_utf16le` | Full | Fail | No | Could | EXC-07 |
+| F-55 | `decoder` with `decoder_base64`, `decoder_utf8`, `decoder_utf16be`, `decoder_utf16le` | Full | Fail | No | Could | EXC-07 |
 | F-56 | `decoder_aes` | Fail | Fail | No | Won't | EXC-06 |
-| F-57 | `decoder` with a function of the description | Partial | Fail | No | Could | EXC-07. AMB-13 |
+| F-57 | `decoder` with a function of the description; `{decoder=...}` on one type | Partial | Fail | No | Could | EXC-07. AMB-13. The braces may come before the size: `string{decoder=...}(n)` |
 | F-58 | `internal_frame`, `frame_append_data`, `frame_append_hexa_data` | Partial | Fail | No | Could | EXC-07. AMB-13 |
 | F-59 | `hide` | Skip | Skip | n/a | Must | The field itself is decoded and encoded normally |
 | F-60 | `print`, `debug_print`, in every form | Skip | Skip | n/a | Won't | EXC-02 |

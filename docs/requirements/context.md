@@ -131,7 +131,7 @@ threat model, not here.
 | SRC-11 | WSGD documentation, decoders that append data: <http://wsgd.free.fr/fdesc_format_decoder_append_more_data.html> | 2026-12-26 |
 | SRC-12 | WSGD documentation, internal frame: <http://wsgd.free.fr/fdesc_format_internal_frame.html> | 2026-12-26 |
 | SRC-13 | WSGD documentation, decoder reading rules: <http://wsgd.free.fr/fdesc_format_decoder_internal_frame_rules.html> | 2026-12-26 |
+| SRC-14 | WSGD documentation, writing a decoder: <http://wsgd.free.fr/fdesc_format_decoder_more.html> | 2026-12-27 |
 
-SRC-01, SRC-02, SRC-04, SRC-05 and SRC-06 were read in full from copies made on
-that date. SRC-07 to SRC-13 were consulted through extracted content. The page on
-writing a decoder (`fdesc_format_decoder_more.html`) could not be read.
+SRC-01, SRC-02, SRC-04, SRC-05, SRC-06 and SRC-14 were read in full from copies.
+SRC-07 to SRC-13 were consulted through extracted content.

@@ -6,6 +6,11 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+### Added
+
+- Check of the SysML model in continuous integration.
+- The bill of materials is attached to each release on GitHub.
+
 ## [0.1.0] - 2026-12-27
 
 This version loads and checks descriptions. It neither decodes nor encodes.

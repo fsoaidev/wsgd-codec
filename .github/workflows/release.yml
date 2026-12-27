@@ -1,0 +1,91 @@
+#
+# Copyright 2026 fsoaidev
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+
+name: release
+
+# Runs when a release is published on GitHub. Nothing here creates a tag or a release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  GRYPE_VERSION: v0.124.0
+
+jobs:
+  bill-of-materials:
+    name: Write and check the bill of materials
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name }}
+          persist-credentials: false
+      # No cache: what is published depends on nothing that another run left behind.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Write the bill of materials
+        run: ./mvnw -B -ntp clean package -P release-check -DskipTests
+      - name: Compare its version with the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(jq --raw-output .metadata.component.version target/wsgd-codec-sbom.json)"
+          if [ "$version" != "$TAG" ]; then
+            echo "::error::The tag is $TAG, but the POM has version $version."
+            exit 1
+          fi
+      # The Go checksum database verifies the source of the tool.
+      - name: Install Grype
+        run: go install "github.com/anchore/grype/cmd/grype@${GRYPE_VERSION}"
+      - name: Fail on a high or critical vulnerability
+        run: grype sbom:target/wsgd-codec-sbom.json --fail-on high
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bill-of-materials
+          path: target/wsgd-codec-sbom.json
+          if-no-files-found: error
+          retention-days: 7
+
+  attach:
+    name: Attach it to the release
+    needs: bill-of-materials
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only job of the project that can write to the repository. It runs no code of the repository, and
+    # no tool other than that of GitHub.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bill-of-materials
+      # Fails if the file is already there: a published file is never replaced.
+      - name: Attach the file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" wsgd-codec-sbom.json --repo "$GITHUB_REPOSITORY"

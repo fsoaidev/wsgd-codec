@@ -46,7 +46,8 @@ public interface DescriptionSource {
      * name.
      *
      * @param root the folder
-     * @return the source
+     * @return the source, never {@code null}
+     * @throws NullPointerException if the folder is {@code null}
      */
     static DescriptionSource ofDirectory(Path root) {
         return new DirectorySource(root);

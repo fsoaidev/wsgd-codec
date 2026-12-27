@@ -85,6 +85,19 @@ class WsgdCodecTest {
     }
 
     /**
+     * The three names are given as they are written (FR-DSC-009).
+     *
+     * @throws IOException if the files cannot be written
+     */
+    @Test
+    void givesProtocolNames() throws IOException {
+        String names = "PROTONAME Greenhouse, 2nd floor\nPROTOSHORTNAME Green House\nPROTOABBREV green.house\n";
+        Path file = write(names + PROTOCOL.substring(PROTOCOL.indexOf("MSG_HEADER_TYPE")), FORMAT);
+        assertEquals(new ProtocolInfo("Greenhouse, 2nd floor", "Green House", "green.house"),
+                WsgdCodec.load(file).protocol());
+    }
+
+    /**
      * The options are used, and given back.
      *
      * @throws IOException if the files cannot be written

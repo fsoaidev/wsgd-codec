@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Status: accepted. Version: 0.0.1.
+Status: accepted. Version: 0.1.0.
 
 One row for each of the 106 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
@@ -183,3 +183,63 @@ These codes can arise when loading, but need parts that come later.
 | `EVALUATION_FAILED`, `INVALID_FORMAT` | Evaluation of expressions | 0.4.0 |
 | `ARITHMETIC_OVERFLOW` | Tested for numbers written in the text; for results, evaluation of expressions | 0.4.0 |
 | `LENGTH_MAY_BE_REQUIRED` | Analysis of lengths | 0.5.0 |
+
+## 11. State of the requirements in version 0.1.0
+
+State of the 43 requirements that this version concerns, against their acceptance
+criterion: 17 are verified in full, and 26 in part. The others wait for decoding
+and encoding.
+
+A test checks the first table against the code: it lists every test class that
+cites a requirement.
+
+| Requirement | Test classes | State | Remains |
+|---|---|---|---|
+| FR-DSC-001 | `IncludeTest`, `ModelContentTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
+| FR-DSC-002 | `ConstructSyntaxTest`, `MatrixLoadingTest`, `ModelContentTest` | Full | - |
+| FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
+| FR-DSC-004 | `DescriptionFaultsTest` | Partial | A field that exists, but cannot be reached from the place that names it |
+| FR-DSC-005 | `MatrixLoadingTest` | Partial | Same map with and without the construct; `error` and `fatal` when they are reached |
+| FR-DSC-006 | `MatrixLoadingTest` | Partial | Error when an operation reaches the construct |
+| FR-DSC-007 | `IncludeTest` | Full | - |
+| FR-DSC-008 | `MatrixLoadingTest` | Partial | Hidden field in the map, when decoding and encoding |
+| FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
+| FR-DSC-010 | `DescriptionFaultsTest`, `ModelContentTest` | Partial | A value that must be calculated |
+| FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | Codes of the messages, and `LENGTH_MAY_BE_REQUIRED` |
+| FR-DIA-002 | `DiagnosticCollectorTest`, `DiagnosticTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Diagnostics of decoding and encoding |
+| FR-DIA-003 | `CodecFailureTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `WsgdExceptionTest` | Partial | Codes of the messages, `EVALUATION_FAILED` and `INVALID_FORMAT` |
+| FR-DIA-004 | `WsgdCodecTest`, `WsgdExceptionTest` | Partial | Failures of decoding and encoding |
+| FR-CFG-001 | `CodecOptionsTest` | Partial | Use of the charset by strings |
+| FR-CFG-002 | `CodecOptionsTest` | Partial | Effect of the six limits that concern messages |
+| FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
+| FR-CFG-004 | `MatrixLoadingTest` | Full | - |
+| FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Full | - |
+| QR-PER-002 | `WsgdCodecTest` | Partial | Second decoding without reading the description |
+| QR-INT-001 | `ReadmeExampleTest` | Partial | Decoding a message and reading a value |
+| QR-REL-001 | `LoadingFuzz`, `SyntaxErrorTest` | Partial | Decoding and encoding. The hour of fuzzing runs before the release |
+| QR-REL-002 | `ModelContentTest`, `WsgdCodecTest` | Partial | Parallel operations on one description |
+| QR-REL-003 | `WsgdCodecTest` | Partial | Decoding and encoding |
+| QR-SEC-002 | `DocumentedCodesTest`, `IncludeTest`, `ParserLimitsTest`, `SourceReaderTest` | Partial | The six limits that concern messages |
+| QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
+| QR-SEC-005 | `DescriptionFaultsTest` | Partial | Operators. Numbers of the text and members of enums are done |
+| QR-SEC-007 | `ArchitectureTest` | Full | - |
+| QR-SEC-008 | `DiagnosticTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Partial | Keys of the maps |
+| QR-SEC-010 | `DiagnosticCollectorTest` | Partial | A message with 5,000 faulty values |
+| QR-MNT-003 | `PropertyRunnerTest` | Full | - |
+| QR-MNT-005 | `ArchitectureTest` | Partial | Packages that process messages: none yet |
+
+Requirements verified by the build or by a review, without a test class:
+
+| Requirement | Verified by | State | Remains |
+|---|---|---|---|
+| QR-INT-002 | Javadoc check and review | Full | - |
+| QR-SEC-011 | Search for vulnerabilities in each pull request | Partial | The bill of materials is a file of the release check; it is not yet attached to a release |
+| QR-MNT-001 | JaCoCo, each build | Partial | Core: it has no code yet |
+| QR-MNT-002 | PIT, before each release | Partial | Core: it has no code yet |
+| QR-MNT-004 | Checkstyle, each build | Full | - |
+| QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
+| QR-FLX-002 | Maven Enforcer, each build | Full | - |
+| QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
+| QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
+| QR-LEG-001 | Checklist of each pull request | Full | - |
+| QR-LEG-002 | Licence check, each build | Full | - |

@@ -6,6 +6,10 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
+This version loads and checks descriptions. It neither decodes nor encodes.
+
 ### Added
 
 - `WsgdCodec.load`: reads a protocol file and the files it includes, checks them
@@ -13,6 +17,7 @@ from one minor version to the next.
   unsupported constructs are reported.
 - `DescriptionSource.ofDirectory`: reads files inside one folder only.
 - Fuzzing of the loading.
+- Example in the README, run as a test.
 - Check of the licences of the dependencies in each build.
 - Procedure for defects, with a form for tickets.
 - Grammars of the protocol file and of the format file. Every construct of the
@@ -47,6 +52,7 @@ There is no usable code yet.
 
 - Requirements, architecture, decision records, threat model and public API.
 
-[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.2...HEAD
+[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.1.0...HEAD
+[0.1.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.2...0.1.0
 [0.0.2]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.1...0.0.2
 [0.0.1]: https://github.com/fsoaidev/wsgd-codec/releases/tag/0.0.1

@@ -39,7 +39,7 @@ import org.junit.jupiter.params.provider.FieldSource;
 
 /**
  * Each fault of a description fails at load, with its code and its place (FR-DSC-003, FR-DSC-004, FR-DSC-010,
- * FR-DIA-003, AMB-04).
+ * FR-DIA-003, QR-SEC-005, AMB-04).
  */
 class DescriptionFaultsTest {
 

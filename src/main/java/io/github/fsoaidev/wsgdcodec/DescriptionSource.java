@@ -15,8 +15,10 @@
  */
 package io.github.fsoaidev.wsgdcodec;
 
+import io.github.fsoaidev.wsgdcodec.internal.loader.reader.DirectorySource;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
 
 /**
  * Gives access to description files.
@@ -36,4 +38,17 @@ public interface DescriptionSource {
      * @throws IOException if the file is missing, refused or unreadable
      */
     InputStream open(String name) throws IOException;
+
+    /**
+     * Reads files below a folder, and refuses any name that leads out of it, links included.
+     *
+     * <p>The method {@code open} of this source gives an {@link java.nio.file.AccessDeniedException} for such a
+     * name.
+     *
+     * @param root the folder
+     * @return the source
+     */
+    static DescriptionSource ofDirectory(Path root) {
+        return new DirectorySource(root);
+    }
 }

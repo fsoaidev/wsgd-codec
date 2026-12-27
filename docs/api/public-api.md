@@ -105,6 +105,7 @@ public final class WsgdCodec {
 | Point | Contract |
 |---|---|
 | Result | A codec that is ready to use. The files are no longer read afterwards |
+| Links | A file reached through a link must also be in the folder of the protocol file, which itself follows this rule |
 | Failure | `DescriptionException`, also when a file cannot be read; the cause is then the `IOException` |
 | Requirements | FR-DSC-001 to FR-DSC-010, QR-PER-002, QR-SEC-004 |
 

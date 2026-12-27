@@ -8,6 +8,11 @@ from one minor version to the next.
 
 ### Added
 
+- `WsgdCodec.load`: reads a protocol file and the files it includes, checks them
+  and gives a codec that threads can share. Faults are located, and ignored or
+  unsupported constructs are reported.
+- `DescriptionSource.ofDirectory`: reads files inside one folder only.
+- Fuzzing of the loading.
 - Grammars of the protocol file and of the format file. Every construct of the
   matrix is parsed, and the first syntax error is located.
 - Public types: options, limits, diagnostics, codes, exceptions, locations,

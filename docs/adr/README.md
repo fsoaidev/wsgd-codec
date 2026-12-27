@@ -29,6 +29,7 @@ replaces it.
 | [0022](0022-build-security.md) | Secure the build with CycloneDX, Grype and Betterleaks | accepted |  |
 | [0023](0023-internal-failures.md) | Convert internal failures at the API boundary | accepted |  |
 | [0024](0024-dependency-licences.md) | Check the licences of the dependencies in each build | accepted |  |
+| [0025](0025-model-check.md) | Check the SysML model with the pilot implementation | accepted |  |
 
 `Dn` are the decisions of the project owner, cited as sources by the
 [requirements](../requirements/functional-requirements.md).

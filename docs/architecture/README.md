@@ -18,9 +18,9 @@ is right.
 | [requirements.sysml](requirements.sysml) | Identifiers and short names of all requirements |
 | [allocation.sysml](allocation.sysml) | Which component satisfies each requirement and performs each step |
 
-Tools must load the files in this order. The model of version 0.0.1 was checked
-with the SysML v2 pilot implementation, kernel 0.64.0, without error or warning.
-Later changes have not been checked yet.
+Tools must load the files in this order. Continuous integration checks the model
+at each change, with the SysML v2 pilot implementation: see
+[ADR 0025](../adr/0025-model-check.md).
 
 The text of the requirements stays in [docs/requirements](../requirements/functional-requirements.md).
 The model holds only their identifiers and names, to avoid two versions of the

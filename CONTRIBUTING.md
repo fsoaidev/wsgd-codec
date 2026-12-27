@@ -19,6 +19,7 @@ You need JDK 25. The Maven Wrapper downloads the right version of Maven.
 | `./mvnw clean verify` | Every check of an ordinary build |
 | `./mvnw license:format` | Adds missing licence headers |
 | `./mvnw clean verify -P release-check` | Adds the mutation score and the bill of materials |
+| `config/sysml/check-model.sh` | Checks the SysML model, on Linux |
 | `./mvnw clean test -P fuzz` | Fuzzing, one hour for each class of `src/fuzz/java` |
 
 On Windows, use `mvnw.cmd`.

@@ -123,6 +123,8 @@ class DescriptionFaultsTest {
                     withDefinitions("const int8 B::b = to_integer(»x);")),
             new Fault(INVALID_DEFINITION, "constant with a signed field",
                     withDefinitions("const int8 B::b = !»x;")),
+            new Fault(INVALID_DEFINITION, "other byte order",
+                    withDefinitions("byte_order big_endian; »byte_order little_endian;")),
             new Fault(INVALID_DEFINITION, "constant of a struct", withDefinitions("»const Point A::b = 1;")),
             new Fault(INVALID_DEFINITION, "enum too large", withDefinitions("»enum33 A { }")),
             new Fault(INVALID_DEFINITION, "enum without size", withDefinitions("»enum0 A { }")),

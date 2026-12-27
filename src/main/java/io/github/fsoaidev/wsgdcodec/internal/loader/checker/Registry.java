@@ -245,11 +245,19 @@ final class Registry {
     }
 
     /**
-     * Sets the byte order at the start of a message. The last one stated wins (AMB-30).
+     * Sets the byte order at the start of a message (AMB-30).
+     *
+     * <p>A command outside the types is never met while a message is processed, so it cannot change the order on
+     * the way. Two different orders would leave a doubt, and a wrong guess would give wrong values silently.
      *
      * @param order the order
+     * @param location its place
      */
-    void setByteOrder(ByteOrder order) {
+    void setByteOrder(ByteOrder order, SourceLocation location) {
+        if (byteOrder != null && byteOrder != order) {
+            throw Problems.invalid("another byte order is already stated outside the types: to change it within a"
+                    + " message, state it inside a type", location);
+        }
         byteOrder = order;
     }
 

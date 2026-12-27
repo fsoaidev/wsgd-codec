@@ -121,7 +121,7 @@ public final class DefinitionBuilder {
             case ConstDefinitionContext one -> constant(one, location);
             case FunctionDefinitionContext one -> function(one, location);
             case ByteOrderDefinitionContext one ->
-                    registry.setByteOrder(statements.byteOrder(one.byteOrder()));
+                    registry.setByteOrder(statements.byteOrder(one.byteOrder()), location);
             case TextCommandDefinitionContext one -> statements.textCommand(one.textCommand()).ifPresent(_ ->
                     // Nothing can avoid a command that stands outside the types: it is reached now.
                     remarks.add(DiagnosticCode.REPORTED_BY_DESCRIPTION,

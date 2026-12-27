@@ -154,8 +154,9 @@ class IncludeTest {
     /** Commands that stand outside the types are reached when loading (EXC-02, EXC-03). */
     @Test
     void reportsCommandsOutsideTypes() {
-        List<Diagnostic> kept = Sample.load(Sample.withDefinitions(
-                "print \"a\"; error \"b\"; fatal \"c\"; output ++; byte_order as_host;")).diagnostics().kept();
+        String format = Sample.withDefinitions("print \"a\"; error \"b\"; fatal \"c\"; output ++; byte_order as_host;")
+                .replace("byte_order big_endian;", "");
+        List<Diagnostic> kept = Sample.load(format).diagnostics().kept();
         assertEquals(List.of(DiagnosticCode.IGNORED_CONSTRUCT, DiagnosticCode.REPORTED_BY_DESCRIPTION,
                 DiagnosticCode.REPORTED_BY_DESCRIPTION, DiagnosticCode.IGNORED_CONSTRUCT,
                 DiagnosticCode.MACHINE_DEPENDENT), kept.stream().map(Diagnostic::code).toList());

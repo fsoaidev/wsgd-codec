@@ -325,15 +325,22 @@ class ModelContentTest {
         }
     }
 
-    /** The last byte order stated outside the types applies at the start of a message (AMB-30). */
+    /** The byte order stated outside the types applies at the start of a message (AMB-30). */
     @Test
-    void keepsLastByteOrder() {
-        assertEquals(Optional.of(ByteOrder.BIG_ENDIAN),
-                Sample.load(Sample.withDefinitions("")).description().byteOrder());
-        assertEquals(Optional.of(ByteOrder.LITTLE_ENDIAN), Sample.load(
-                Sample.withDefinitions("byte_order as_host; byte_order little_endian;")).description().byteOrder());
+    void keepsByteOrderAtStart() {
+        assertEquals(Optional.of(ByteOrder.BIG_ENDIAN), Sample.load(
+                Sample.withDefinitions("byte_order big_endian;")).description().byteOrder());
         assertEquals(Optional.empty(), Sample.load(
                 Sample.withDefinitions("").replace("byte_order big_endian;", "")).description().byteOrder());
+    }
+
+    /** Changes of byte order stay between the fields they separate: here, a little header and a big body (AMB-30). */
+    @Test
+    void keepsByteOrderChangesInPlace() {
+        String content = "byte_order little_endian; uint16 length; byte_order big_endian; uint16 value;";
+        assertEquals(List.of("Field header", "Field count", "ByteOrderChange LITTLE_ENDIAN", "Field length",
+                "ByteOrderChange BIG_ENDIAN", "Field value"),
+                body(loadContent(content)).stream().map(ModelContentTest::show).toList());
     }
 
     /** Nothing can change a description (QR-REL-002). */

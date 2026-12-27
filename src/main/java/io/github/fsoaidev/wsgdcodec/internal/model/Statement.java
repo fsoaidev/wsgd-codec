@@ -189,6 +189,9 @@ public sealed interface Statement {
     /**
      * Command {@code byte_order}.
      *
+     * <p>It applies to what is read next, even after the end of the type that holds it, until the next change
+     * or the end of the message (AMB-30).
+     *
      * @param order order used from now on
      * @param location place of the first word
      */

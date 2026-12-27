@@ -2,7 +2,7 @@
 
 Status: accepted. Version: 0.0.1.
 
-One row for each of the 105 requirements: the components that satisfy it, the
+One row for each of the 106 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
 [allocation.sysml](../architecture/allocation.sysml), decisions from
 [docs/adr](../adr/README.md), and threats from the
@@ -16,7 +16,7 @@ decisions and the threats behind it, and the planned tests. Components come from
 | P | Property | A rule that must hold for generated values | 41 |
 | F | Fuzzing | Behaviour on hostile or malformed input | 19 |
 | E | End to end | A complete description and its messages, or a measurement on them | 16 |
-| R | Automated check or review of the build | Requirements on the project or on the code itself, which no execution of the library can verify | 15 |
+| R | Automated check or review of the build | Requirements on the project or on the code itself, which no execution of the library can verify | 16 |
 
 A requirement may have several types. Tests cite the identifier of the
 requirement they verify, so that this matrix can be checked against the code.
@@ -157,18 +157,19 @@ A dash means that no specific decision or threat applies.
 | QR-MNT-004 | commentEverything | Must | `build` | 0021 | - | R |
 | QR-MNT-005 | noDependencyCycle | Must | whole library, `build` | 0011, 0021 | - | R |
 | QR-FLX-001 | supportedSystems | Must | `build` | 0001 | - | R |
-| QR-FLX-002 | minimalDependencies | Must | `build` | 0001, 0024 | TH-25 | R |
+| QR-FLX-002 | minimalDependencies | Must | `build` | 0001 | TH-25 | R |
 | QR-FLX-003 | semanticVersioning | Must | `build` | - | - | R |
 | QR-SAF-001 | stateLimitsOfUse | Must | `documentation` | 0008 | - | R |
 | QR-LEG-001 | noWsgdMaterial | Must | `build`, `documentation` | 0007 | - | R |
+| QR-LEG-002 | acceptedLicences | Must | `build` | 0024 | - | R |
 
 ## 9. Coverage
 
 | Check | Result |
 |---|---|
-| Requirements with at least one component | 105 of 105 |
-| Requirements with at least one planned test | 105 of 105 |
-| Requirements with an acceptance criterion | 105 of 105 |
+| Requirements with at least one component | 106 of 106 |
+| Requirements with at least one planned test | 106 of 106 |
+| Requirements with an acceptance criterion | 106 of 106 |
 | Decisions linked to at least one requirement | 24 of 24 |
 | Threats linked to at least one requirement | 26 of 26 |
 | Constructs cited by at least one requirement | 85 of 85 |

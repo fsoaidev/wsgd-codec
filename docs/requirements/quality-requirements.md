@@ -89,6 +89,7 @@ is left out of every code measure.
 | ID | Requirement | Rationale | Source | Priority | Acceptance criterion |
 |---|---|---|---|---|---|
 | QR-LEG-001 | The project shall contain no code and no example taken from WSGD. Test descriptions and messages shall be original. | WSGD is under GPL v2 or later | D12, CON-05 | Must | Each contribution confirms it, and reviews check it. |
+| QR-LEG-002 | Every dependency, direct or indirect, shall be under a licence accepted by [ADR 0024](../adr/0024-dependency-licences.md): Apache-2.0, BSD-3-Clause or MIT, and also EPL-2.0 for those used only by the tests and the fuzzing. | A dependency must not add conditions that the project cannot meet under Apache License 2.0 | D25, CON-04 | Must | Each build checks the declared licences. It fails on a dependency, direct or indirect, whose licence is not accepted for its use, or is not declared. |
 
 ## 11. Limits
 

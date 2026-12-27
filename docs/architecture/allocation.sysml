@@ -176,6 +176,7 @@ package WsgdAllocation {
     /* Legal constraint */
     satisfy legal.noWsgdMaterial by project.build;
     satisfy legal.noWsgdMaterial by project.documentation;
+    satisfy legal.acceptedLicences by project.build;
 
     /* Actions performed by each component */
     action runLoadDescription : LoadDescription;

@@ -33,7 +33,7 @@ On Windows, use `mvnw.cmd`.
 - No compiler warning, and no SpotBugs finding.
 - A licence header in every source file.
 - Dependencies only under the licences accepted by
-  [ADR 0024](docs/adr/0024-dependency-licences.md).
+  [ADR 0024](docs/adr/0024-dependency-licences.md) (QR-LEG-002).
 
 A release also needs a mutation score of 80%, and 90% in the core.
 

@@ -154,5 +154,6 @@ package WsgdRequirements {
     requirement legal {
         doc /* Legal constraint */
         requirement <'QR-LEG-001'> noWsgdMaterial;
+        requirement <'QR-LEG-002'> acceptedLicences;
     }
 }

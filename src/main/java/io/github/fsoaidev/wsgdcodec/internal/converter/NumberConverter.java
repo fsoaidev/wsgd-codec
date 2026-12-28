@@ -16,7 +16,10 @@
 package io.github.fsoaidev.wsgdcodec.internal.converter;
 
 import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -76,6 +79,50 @@ public final class NumberConverter {
         }
         // This comparison takes any NaN for equal. Adding 0 turns -0 into 0, which it would tell apart.
         return Double.compare(raw.doubleValue() + 0.0, wanted + 0.0) == 0;
+    }
+
+    /**
+     * Applies a quantum and an offset (FR-DEC-008): {@code raw * quantum + offset}.
+     *
+     * @param raw the raw value
+     * @param quantum the quantum
+     * @param offset the offset
+     * @return a {@code Long} if the three numbers are integers, otherwise a {@code Double} (ADR 0012)
+     */
+    public static Number transform(Number raw, Number quantum, Number offset) {
+        if (raw instanceof Long value && quantum instanceof Long factor && offset instanceof Long added) {
+            try {
+                return Math.addExact(Math.multiplyExact(value, factor), added);
+            } catch (ArithmeticException _) {
+                throw CodecFailure.because(ErrorCode.ARITHMETIC_OVERFLOW,
+                        "the quantum and the offset give more than 64 bits").build();
+            }
+        }
+        return raw.doubleValue() * quantum.doubleValue() + offset.doubleValue();
+    }
+
+    /**
+     * Compares two numbers without rounding any of them.
+     *
+     * @param first a {@code Long} or a {@code Double}
+     * @param second another one
+     * @return a negative number, 0 or a positive number, as {@link Comparable} does; NaN is the highest number
+     */
+    public static int compare(Number first, Number second) {
+        if (Double.isFinite(first.doubleValue()) && Double.isFinite(second.doubleValue())) {
+            return exact(first).compareTo(exact(second));
+        }
+        return Double.compare(first.doubleValue(), second.doubleValue());
+    }
+
+    /**
+     * Gives the exact value of a number.
+     *
+     * @param number a finite number
+     * @return the same value
+     */
+    private static BigDecimal exact(Number number) {
+        return number instanceof Long value ? BigDecimal.valueOf(value) : new BigDecimal(number.doubleValue());
     }
 
     /**

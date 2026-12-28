@@ -112,7 +112,8 @@ class MatrixLoadingTest {
                     MSG_ID_FIELD_NAME kind
                     MSG_MAIN_TYPE Body
                     MSG_TOTAL_LENGTH (size & 0xf) * 4 + 6
-                    """),
+                    """)
+                    .later(1),
             new Row("W-10")
                     .settings("""
                     MSG_HEADER_TYPE Header

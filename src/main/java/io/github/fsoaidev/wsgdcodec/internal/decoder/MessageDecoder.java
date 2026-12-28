@@ -17,17 +17,26 @@ package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
 import io.github.fsoaidev.wsgdcodec.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.MessageDirection;
 import io.github.fsoaidev.wsgdcodec.internal.converter.EnumConverter;
 import io.github.fsoaidev.wsgdcodec.internal.converter.TextConverter;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.ByteOrder;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
+import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
+import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.function.Consumer;
 
 /**
@@ -40,6 +49,18 @@ public final class MessageDecoder {
 
     /** What every message shares. */
     private final Shared shared;
+
+    /** Gives the values that need no calculation. */
+    private final PlainValues plainValues;
+
+    /** Type of the header. */
+    private final ResolvedType header;
+
+    /** Main type of a message sent by the side "from", or of any message. */
+    private final Entrance fromSide;
+
+    /** Main type of a message sent by the side "to", or of any message. */
+    private final Entrance toSide;
 
     /**
      * What the messages of one description share. Nothing in it changes.
@@ -55,6 +76,16 @@ public final class MessageDecoder {
     }
 
     /**
+     * Main type, ready to be used.
+     *
+     * @param type the type
+     * @param selector value given to the switch, if it is one
+     * @param table cases of the switch, if it compares a value
+     */
+    private record Entrance(ResolvedType type, Optional<Expression> selector, Optional<SwitchTable> table) {
+    }
+
+    /**
      * Prepares the decoding.
      *
      * @param description the description
@@ -65,12 +96,29 @@ public final class MessageDecoder {
         shared = new Shared(new TypeResolver(description.types()), new EnumConverter(description.types().values()),
                 new TextConverter(options.stringCharset()), options,
                 description.byteOrder().orElse(ByteOrder.BIG_ENDIAN));
+        plainValues = new PlainValues(shared.types(), shared.enums());
+        header = shared.types().find(layout.headerType());
+        fromSide = entrance(layout.fromSide());
+        toSide = entrance(layout.toSide());
     }
 
     /**
-     * Decodes one message (FR-DEC-001).
+     * Prepares a main type.
      *
-     * @param buffer holds the message, from its position to its limit; never changed, not even its position
+     * @param main the main type
+     * @return the same, ready to be used
+     */
+    private Entrance entrance(MessageLayout.MainType main) {
+        ResolvedType type = shared.types().find(main.name());
+        Optional<SwitchTable> table = type.definition().orElseThrow() instanceof TypeDefinition.Switch one
+                && one.onValue() ? Optional.of(new SwitchTable(one.cases(), plainValues)) : Optional.empty();
+        return new Entrance(type, main.argument().or(() -> type.argument().flatMap(Extent::value)), table);
+    }
+
+    /**
+     * Decodes one message (FR-DEC-001): its header alone, then all of it from its first byte (FR-DEC-004).
+     *
+     * @param buffer holds the message, from its position; never changed, not even its position
      * @param direction side that sent the message, if the caller gives it
      * @param values receives the values by key, in the order of the message; empty at first
      * @param diagnostics receives the diagnostics
@@ -83,14 +131,72 @@ public final class MessageDecoder {
             throw CodecFailure.because(ErrorCode.DIRECTION_REQUIRED,
                     "the description has one main type for each direction: the direction must be given").build();
         }
-        if (layout.totalLength().isPresent()) {
-            throw CodecFailure.because(ErrorCode.UNSUPPORTED_CONSTRUCT, "MSG_TOTAL_LENGTH is not supported yet")
-                    .location(layout.totalLength().get().location()).build();
-        }
-        MessageLayout.MainType main = direction.equals(Optional.of(MessageDirection.TO))
-                ? layout.toSide() : layout.fromSide();
-        new ContentDecoder(shared, buffer, values, diagnostics).decode(shared.types().find(main.name()));
+        HeaderValues found = new HeaderValues(new LimitGuard(shared.options()));
+        long headerBits = readHeader(buffer, found, diagnostics);
+        checkHeaderLength(headerBits, diagnostics);
         // Without a stated length, the message ends at the limit (FR-DEC-006).
-        return buffer.remaining();
+        int size = layout.totalLength().isEmpty() ? buffer.remaining()
+                : new TotalLength(found).calculate(layout.totalLength().get(),
+                        Math.ceilDiv(headerBits, Byte.SIZE), buffer.remaining());
+        Entrance main = direction.equals(Optional.of(MessageDirection.TO)) ? toSide : fromSide;
+        ContentDecoder content = new ContentDecoder(
+                shared, buffer.slice(buffer.position(), size), values, (_, _, _) -> { }, diagnostics);
+        if (main.table().isEmpty()) {
+            content.decode(main.type());
+        } else {
+            content.decode(main.type(), choose(main, found));
+        }
+        return size;
+    }
+
+    /**
+     * Reads the header alone. Its values and its diagnostics come with the main type, which starts from the same
+     * byte. If this reading fails, there is no main type, so it is done again to give them.
+     *
+     * @param buffer holds the message
+     * @param found receives the values of the header
+     * @param diagnostics receives the diagnostics, only if the reading fails
+     * @return the size of the header in bits
+     */
+    private long readHeader(ByteBuffer buffer, HeaderValues found, Consumer<Diagnostic> diagnostics) {
+        try {
+            return new ContentDecoder(shared, buffer, new HashMap<>(), found, _ -> { }).decodeHeader(header);
+        } catch (CodecFailure _) {
+            return new ContentDecoder(shared, buffer, new HashMap<>(), found, diagnostics).decodeHeader(header);
+        }
+    }
+
+    /**
+     * Compares the size of the header with the one stated by the description (FR-DEC-024).
+     *
+     * @param headerBits size of the header in bits
+     * @param diagnostics receives the diagnostic
+     */
+    private void checkHeaderLength(long headerBits, Consumer<Diagnostic> diagnostics) {
+        // Divided, since a product could overflow.
+        if (layout.headerLength().isPresent() && (headerBits % Byte.SIZE != 0
+                || headerBits / Byte.SIZE != layout.headerLength().getAsLong())) {
+            diagnostics.accept(new Diagnostic(DiagnosticCode.HEADER_LENGTH_MISMATCH,
+                    "the header has " + headerBits + " bits, and the description states "
+                            + layout.headerLength().getAsLong() + " bytes",
+                    header.definition().map(TypeDefinition::location), Optional.empty(),
+                    OptionalLong.of(headerBits)));
+        }
+    }
+
+    /**
+     * Chooses the content of the message.
+     *
+     * @param main a switch on a value
+     * @param found values of the header
+     * @return the content, or empty if no case matches
+     */
+    private Optional<List<Statement>> choose(Entrance main, HeaderValues found) {
+        // The loader refuses a switch on a value that receives none.
+        Expression selector = main.selector().orElseThrow();
+        Object value = selector instanceof Expression.Reference field
+                ? found.find(field).content()
+                : plainValues.find(selector).orElseThrow(() -> HeaderValues.unsupported(selector));
+        return main.table().orElseThrow().find(value);
     }
 }

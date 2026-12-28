@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.StringJoiner;
 import java.util.function.Consumer;
 
 /**
@@ -55,6 +56,9 @@ final class ContentDecoder {
             DiagnosticCode.UNKNOWN_ENUM_VALUE, "the number is not a member of its enum",
             DiagnosticCode.UNUSUAL_BOOLEAN, "the boolean is neither 0 nor 1: it is taken as true");
 
+    /** Number of ranges that a diagnostic shows. A type can have many. */
+    private static final int SHOWN_RANGES = 5;
+
     /** Basic type of the texts that also end with the line. */
     private static final String LINE_TYPE = "string_nl";
 
@@ -66,6 +70,9 @@ final class ContentDecoder {
 
     /** Receives the values. */
     private final Map<String, Object> values;
+
+    /** Receives the values as the expressions see them. */
+    private final ValueObserver observer;
 
     /** Receives the diagnostics. */
     private final Consumer<Diagnostic> diagnostics;
@@ -88,17 +95,30 @@ final class ContentDecoder {
      * @param shared what the messages of the description share
      * @param buffer holds the message, from its position to its limit; never changed
      * @param values receives the values, in the order of the message
+     * @param observer receives them as the expressions see them
      * @param diagnostics receives the diagnostics
      */
     ContentDecoder(
-            MessageDecoder.Shared shared, ByteBuffer buffer, Map<String, Object> values,
+            MessageDecoder.Shared shared, ByteBuffer buffer, Map<String, Object> values, ValueObserver observer,
             Consumer<Diagnostic> diagnostics) {
         this.shared = shared;
         this.reader = BitReader.of(buffer);
         this.values = values;
+        this.observer = observer;
         this.diagnostics = diagnostics;
         this.limits = new LimitGuard(shared.options());
         this.order = shared.firstOrder();
+    }
+
+    /**
+     * Decodes the header alone.
+     *
+     * @param type its type
+     * @return its size in bits
+     */
+    long decodeHeader(ResolvedType type) {
+        process(type, () -> element(type));
+        return reader.position();
     }
 
     /**
@@ -107,18 +127,50 @@ final class ContentDecoder {
      * @param mainType type applied from its first byte
      */
     void decode(ResolvedType mainType) {
-        try {
-            location = mainType.definition().map(TypeDefinition::location);
+        process(mainType, () -> {
             element(mainType);
             checkEnd();
+        });
+    }
+
+    /**
+     * Decodes the message with the content that a switch has chosen (FR-DEC-013).
+     *
+     * @param mainType the switch
+     * @param content the content, or empty if no case matches: nothing is read then (AMB-15)
+     */
+    void decode(ResolvedType mainType, Optional<List<Statement>> content) {
+        process(mainType, () -> {
+            order = mainType.specifications().byteOrder().orElse(order);
+            if (content.isPresent()) {
+                // Never left: this content is the whole message.
+                limits.enterStructure();
+                statements(content.get());
+            } else {
+                report(DiagnosticCode.NO_MATCHING_CASE, "no case of the switch matches, and there is no default",
+                        "", 0);
+            }
+            checkEnd();
+        });
+    }
+
+    /**
+     * Runs a decoding, and completes its failure.
+     *
+     * @param type type applied from the first byte
+     * @param work the decoding
+     */
+    private void process(ResolvedType type, Runnable work) {
+        try {
+            location = type.definition().map(TypeDefinition::location);
+            work.run();
         } catch (CodecFailure failure) {
             throw failure.locatedAt(location, currentKey(), reader.position());
         }
     }
 
     /**
-     * Checks what follows the content. Without a stated length, the message ends at the limit of the buffer
-     * (FR-DEC-006, FR-DEC-021).
+     * Checks what follows the content (FR-DEC-021).
      */
     private void checkEnd() {
         location = Optional.empty();
@@ -217,14 +269,7 @@ final class ContentDecoder {
      */
     private void element(ResolvedType type) {
         Specifications specifications = type.specifications();
-        if (specifications.quantum().isPresent() || specifications.offset().isPresent()
-                || specifications.integerExpression().isPresent() || specifications.floatExpression().isPresent()
-                || !specifications.ranges().isEmpty()) {
-            throw unsupported("a transformation or a range");
-        }
-        if (specifications.decoder().isPresent()) {
-            throw unsupported("a decoder");
-        }
+        refuseLater(specifications);
         ByteOrder outside = order;
         order = specifications.byteOrder().orElse(order);
         if (type.basic().isPresent()) {
@@ -234,6 +279,20 @@ final class ContentDecoder {
         }
         if (specifications.byteOrder().isPresent()) {
             order = outside;
+        }
+    }
+
+    /**
+     * Refuses the specifications that a later version handles.
+     *
+     * @param specifications specifications of a field
+     */
+    private static void refuseLater(Specifications specifications) {
+        if (specifications.integerExpression().isPresent() || specifications.floatExpression().isPresent()) {
+            throw unsupported("a transformation that must be calculated");
+        }
+        if (specifications.decoder().isPresent()) {
+            throw unsupported("a decoder");
         }
     }
 
@@ -310,6 +369,7 @@ final class ContentDecoder {
                 throw unsupported("this command");
             }
             ResolvedType type = shared.types().resolve(member.type(), member.location());
+            refuseLater(type.specifications());
             int size = memberSize(type);
             long bits = unit & (1L << size) - 1;
             unit >>>= size;
@@ -347,34 +407,99 @@ final class ContentDecoder {
      */
     private void number(ResolvedType type, long bits, long start) {
         if (type.definition().orElse(null) instanceof TypeDefinition.Enumeration enumeration) {
-            store(shared.enums().name(enumeration, shared.enums().rawValue(enumeration, bits)), start);
+            long raw = shared.enums().rawValue(enumeration, bits);
+            store(shared.enums().name(enumeration, raw), raw, start);
             return;
         }
         BasicType basic = type.basic().orElseThrow();
         if (basic.kind() == BasicType.Kind.BOOLEAN) {
-            store(NumberConverter.booleanValue(bits), start);
+            store(NumberConverter.booleanValue(bits), bits == 0 ? 0L : 1L, start);
             return;
         }
         Number raw = NumberConverter.rawValue(basic, bits);
-        Optional<Expression> noStatement = type.specifications().noStatement();
-        boolean isMissing = noStatement.isPresent()
-                && NumberConverter.isNoStatement(basic, raw, plainNumber(noStatement.get()));
-        store(new Converted(isMissing ? null : raw, List.of()), start);
+        Specifications specifications = type.specifications();
+        if (specifications.noStatement().isPresent()
+                && NumberConverter.isNoStatement(basic, raw, plainNumber(specifications.noStatement().get()))) {
+            // The expressions see the raw value (AMB-16).
+            store(new Converted(null, List.of()), raw, start);
+            return;
+        }
+        Number quantum = plainNumber(specifications.quantum(), 1L);
+        Number offset = plainNumber(specifications.offset(), 0L);
+        Number value = NumberConverter.transform(raw, quantum, offset);
+        String key = store(new Converted(value, List.of()), value, start);
+        checkRanges(value, specifications.ranges(), key, start);
+    }
+
+    /**
+     * Reports a value that is outside all its ranges (FR-DEC-009).
+     *
+     * @param value the value, after its transformation (AMB-08)
+     * @param ranges its ranges, if it has any
+     * @param key its key
+     * @param start offset of its first bit
+     */
+    private void checkRanges(Number value, List<Specifications.Range> ranges, String key, long start) {
+        // A type can have any number of ranges.
+        limits.countSteps(ranges.size());
+        for (Specifications.Range range : ranges) {
+            boolean isHighEnough = range.minimum().isEmpty()
+                    || NumberConverter.compare(value, plainNumber(range.minimum().get())) >= 0;
+            boolean isLowEnough = range.maximum().isEmpty()
+                    || NumberConverter.compare(value, plainNumber(range.maximum().get())) <= 0;
+            // NaN is outside every range, but the comparison takes it for the highest number.
+            if (isHighEnough && isLowEnough && !Double.isNaN(value.doubleValue())) {
+                return;
+            }
+        }
+        if (!ranges.isEmpty()) {
+            report(DiagnosticCode.VALUE_OUT_OF_RANGE, "the value is outside " + show(ranges), key, start);
+        }
+    }
+
+    /**
+     * Shows ranges.
+     *
+     * @param ranges the ranges
+     * @return the first ones, and the number of the others
+     */
+    private String show(List<Specifications.Range> ranges) {
+        StringJoiner text = new StringJoiner(", ");
+        for (Specifications.Range range : ranges.subList(0, Math.min(ranges.size(), SHOWN_RANGES))) {
+            text.add("[" + range.minimum().map(one -> plainNumber(one).toString()).orElse("") + ".."
+                    + range.maximum().map(one -> plainNumber(one).toString()).orElse("") + "]");
+        }
+        int hidden = ranges.size() - SHOWN_RANGES;
+        return hidden > 0 ? text + " and " + hidden + " other ranges" : text.toString();
+    }
+
+    /**
+     * Puts a value in the map, when the expressions see the same value.
+     *
+     * @param value the value
+     * @param start offset of its first bit
+     */
+    private void store(Converted value, long start) {
+        store(value, value.value(), start);
     }
 
     /**
      * Puts a value in the map, and reports what must be said about it.
      *
      * @param value the value
+     * @param inExpressions the value that the expressions see
      * @param start offset of its first bit
+     * @return its key
      */
-    private void store(Converted value, long start) {
+    private String store(Converted value, Object inExpressions, long start) {
         String key = keys.newKey(values);
         limits.countEntry(key);
         values.put(key, value.value());
+        observer.accept(key, inExpressions, start);
         for (DiagnosticCode code : value.remarks()) {
             report(code, EXPLANATIONS.get(code), key, start);
         }
+        return key;
     }
 
     /**
@@ -457,12 +582,23 @@ final class ContentDecoder {
     }
 
     /**
+     * Gives an optional value that is written as a plain number.
+     *
+     * @param value the value
+     * @param otherwise number used if there is no value
+     * @return the number
+     */
+    private static Number plainNumber(Optional<Expression> value, Number otherwise) {
+        return value.isPresent() ? plainNumber(value.get()) : otherwise;
+    }
+
+    /**
      * Gives a value that is written as a plain number.
      *
      * @param value the value
      * @return the number
      */
-    private Number plainNumber(Expression value) {
+    private static Number plainNumber(Expression value) {
         return switch (value) {
             case Expression.IntegerValue number -> number.value();
             case Expression.FloatValue number -> number.value();
@@ -477,6 +613,16 @@ final class ContentDecoder {
      * @return the failure, to be thrown
      */
     private static CodecFailure unsupported(String construct) {
-        return CodecFailure.because(ErrorCode.UNSUPPORTED_CONSTRUCT, construct + " is not supported yet").build();
+        return because(construct).build();
+    }
+
+    /**
+     * Starts the failure of a construct that the library does not handle yet, to add what is known.
+     *
+     * @param construct the construct, as the start of a sentence
+     * @return a builder
+     */
+    static CodecFailure.Builder because(String construct) {
+        return CodecFailure.because(ErrorCode.UNSUPPORTED_CONSTRUCT, construct + " is not supported yet");
     }
 }

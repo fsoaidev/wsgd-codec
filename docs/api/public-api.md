@@ -114,9 +114,10 @@ public final class WsgdCodec {
 | Point | Contract |
 |---|---|
 | Before | The position is at the first byte of a message. The limit is at or after its end |
-| End of the message | The total length, if the description states it. Otherwise the limit: to read several messages in a row, set the limit after each one |
+| End of the message | The total length, if the description states it: a sum of header fields and numbers. An impossible length, or one that goes past the limit, gives `INVALID_MESSAGE_LENGTH`. Otherwise the limit: to read several messages in a row, set the limit after each one |
 | After success | The position is at the end of the message. Bytes that the content leaves there give the diagnostic `REMAINING_BYTES` |
 | After failure | The position is the initial one |
+| Key of a failure | The header is read alone first, to choose the main type. A failure found there, or in the total length, gives the key from the header type: `kind`, even if the map would hold `header.kind`. The map always gives full keys |
 | Never changed | Content, limit, mark and byte order of the buffer |
 | Direction | Needed only if the description has one main type per direction. Without it, the code is `DIRECTION_REQUIRED`. Ignored in other cases |
 | Failure | `DecodeException` |

@@ -10,6 +10,8 @@ from one minor version to the next.
 
 - Check of the SysML model in continuous integration.
 - The bill of materials is attached to each release on GitHub.
+- Reading of bits, conversion of values, keys and limits of an operation, not yet
+  used by the API.
 
 ## [0.1.0] - 2026-12-27
 

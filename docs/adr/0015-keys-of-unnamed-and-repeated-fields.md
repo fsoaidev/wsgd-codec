@@ -63,11 +63,14 @@ Verified by the tests of FR-MAP-001, FR-MAP-003.
 | Case | Rule | Example of keys |
 |---|---|---|
 | Unnamed field | Adds no segment; its content takes the place of its parent | `speed` |
+| Unnamed array | Only the index of the element | `[0].x`, or `parent[0].x` |
 | Field in a loop | The name takes the index of the iteration, starting at 0 | `sample[0]`, `sample[1]` |
 | Structure in a loop | Same | `block[1].size` |
 | Loop inside a loop | One index per loop, outermost first | `sample[0][2]` |
 | Array in a loop | Iteration first, then element | `point[3][0]` |
-| Same path met again, outside a loop | The second gets `#2`, the third `#3`, in message order | `mode`, `mode#2` |
+| Same name met again at the same place, outside a loop | The second name takes `#2`, the third `#3`, in message order | `mode`, `mode#2`; `point.x`, `point#2.x` |
+| Same name in two unnamed structures at the same place | Same rule: both are at the place of their parent | `x`, `x#2` |
+| Two unnamed arrays at the same place | No name to number: the number ends the key | `[0].x`, `[0].x#2` |
 | Same name in exclusive branches | Same key, since only one is present | `mode` |
 | Variable | Same rules as a field | `ratio` |
 | Global data | Not in the map | |
@@ -75,3 +78,7 @@ Verified by the tests of FR-MAP-001, FR-MAP-003.
 In a loop, the index counts iterations, not occurrences. A field present in
 iterations 0 and 2 gives `extra[0]` and `extra[2]`, which tells the encoder in
 which iteration each value belongs.
+
+The number follows the repeated name, not the end of the key. All the values of
+the second `point` then start with `point#2`, even if both hold different fields.
+A structure without any value in the map is counted too.

@@ -102,9 +102,9 @@ measurement in version 0.8.0.
 | Number of included files | 100 | Memory use at load |
 | Nesting depth of the description text, expressions and enums that expand one another included | 200 | Stack exhaustion in the parser; search time |
 | Nesting depth of structures and function calls in a message | 64 | Endless recursion |
-| Iterations of all loops in one operation | 1,000,000 | Endless loops |
+| Iterations of all loops, and elements of all arrays, in one operation | 1,000,000 | Endless loops, huge arrays of empty elements |
 | Evaluation steps in one operation | 10,000,000 | Costly calculations |
-| Entries in one value map | 1,000,000 | Memory use, very large indexes |
+| Entries in one value map. A key counts for one entry for each 100 characters that it starts | 1,000,000 | Memory use, very large indexes, very long names |
 | Length of one text built by an expression | 1 MiB | Memory use |
 | Bytes appended to internal frames in one operation | 1 MiB | Memory use |
 | Diagnostics kept for one operation (QR-SEC-010) | 1,000 | Memory use; the operation goes on |

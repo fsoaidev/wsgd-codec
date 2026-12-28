@@ -45,15 +45,18 @@ public enum Limit {
     MESSAGE_NESTING(64),
 
     /**
-     * Iterations of all loops in one operation. No effect yet: messages are not processed in this
-     * version.
+     * Iterations of all loops, and elements of all arrays, in one operation. No effect yet: messages are
+     * not processed in this version.
      */
     LOOP_ITERATIONS(1_000_000),
 
     /** Evaluation steps in one operation. No effect yet: messages are not processed in this version. */
     EVALUATION_STEPS(10_000_000),
 
-    /** Entries in one value map. No effect yet: messages are not processed in this version. */
+    /**
+     * Entries in one value map. A key counts for one entry for each 100 characters that it starts. No effect
+     * yet: messages are not processed in this version.
+     */
     MAP_ENTRIES(1_000_000),
 
     /**

@@ -49,7 +49,7 @@ public enum DiagnosticCode {
     /** A decoded value is outside its ranges. */
     VALUE_OUT_OF_RANGE(DiagnosticLevel.WARNING),
 
-    /** A decoded number is not a member of its enum. */
+    /** A number is not a member of its enum. */
     UNKNOWN_ENUM_VALUE(DiagnosticLevel.WARNING),
 
     /** A boolean is neither 0 nor 1. */

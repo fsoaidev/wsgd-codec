@@ -13,7 +13,7 @@ Wireshark when that becomes possible. The source code of WSGD is not consulted.
 | AMB-03 | What is a boolean that is neither 0 nor 1? | Nothing | True, with a `WARNING`, because encoding would write 1 |
 | AMB-04 | How does little endian apply to a width that is not a whole number of bytes, or to a field not aligned on a byte? | Byte order is described for bytes only | Bits are read in order, highest first. The order has no effect on a field inside one byte. Little endian on a field that covers several bytes, not all whole, is an error at load, or when reached. Bytes and texts always start on a whole byte, otherwise it is an error when reached |
 | AMB-05 | Which charset do strings use? What if no zero byte is found? | Nothing | The caller sets the charset, ISO-8859-1 by default because every byte is valid. The string stops at its size; without a size, a missing zero is an error. Bytes that do not suit the charset are replaced, with a `WARNING` |
-| AMB-06 | Which line end is written for `string_nl`? | Both forms are accepted when reading | A single line feed |
+| AMB-06 | Which line end is written for `string_nl`? | Both forms are accepted when reading | A single line feed. In a field of fixed size that the text fills, none is written |
 | AMB-07 | Is `ns` allowed on an enum, an alias or a bitfield member? | Integers and floats only | Allowed on any type that resolves to an integer or a float, and inherited through an alias. Not on an enum |
 | AMB-08 | Do `min` and `max` apply before or after transformation? | Not stated, but one example only makes sense after it | After transformation |
 | AMB-09 | Can the display form be shortened to its bare name? | One example does so; the rules do not mention it | Accepted, and ignored like any display form |

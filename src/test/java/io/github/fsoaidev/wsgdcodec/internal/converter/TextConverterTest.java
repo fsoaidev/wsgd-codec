@@ -15,21 +15,154 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.converter;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.testing.PropertyRunner;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Tests of {@link TextConverter} (FR-DEC-002, FR-DEC-023, FR-CFG-001, AMB-05).
+ * Tests of {@link TextConverter} (FR-DEC-002, FR-DEC-023, FR-ENC-001, FR-ENC-009, FR-ENC-011, FR-CFG-001, QR-SEC-003,
+ * AMB-05, AMB-06).
  */
 class TextConverterTest {
+
+    /** Converter for the default charset. */
+    private static final TextConverter LATIN = new TextConverter(StandardCharsets.ISO_8859_1);
+
+    /**
+     * A text is followed by its end mark. In a field of fixed size, the caller adds the zeros.
+     *
+     * @param text the text, where R and N stand for the two characters of an end of line
+     * @param endsAtLine true if an end of line ends the text
+     * @param ended bytes of a text without size
+     * @param size size of a field
+     * @param sized bytes of the text in this field
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "AB, false, 414200, 2, 4142", "AB, false, 414200, 9000000000000000000, 4142", "'', false, 00, 0, ''",
+        "ANR, false, 410A0D00, 3, 410A0D", "AB, true, 41420A, 2, 4142", "AB, true, 41420A, 3, 41420A",
+        "AB, true, 41420A, 9000000000000000000, 41420A", "'', true, 0A, 0, ''", "ARB, true, 410D420A, 4, 410D420A",
+        "\u00e9, false, E900, 1, E9"})
+    void writesTexts(String text, boolean endsAtLine, String ended, long size, String sized) {
+        String value = text.replace('R', '\r').replace('N', '\n');
+        assertArrayEquals(HexFormat.of().parseHex(ended), LATIN.endedText(value, endsAtLine));
+        assertArrayEquals(HexFormat.of().parseHex(sized), LATIN.sizedText(value, size, endsAtLine));
+    }
+
+    /** A carriage return stays at the end of a full field, where no end mark follows it. */
+    @Test
+    void keepsTheReturnOfAFullField() {
+        assertArrayEquals(new byte[] {'A', '\r'}, LATIN.sizedText("A\r", 2, true));
+        assertEquals("A\r", LATIN.fixedSizeText(new byte[] {'A', '\r'}, true).value());
+        String text = "a carriage return at the end of the text would be read as its end mark";
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, text, () -> LATIN.sizedText("A\r", 3, true));
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, text, () -> LATIN.endedText("A\r", true));
+        assertArrayEquals(new byte[] {'A', '\r', 0}, LATIN.endedText("A\r", false));
+    }
+
+    /** A reader would cut a text that holds its own end mark. */
+    @Test
+    void refusesEndMarksInTexts() {
+        String text = "the text holds a byte that ends it: 0, or a line feed in a 'string_nl'";
+        for (String value : List.of("\0", "A\0", "\0B")) {
+            for (boolean endsAtLine : new boolean[] {false, true}) {
+                assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, text, () -> LATIN.endedText(value, endsAtLine));
+                assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, text, () -> LATIN.sizedText(value, 2, endsAtLine));
+                assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, text, () -> LATIN.sizedText(value, 9, endsAtLine));
+            }
+        }
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, text, () -> LATIN.endedText("A\n", true));
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, text, () -> LATIN.sizedText("A\n", 2, true));
+    }
+
+    /** Sizes count bytes, not characters. */
+    @Test
+    void refusesTextsThatAreTooLong() {
+        TextConverter wide = new TextConverter(StandardCharsets.UTF_8);
+        assertArrayEquals(new byte[] {(byte) 0xC3, (byte) 0xA9}, wide.sizedText("\u00e9", 2, false));
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the text takes 2 bytes, and the field has 1",
+                () -> wide.sizedText("\u00e9", 1, false));
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the text takes 2 bytes, and the field has 1",
+                () -> wide.letter("\u00e9"));
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the text takes 0 bytes, and the field has 1",
+                () -> LATIN.letter(""));
+        assertArrayEquals(new byte[] {(byte) 0xE9}, LATIN.letter("\u00e9"));
+        assertArrayEquals(new byte[] {0}, LATIN.letter("\0"));
+        assertRefused(ErrorCode.WRONG_VALUE_TYPE, "the field needs a String, not a java.lang.Integer",
+                () -> LATIN.letter(65));
+    }
+
+    /** No character is ever replaced. */
+    @Test
+    void refusesCharactersOutsideTheCharset() {
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT,
+                "the charset ISO-8859-1 cannot hold every character of the text", () -> LATIN.letter("\u20ac"));
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the charset UTF-8 cannot hold every character of the text",
+                () -> new TextConverter(StandardCharsets.UTF_8).endedText("a\ud800", false));
+    }
+
+    /** A charset that can only be read gives a documented error. */
+    @Test
+    void refusesCharsetsWithoutEncoder() {
+        assertRefused(ErrorCode.UNSUPPORTED_CONSTRUCT, "the charset x-JISAutoDetect can only be read",
+                () -> new TextConverter(Charset.forName("x-JISAutoDetect")).letter("a"));
+    }
+
+    /** Whatever the text and the charset, what is written is read again, or refused. */
+    @Test
+    void readsWhatItWrites() {
+        List<Charset> charsets = List.of(StandardCharsets.ISO_8859_1, StandardCharsets.UTF_8, StandardCharsets.UTF_16,
+                Charset.forName("Shift_JIS"), Charset.forName("ISO-2022-JP"));
+        PropertyRunner.forAll(random -> {
+            StringBuilder text = new StringBuilder();
+            int[] bounds = {0x80, 0x100, 0x3100, 0x10000};
+            for (int count = random.nextInt(6); count > 0; count--) {
+                text.append((char) random.nextInt(1, bounds[random.nextInt(bounds.length)]));
+            }
+            return text.toString();
+        }, text -> {
+            for (Charset charset : charsets) {
+                TextConverter converter = new TextConverter(charset);
+                for (boolean endsAtLine : new boolean[] {false, true}) {
+                    byte[] field;
+                    try {
+                        field = Arrays.copyOf(converter.sizedText(text, 40, endsAtLine), 40);
+                    } catch (CodecFailure failure) {
+                        assertEquals(ErrorCode.VALUE_DOES_NOT_FIT, failure.code());
+                        continue;
+                    }
+                    assertEquals(Converted.of(text), converter.fixedSizeText(field, endsAtLine));
+                }
+            }
+        });
+    }
+
+    /**
+     * Checks that a text is refused.
+     *
+     * @param code code expected
+     * @param text explanation expected
+     * @param work what must fail
+     */
+    private static void assertRefused(ErrorCode code, String text, Executable work) {
+        CodecFailure failure = assertThrows(CodecFailure.class, work);
+        assertEquals(code, failure.code());
+        assertEquals(text, failure.getMessage());
+    }
 
     /** The same bytes give two texts for two charsets. */
     @Test

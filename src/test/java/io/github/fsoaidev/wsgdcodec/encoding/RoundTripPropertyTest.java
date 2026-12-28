@@ -1,0 +1,190 @@
+/*
+ * Copyright 2026 fsoaidev
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.github.fsoaidev.wsgdcodec.encoding;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.fsoaidev.wsgdcodec.api.DecodeResult;
+import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
+import io.github.fsoaidev.wsgdcodec.testing.Message;
+import io.github.fsoaidev.wsgdcodec.testing.PropertyRunner;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.random.RandomGenerator;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Decodes then encodes generated messages of generated descriptions, and gets the same bytes (FR-ENC-004, FR-ENC-020).
+ *
+ * <p>The generator writes the messages itself, without the library: each kind of field comes with bytes that meet the
+ * conditions of the construct matrix.
+ */
+class RoundTripPropertyTest {
+
+    /** Definitions that the fields use. */
+    private static final String TYPES = """
+            enum8 Kind { one 1 two 2 }
+            enum8 Signed { minus -1 one 1 }
+            bitfield8 Bits { uint3 low; bool1 flag; uint4{q=0.5} high; }
+            bitfield16 Wide { uint8 low; uint8{ns=255} high; }
+            struct Row { uint8 x; char y; }
+            """;
+
+    /** Kinds of fields, each one followed by its bytes. They all take whole bytes. */
+    private static final List<Kind> KINDS = List.of(
+            new Kind("uint8 %s;", random -> any(random, 1)),
+            new Kind("int16 %s;", random -> any(random, 2)),
+            new Kind("uint24 %s;", random -> any(random, 3)),
+            new Kind("uint48 %s;", random -> any(random, 6)),
+            new Kind("int64 %s;", random -> any(random, 8)),
+            new Kind("uint16{byte_order=little_endian} %s;", random -> any(random, 2)),
+            new Kind("int16{q=0.1} %s;", random -> any(random, 2)),
+            new Kind("uint32{q=0.1:o=-40.5} %s;", random -> any(random, 4)),
+            new Kind("uint16{q=0.1:ns=65535} %s;", random -> random.nextBoolean() ? "ffff" : any(random, 2)),
+            new Kind("uint8{q=-3:o=7} %s;", random -> any(random, 1)),
+            new Kind("uint8{ns=0:min=1} %s;", random -> any(random, 1)),
+            new Kind("float32{byte_order=big_endian} %s;",
+                    random -> hex(8, Float.floatToIntBits((float) random.nextGaussian()))),
+            new Kind("float64{q=2:byte_order=big_endian} %s;",
+                    random -> hex(16, Double.doubleToLongBits(random.nextGaussian()))),
+            new Kind("bool8 %s;", random -> hex(2, random.nextInt(2))),
+            new Kind("char %s;", random -> letters(random, 1)),
+            new Kind("string %s;", random -> letters(random, random.nextInt(6)) + "00"),
+            new Kind("string_nl %s;", random -> letters(random, random.nextInt(6)) + "0a"),
+            new Kind("string(4) %s;", random -> pad(letters(random, random.nextInt(5)))),
+            new Kind("raw(3) %s;", random -> any(random, 3)),
+            new Kind("spare %s;", _ -> "00"),
+            new Kind("uint4 %s; padding_bits rest;", random -> hex(1, random.nextInt(16)) + "0"),
+            new Kind("Kind %s;", random -> hex(2, 1 + random.nextInt(2))),
+            new Kind("Signed %s;", random -> random.nextBoolean() ? "ff" : "01"),
+            new Kind("Bits %s;", random -> any(random, 1)),
+            new Kind("Wide %s;", random -> any(random, 2)),
+            new Kind("uint8[3] %s;", random -> any(random, 3)),
+            new Kind("Row[2] %s;", random -> any(random, 1) + letters(random, 1) + any(random, 1)
+                    + letters(random, 1)));
+
+    /**
+     * Kind of field.
+     *
+     * @param text its declaration, with a place for its name
+     * @param bytes gives its bytes in hexadecimal
+     */
+    private record Kind(String text, Function<RandomGenerator, String> bytes) {
+    }
+
+    /**
+     * Description with a message.
+     *
+     * @param settings settings of the length
+     * @param order byte order outside the types
+     * @param content content after the header
+     * @param message the message in hexadecimal
+     */
+    private record Sample(String settings, String order, String content, String message) {
+    }
+
+    /**
+     * Gives any bytes.
+     *
+     * @param random source of the bytes
+     * @param size their number
+     * @return the bytes in hexadecimal
+     */
+    private static String any(RandomGenerator random, int size) {
+        byte[] bytes = new byte[size];
+        random.nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
+
+    /**
+     * Writes a number in hexadecimal.
+     *
+     * @param digits number of digits
+     * @param value the number
+     * @return the digits
+     */
+    private static String hex(int digits, long value) {
+        return HexFormat.of().toHexDigits(value, digits);
+    }
+
+    /**
+     * Gives letters that no text ends with.
+     *
+     * @param random source of the letters
+     * @param size their number
+     * @return their bytes in hexadecimal
+     */
+    private static String letters(RandomGenerator random, int size) {
+        StringBuilder text = new StringBuilder();
+        for (int index = 0; index < size; index++) {
+            text.append(hex(2, random.nextInt(' ', '~')));
+        }
+        return text.toString();
+    }
+
+    /**
+     * Completes a field of 4 bytes.
+     *
+     * @param bytes its first bytes in hexadecimal
+     * @return the field
+     */
+    private static String pad(String bytes) {
+        return bytes + "0".repeat(8 - bytes.length());
+    }
+
+    /**
+     * Builds a description, and a message that suits it. The name of a field can come back.
+     *
+     * @param random source of the choices
+     * @return the sample
+     */
+    private static Sample sample(RandomGenerator random) {
+        StringBuilder content = new StringBuilder();
+        StringBuilder message = new StringBuilder();
+        for (int index = random.nextInt(7); index > 0; index--) {
+            Kind kind = KINDS.get(random.nextInt(KINDS.size()));
+            content.append(kind.text().formatted("f" + random.nextInt(4))).append(' ');
+            message.append(kind.bytes().apply(random));
+        }
+        boolean isLittle = random.nextBoolean();
+        int added = random.nextInt(-4, 3);
+        int size = 3 + message.length() / 2 - added;
+        String field = hex(4, isLittle ? Short.reverseBytes((short) size) & 0xffff : size);
+        return new Sample("MSG_TOTAL_LENGTH size " + (added < 0 ? "- " + -added : "+ " + added),
+                isLittle ? "little_endian" : "big_endian", content.toString(), any(random, 1) + field + message);
+    }
+
+    /** The bytes come back, whether the map holds the length or not. */
+    @Test
+    void givesTheSameBytes() {
+        PropertyRunner.forAll(RoundTripPropertyTest::sample, sample -> {
+            WsgdCodec codec = Message.load("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\n" + sample.settings()
+                    + "\nMSG_MAIN_TYPE Body\nPROTO_TYPE_DEFINITIONS byte_order " + sample.order() + ";\n" + TYPES
+                    + "struct Header { uint8 kind; uint16 size; } struct Body { Header header; " + sample.content()
+                    + "}", CodecOptions.defaults());
+            DecodeResult decoded = codec.decode(Message.bytes(sample.message()));
+            assertEquals("", Message.show(decoded.diagnostics()));
+            assertEquals(sample.message() + " | ", Message.encode(codec, decoded.values()));
+            Map<String, Object> values = new HashMap<>(decoded.values());
+            values.remove("header.size");
+            assertEquals(sample.message() + " | ", Message.encode(codec, values));
+        });
+    }
+}

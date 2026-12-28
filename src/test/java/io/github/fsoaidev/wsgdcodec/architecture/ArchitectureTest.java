@@ -85,7 +85,7 @@ class ArchitectureTest {
     private static final Map<String, Set<String>> ALLOWED = new TreeMap<>(Map.ofEntries(
             Map.entry("loader", Set.of("model", "length", "failure", "diagnostics", "limits")),
             Map.entry("decoder", Set.of(
-                    "model", "evaluator", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
+                    "model", "evaluator", "length", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
             Map.entry("encoder", Set.of(
                     "model", "evaluator", "length", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
             Map.entry("evaluator", Set.of(

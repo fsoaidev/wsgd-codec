@@ -47,7 +47,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | W-06 | `MSG_HEADER_TYPE` | Full | Full | Cond | Must | Read first to obtain the fields the main type needs. As invertible as its fields |
 | W-07 | `MSG_ID_FIELD_NAME` | Full | Full | Yes | Must | Must belong to the header |
 | W-08 | `MSG_TITLE`, `MSG_SUMMARY_SUBSIDIARY_FIELD_NAMES` | Skip | Skip | n/a | Won't | EXC-02 |
-| W-09 | `MSG_TOTAL_LENGTH` | Full | Partial | Cond | Must | Field or expression. Encoding needs an invertible expression, or a consistent value in the map |
+| W-09 | `MSG_TOTAL_LENGTH` | Full | Partial | Cond | Must | Field or expression. Encoding needs an invertible expression, or a consistent value in the map. Lossless if the content fills the length |
 | W-10 | `MSG_HEADER_LENGTH` | Full | Full | n/a | Should | Constant. Checked against the header actually read or written |
 | W-11 | `MSG_TRAILER_LENGTH` | Full | Full | n/a | Should | Constant. Bounds open-ended content |
 | W-12 | `PACKET_CONTAINS_ONLY_COMPLETE_MSG`, `PACKET_CONTAINS_ONLY_1_MSG` | Skip | Skip | n/a | Won't | EXC-01 |

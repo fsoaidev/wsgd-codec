@@ -24,8 +24,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Encodes a decoded map, and gets the same bytes (FR-ENC-020). The property over generated descriptions comes with the
- * total length.
+ * Encodes a decoded map, and gets the same bytes (FR-ENC-020). {@link RoundTripPropertyTest} does it
+ * for generated descriptions.
  */
 class RoundTripTest {
 

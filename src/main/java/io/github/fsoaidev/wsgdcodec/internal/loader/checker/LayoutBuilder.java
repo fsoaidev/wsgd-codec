@@ -17,6 +17,7 @@ package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
 import io.github.fsoaidev.wsgdcodec.api.ProtocolInfo;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.MainTypeContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.WsgdFileParser.SettingContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.WsgdFileParser.ValueSettingContext;
@@ -25,7 +26,6 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.parser.SourceText;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout.MainType;
-import io.github.fsoaidev.wsgdcodec.internal.model.Operator;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.util.HashMap;
@@ -288,18 +288,36 @@ final class LayoutBuilder {
     }
 
     /**
-     * Reports a total length that is not a sum of fields and numbers.
+     * Reports a total length that is not a sum of fields and numbers, or that several fields give.
      *
      * @param length the expression
      */
     private void reportLater(Expression length) {
-        boolean isSum = length instanceof Expression.Chain chain
-                ? isTerm(chain.first()) && chain.links().stream().allMatch(link -> isTerm(link.operand())
-                        && (link.operator() == Operator.PLUS || link.operator() == Operator.MINUS))
-                : isTerm(length);
-        if (!isSum) {
+        Optional<LengthSum> sum = LengthSum.of(length);
+        if (sum.isEmpty()) {
             context.remarks().notYet("a total length that is not a sum of fields and numbers", length.location());
+        } else if (sum.get().terms().stream().map(LengthSum.Term::operand)
+                .filter(Expression.Reference.class::isInstance).map(Expression.Reference.class::cast)
+                .map(LayoutBuilder::nameOf).distinct().count() > 1) {
+            context.remarks().lengthMayBeRequired(length.location());
         }
+    }
+
+    /**
+     * Gives a text that is the same for the same name, wherever it is written.
+     *
+     * @param field a name whose indexes are plain numbers
+     * @return the text
+     */
+    private static String nameOf(Expression.Reference field) {
+        StringBuilder name = new StringBuilder();
+        for (Expression.Segment segment : field.segments()) {
+            name.append('.').append(segment.name());
+            for (Expression index : segment.indexes()) {
+                name.append('[').append(((Expression.IntegerValue) index).value());
+            }
+        }
+        return name.toString();
     }
 
     /**
@@ -314,17 +332,6 @@ final class LayoutBuilder {
                         "a case whose value must be calculated", label.location()));
             }
         }
-    }
-
-    /**
-     * Tells whether a value is a term of a sum that decoding can calculate.
-     *
-     * @param value the value
-     * @return true for an integer and for a field
-     */
-    private static boolean isTerm(Expression value) {
-        return value instanceof Expression.IntegerValue
-                || value instanceof Expression.Reference field && hasPlainIndexes(field);
     }
 
     /**

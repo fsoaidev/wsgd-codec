@@ -183,12 +183,11 @@ These codes can arise when loading or decoding, but need parts that come later.
 |---|---|---|
 | `EVALUATION_FAILED`, `INVALID_FORMAT` | Evaluation of expressions | 0.4.0 |
 | `ARITHMETIC_OVERFLOW` | Tested for numbers written in the text and for transformations; for results, evaluation of expressions | 0.4.0 |
-| `LENGTH_MAY_BE_REQUIRED` | Analysis of lengths | 0.5.0 |
 
 ## 11. State of the requirements
 
-State of the 88 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 61 are verified in full, and 27 in part.
+State of the 92 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 63 are verified in full, and 29 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -235,19 +234,23 @@ cites a requirement.
 | FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-004 | `RoundTripPropertyTest`, `TotalLengthEncodingTest` | Partial | Computed arrays and loops |
+| FR-ENC-005 | `TotalLengthEncodingTest` | Partial | Computed arrays and loops |
+| FR-ENC-006 | `TotalLengthEncodingTest` | Partial | Computed arrays and loops |
+| FR-ENC-007 | `TotalLengthEncodingTest` | Partial | Expressions other than sums: their value in the map is not accepted yet |
 | FR-ENC-008 | `NumberEncoderTest`, `ValueEncodingTest` | Partial | Transformation by an expression |
 | FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-010 | `ValueEncodingTest` | Partial | Bounds that must be calculated |
 | FR-ENC-011 | `EncodingContractTest`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-012 | `EncodingContractTest` | Full | - |
-| FR-ENC-014 | `MainTypeEncodingTest` | Partial | Branches inside a content, and computed lengths |
+| FR-ENC-014 | `MainTypeEncodingTest` | Partial | Branches inside a content |
 | FR-ENC-015 | `BitWriterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-018 | `EncodingContractTest` | Partial | Internal frames, reading functions, and the code `NOT_ENCODABLE` |
-| FR-ENC-019 | `BitWriterTest`, `EncodingContractTest` | Full | - |
-| FR-ENC-020 | `RoundTripTest` | Partial | Property over generated descriptions |
+| FR-ENC-019 | `BitWriterTest`, `EncodingContractTest`, `TotalLengthEncodingTest` | Full | - |
+| FR-ENC-020 | `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
 | FR-ENC-021 | `ValueEncodingTest` | Full | - |
 | FR-ENC-022 | `MainTypeEncodingTest` | Full | - |
-| FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | `LENGTH_MAY_BE_REQUIRED` and `LENGTH_REPLACED` |
+| FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `EncodingContractTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
 | FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `EncodingContractTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs |
 | FR-DIA-004 | `DecodingContractTest`, `EncodingContractTest`, `MainTypeDecodingTest`, `WsgdCodecTest`, `WsgdExceptionTest` | Full | - |
@@ -271,7 +274,7 @@ cites a requirement.
 | QR-SEC-008 | `DiagnosticTest`, `EncodingContractTest`, `EnumConverterTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Full | - |
 | QR-SEC-010 | `DecodingContractTest`, `DiagnosticCollectorTest` | Full | - |
 | QR-MNT-003 | `PropertyRunnerTest` | Full | - |
-| QR-MNT-005 | `ArchitectureTest` | Partial | Package that computes the lengths |
+| QR-MNT-005 | `ArchitectureTest` | Full | - |
 
 Requirements verified by the build or by a review, without a test class:
 

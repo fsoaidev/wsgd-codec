@@ -56,7 +56,7 @@ public final class Message {
     private static final int GUARD = 3;
 
     /** Size of the longest message that the tests of encoding write. */
-    private static final int LARGEST_MESSAGE = 64;
+    private static final int LARGEST_MESSAGE = 128;
 
     /** Not used: this class has only static methods. */
     private Message() {

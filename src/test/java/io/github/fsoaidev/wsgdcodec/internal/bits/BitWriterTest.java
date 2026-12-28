@@ -250,6 +250,23 @@ class BitWriterTest {
         writer.requireBytes(3);
     }
 
+    /** A value written as 0 is completed later, without any effect on its neighbours nor on the position. */
+    @Test
+    void fillsAValueLater() {
+        byte[] content = filled(6);
+        BitWriter writer = BitWriter.of(ByteBuffer.wrap(content));
+        writer.write(0xA, 4, ByteOrder.BIG_ENDIAN);
+        writer.write(0, 12, ByteOrder.BIG_ENDIAN);
+        writer.write(0, 4, ByteOrder.BIG_ENDIAN);
+        writer.write(0xB, 4, ByteOrder.BIG_ENDIAN);
+        writer.write(0, 16, ByteOrder.LITTLE_ENDIAN);
+        writer.fill(4, 0x123, 12, ByteOrder.BIG_ENDIAN);
+        writer.fill(16, 0xC, 4, ByteOrder.BIG_ENDIAN);
+        writer.fill(24, 0x4567, 16, ByteOrder.LITTLE_ENDIAN);
+        assertEquals(40, writer.position());
+        assertArrayEquals(new byte[] {(byte) 0xA1, 0x23, (byte) 0xCB, 0x67, 0x45, -1}, content);
+    }
+
     /** What is already written leaves less space. */
     @Test
     void countsTheSpaceLeft() {

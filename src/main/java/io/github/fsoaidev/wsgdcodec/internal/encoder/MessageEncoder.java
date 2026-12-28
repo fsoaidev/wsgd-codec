@@ -22,10 +22,8 @@ import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
-import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.nio.ByteBuffer;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -46,6 +44,12 @@ public final class MessageEncoder {
     /** Chooses the content of the messages sent by the side "to", or of any message. */
     private final ContentChooser toSide;
 
+    /** Finds the length of the messages sent by the side "from", or of any message. */
+    private final LengthFinder fromLength;
+
+    /** Finds the length of the messages sent by the side "to", or of any message. */
+    private final LengthFinder toLength;
+
     /**
      * Prepares the encoding.
      *
@@ -54,9 +58,12 @@ public final class MessageEncoder {
      */
     public MessageEncoder(Description description, CodecOptions options) {
         this.description = new PreparedDescription(description, options);
-        fromSide = new ContentChooser(
-                this.description, this.description.mainType(Optional.of(MessageDirection.FROM)));
-        toSide = new ContentChooser(this.description, this.description.mainType(Optional.of(MessageDirection.TO)));
+        MainType from = this.description.mainType(Optional.of(MessageDirection.FROM));
+        MainType to = this.description.mainType(Optional.of(MessageDirection.TO));
+        fromSide = new ContentChooser(this.description, from);
+        toSide = new ContentChooser(this.description, to);
+        fromLength = new LengthFinder(this.description, from);
+        toLength = new LengthFinder(this.description, to);
     }
 
     /**
@@ -77,13 +84,13 @@ public final class MessageEncoder {
         if (given.containsKey(null)) {
             throw CodecFailure.because(ErrorCode.INVALID_KEY, "a key of the map is null").build();
         }
-        Optional<Expression> length = description.layout().totalLength();
-        if (length.isPresent()) {
-            throw Unsupported.because("the total length, when encoding").location(length.get().location()).build();
-        }
-        ContentChooser chooser = direction.equals(Optional.of(MessageDirection.TO)) ? toSide : fromSide;
+        boolean isTo = direction.equals(Optional.of(MessageDirection.TO));
+        ContentChooser chooser = isTo ? toSide : fromSide;
         Optional<SwitchTable.Choice> choice = chooser.choose(given);
-        return new ContentEncoder(description, buffer, given, diagnostics)
-                .encode(main.type(), choice, chooser.headerBits());
+        // First, since it names the place if the header itself is not supported.
+        long headerBits = chooser.headerBits();
+        Optional<LengthPlan> length = (isTo ? toLength : fromLength).find(choice);
+        return new ContentEncoder(description, buffer, given, length, diagnostics)
+                .encode(main.type(), choice, headerBits);
     }
 }

@@ -19,8 +19,8 @@ import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.HeaderValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
-import io.github.fsoaidev.wsgdcodec.internal.model.Operator;
 import java.util.Optional;
 
 /**
@@ -52,9 +52,10 @@ final class TotalLength {
      * @return the length in bytes
      */
     int calculate(Expression expression, long headerSize, int available) {
+        LengthSum sum = LengthSum.of(expression).orElseThrow(() -> HeaderValues.unsupported(expression));
         long length;
         try {
-            length = sum(expression);
+            length = sum.calculate(this::value);
         } catch (ArithmeticException _) {
             throw invalid("the total length exceeds 64 bits", expression);
         }
@@ -66,42 +67,12 @@ final class TotalLength {
     }
 
     /**
-     * Calculates a sum.
+     * Gives the value of a field.
      *
-     * @param expression the sum
+     * @param reference name of the field
      * @return its value
      */
-    private long sum(Expression expression) {
-        if (!(expression instanceof Expression.Chain chain)) {
-            return operand(expression);
-        }
-        long total = operand(chain.first());
-        for (Expression.Link link : chain.links()) {
-            long value = operand(link.operand());
-            if (link.operator() == Operator.PLUS) {
-                total = Math.addExact(total, value);
-            } else if (link.operator() == Operator.MINUS) {
-                total = Math.subtractExact(total, value);
-            } else {
-                throw HeaderValues.unsupported(expression);
-            }
-        }
-        return total;
-    }
-
-    /**
-     * Gives the value of a term.
-     *
-     * @param expression a number or a field
-     * @return its value
-     */
-    private long operand(Expression expression) {
-        if (expression instanceof Expression.IntegerValue number) {
-            return number.value();
-        }
-        if (!(expression instanceof Expression.Reference reference)) {
-            throw HeaderValues.unsupported(expression);
-        }
+    private long value(Expression.Reference reference) {
         HeaderValues.Value found = header.find(reference);
         if (field.isEmpty()) {
             field = Optional.of(found);
@@ -109,7 +80,7 @@ final class TotalLength {
         if (PlainValues.comparable(found.content()) instanceof Long number) {
             return number;
         }
-        throw invalid("the total length is not a whole number of bytes", expression);
+        throw invalid("the total length is not a whole number of bytes", reference);
     }
 
     /**

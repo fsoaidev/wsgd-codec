@@ -186,8 +186,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 92 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 63 are verified in full, and 29 in part.
+State of the 93 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 63 are verified in full, and 30 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -287,6 +287,7 @@ Requirements verified by the build or by a review, without a test class:
 | QR-MNT-004 | Checkstyle, each build | Full | - |
 | QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
 | QR-FLX-002 | Maven Enforcer, each build | Full | - |
+| QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check` | Partial | First real sending, and check with the public key of the project |
 | QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
 | QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
 | QR-LEG-001 | Checklist of each pull request | Full | - |

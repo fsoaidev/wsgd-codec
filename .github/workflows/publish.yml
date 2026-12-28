@@ -1,0 +1,134 @@
+#
+# Copyright 2026 fsoaidev
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+name: publish
+
+# Sends a version to Maven Central, where it waits for a person (QR-SEC-012, ADR 0027). Started by hand, from the
+# branch main, once the tag exists. Nothing here publishes: the button "Publish" of the portal does.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to send, such as 0.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # To read the result of the workflow release-check.
+      actions: read
+    outputs:
+      commit: ${{ steps.tag.outputs.commit }}
+    steps:
+      - name: Refuse another branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Start this workflow from the branch main."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Refuse a wrong tag, a SNAPSHOT version, or a commit without a release check
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          commit="$(config/release/check-tag.sh "$TAG")"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  send:
+    name: Sign and send
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Waits here for the approval of the project owner. The secrets belong to this environment only.
+    environment:
+      name: maven-central
+      url: https://central.sonatype.com/publishing/deployments
+    steps:
+      # The commit that was checked: the tag could move meanwhile.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+      # No cache: what is published depends on nothing that another run left behind.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Build without any secret
+        run: |
+          ./mvnw -B -ntp clean package -P publish
+          mkdir "$RUNNER_TEMP/first"
+          cp target/wsgd-codec-*.jar "$RUNNER_TEMP/first/"
+      # Before anything is sent. The fingerprint is public: it is a variable, not a secret.
+      - name: Get the public key
+        env:
+          FINGERPRINT: ${{ vars.GPG_KEY_FINGERPRINT }}
+        run: |
+          if ! [[ "$FINGERPRINT" =~ ^[0-9A-F]{40}$ ]]; then
+            echo "::error::The variable GPG_KEY_FINGERPRINT must hold 40 characters, without spaces."
+            exit 1
+          fi
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            --output "$RUNNER_TEMP/public.asc" \
+            "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x$FINGERPRINT"
+      # The only step that receives the secrets. It runs no test. It fails if Maven Central refuses the bundle.
+      - name: Sign, send, and wait for the validation
+        env:
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          # The plugin refuses another key.
+          MAVEN_GPG_KEY_FINGERPRINT: ${{ vars.GPG_KEY_FINGERPRINT }}
+        run: ./mvnw -B -ntp -s config/release/settings.xml clean deploy -P publish
+      - name: Keep what was sent
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: central-bundle
+          path: target/central-publishing/central-bundle.zip
+          if-no-files-found: ignore
+      - name: Compare with the build without secrets
+        run: |
+          for jar in "$RUNNER_TEMP"/first/*.jar; do
+            cmp "$jar" "target/$(basename "$jar")"
+          done
+      # Before anyone clicks on "Publish".
+      - name: Check the bundle with the public key
+        env:
+          FINGERPRINT: ${{ vars.GPG_KEY_FINGERPRINT }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          config/release/check-bundle.sh target/central-publishing/central-bundle.zip "$TAG" \
+            "$RUNNER_TEMP/public.asc" "$FINGERPRINT"
+          echo "The version $TAG waits for you on https://central.sonatype.com/publishing/deployments" \
+            >> "$GITHUB_STEP_SUMMARY"

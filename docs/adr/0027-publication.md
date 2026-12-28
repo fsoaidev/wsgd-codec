@@ -56,7 +56,9 @@ was built.
 Verified by the check of QR-SEC-012. Each refusal is seen on a planted case: a
 different tag, a `SNAPSHOT` version, a commit without a release check. A trial without
 sending, with a key made for the test, checks the content, the signatures and the
-checksums.
+checksums. The scripts of [config/release](../../config/release) do this in each release
+check. The workflow also checks the bundle that it sent, with the public key taken from a
+key server.
 
 ## Pros and Cons of the Options
 

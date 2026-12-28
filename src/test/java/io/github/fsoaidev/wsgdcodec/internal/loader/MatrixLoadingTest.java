@@ -15,14 +15,14 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader;
 
-import static io.github.fsoaidev.wsgdcodec.DiagnosticCode.IGNORED_CONSTRUCT;
-import static io.github.fsoaidev.wsgdcodec.DiagnosticCode.MACHINE_DEPENDENT;
-import static io.github.fsoaidev.wsgdcodec.DiagnosticCode.UNSUPPORTED_CONSTRUCT;
+import static io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode.IGNORED_CONSTRUCT;
+import static io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode.MACHINE_DEPENDENT;
+import static io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode.UNSUPPORTED_CONSTRUCT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.Diagnostic;
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

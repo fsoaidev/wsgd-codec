@@ -15,11 +15,11 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.Diagnostic;
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.MessageDirection;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.MessageDirection;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.converter.EnumConverter;
 import io.github.fsoaidev.wsgdcodec.internal.converter.TextConverter;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;

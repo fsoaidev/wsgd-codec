@@ -15,11 +15,11 @@
  */
 package io.github.fsoaidev.wsgdcodec.decoding;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.DecodeResult;
-import io.github.fsoaidev.wsgdcodec.Diagnostic;
-import io.github.fsoaidev.wsgdcodec.Diagnostics;
-import io.github.fsoaidev.wsgdcodec.WsgdCodec;
+import io.github.fsoaidev.wsgdcodec.api.DecodeResult;
+import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostics;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;

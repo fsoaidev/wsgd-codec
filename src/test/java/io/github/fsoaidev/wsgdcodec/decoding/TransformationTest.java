@@ -18,8 +18,8 @@ package io.github.fsoaidev.wsgdcodec.decoding;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.github.fsoaidev.wsgdcodec.DecodeException;
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.DecodeException;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

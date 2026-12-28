@@ -15,9 +15,9 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.failure;
 
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.Limit;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import java.io.Serial;
 import java.util.Objects;
 import java.util.Optional;

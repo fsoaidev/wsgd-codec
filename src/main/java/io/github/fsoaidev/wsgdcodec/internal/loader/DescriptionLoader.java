@@ -15,11 +15,10 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.DescriptionSource;
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.Limit;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
+import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.diagnostics.DiagnosticCollector;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
@@ -33,6 +32,7 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.parser.SourceText;
 import io.github.fsoaidev.wsgdcodec.internal.loader.reader.SourceFile;
 import io.github.fsoaidev.wsgdcodec.internal.loader.reader.SourceReader;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
+import io.github.fsoaidev.wsgdcodec.spi.DescriptionSource;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;

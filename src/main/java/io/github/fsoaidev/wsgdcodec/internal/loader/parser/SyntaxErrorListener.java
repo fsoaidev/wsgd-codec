@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.parser;
 
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import java.util.ArrayList;

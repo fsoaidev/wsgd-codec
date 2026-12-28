@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;

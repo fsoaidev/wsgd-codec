@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 
 /**
  * What the files of one description share while they are loaded.

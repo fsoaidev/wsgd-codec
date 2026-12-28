@@ -6,6 +6,21 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the public types move from `io.github.fsoaidev.wsgdcodec` to four
+  packages. Applications written for version 0.1.0 must change their imports:
+
+  | New package, below `io.github.fsoaidev.wsgdcodec` | Types |
+  |---|---|
+  | `api` | `WsgdCodec`, `ProtocolInfo`, `ErrorCode`, `WsgdException`, `DescriptionException`, `DecodeException`, `EncodeException` |
+  | `api.diagnostic` | `Diagnostic`, `Diagnostics`, `DiagnosticCode`, `DiagnosticLevel`, `SourceLocation` |
+  | `api.option` | `CodecOptions`, `Limit` |
+  | `spi` | `DescriptionSource` |
+
+- **Breaking:** `DescriptionSource.ofDirectory` becomes `DescriptionSources.ofDirectory`,
+  in the package `api`.
+
 ### Added
 
 - Check of the SysML model in continuous integration.

@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Operator;

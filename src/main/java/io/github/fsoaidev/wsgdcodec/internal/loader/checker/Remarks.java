@@ -15,9 +15,9 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
-import io.github.fsoaidev.wsgdcodec.Diagnostic;
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Consumer;

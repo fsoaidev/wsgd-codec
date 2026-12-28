@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import java.util.HashMap;

@@ -60,11 +60,22 @@ package WsgdStructure {
     }
 
     /* API layer */
+    part def DiagnosticTypes {
+        doc /* Diagnostics and places in a description. Java package api.diagnostic, exported. */
+    }
+    part def OptionTypes {
+        doc /* Options and limits. Java package api.option, exported. */
+    }
+    part def ProviderInterface {
+        doc /* What applications implement: the source of the description files. Java package spi, exported. */
+    }
     part def CodecApi {
-        doc /* Public types and entry points. The only exported Java package. */
+        doc /* Entry points, results, exceptions and codes. Java package api, exported. */
         port loading : LoadPort;
         port decoding : DecodePort;
         port encoding : EncodePort;
+        part diagnosticTypes : DiagnosticTypes;
+        part optionTypes : OptionTypes;
     }
 
     part def WsgdCodec {
@@ -76,6 +87,7 @@ package WsgdStructure {
         port environment : EnvironmentPort;
 
         part api : CodecApi;
+        part spi : ProviderInterface;
         part model : DescriptionModel;
         part loader : DescriptionLoader;
         part decoder : MessageDecoder;
@@ -96,10 +108,12 @@ package WsgdStructure {
         bind environment = evaluator.environment;
 
         /* Allowed dependencies. Any other one is a design fault; there is no cycle.
-           Every component may also use the data types of the API, such as options, limits and codes.
+           Every component may also use the data types of the API: those of api.diagnosticTypes and
+           api.optionTypes, and three types of api that depend on nothing: the error codes, the direction
+           and the protocol names. These parts and spi never use api nor an internal component.
            Only the API uses the public exceptions. */
-        dependency from api to model, loader, decoder, encoder, failure, diagnostics;
-        dependency from loader to model, lengthSolver, failure, diagnostics, limits;
+        dependency from api to spi, model, loader, decoder, encoder, failure, diagnostics;
+        dependency from loader to spi, model, lengthSolver, failure, diagnostics, limits;
         dependency from decoder to model, evaluator, converter, keys, bits, failure, diagnostics, limits;
         dependency from encoder to model, evaluator, lengthSolver, converter, keys, bits, failure, diagnostics, limits;
         dependency from evaluator to model, bits, failure, diagnostics, limits;

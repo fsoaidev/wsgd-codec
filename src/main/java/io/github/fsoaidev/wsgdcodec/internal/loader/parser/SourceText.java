@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.parser;
 
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import org.antlr.v4.runtime.Token;
 
 /**

@@ -36,13 +36,15 @@ create. The rules are given below.
 
 - Good: one place per operation creates public exceptions
 - Good: one place escapes the names shown in texts
-- Bad: the API package uses two more internal packages, `failure` and
+- Bad: the package `api` uses two more internal packages, `failure` and
   `diagnostics`
 
 ### Confirmation
 
 Verified by the tests of FR-DIA-003, FR-DIA-004, QR-REL-001, QR-SEC-008.
-`ArchitectureTest` checks that no internal package uses the public exceptions.
+`ArchitectureTest` checks that no internal package uses the public exceptions, and
+that their constructors are not public. The exceptions and `ErrorDetails`, from
+which they are made, stay in the same package as `WsgdCodec`: `api`.
 
 ## Pros and Cons of the Options
 
@@ -73,8 +75,9 @@ Verified by the tests of FR-DIA-003, FR-DIA-004, QR-REL-001, QR-SEC-008.
 | `CodecFailure` | Final, unchecked. Holds the code, the text and, when known, the limit, the location, the key, the bit offset and the external cause |
 | `SafeText` | Builds texts. Escapes control characters and cuts names at 200 characters (QR-SEC-008) |
 
-The package uses only the data types of the API: `ErrorCode`, `Limit` and
-`SourceLocation`. Every internal package may use it, except `model`, which
+The package uses only data types of the API: `ErrorCode` from `api`, `Limit` from
+`api.option` and `SourceLocation` from `api.diagnostic` (see
+[ADR 0026](0026-public-packages.md)). Every internal package may use it, except `model`, which
 depends on nothing. `diagnostics` uses `SafeText` too.
 
 Names are escaped in texts only. The values given by `key()` and `location()`
@@ -99,7 +102,7 @@ and users can see it.
 
 ### Description sources
 
-The application can call the source given by `DescriptionSource.ofDirectory`
+The application can call the source given by `DescriptionSources.ofDirectory`
 itself. The class behind it, in the package `loader`, therefore has two doors:
 
 | Caller | Name refused | File missing or unreadable |

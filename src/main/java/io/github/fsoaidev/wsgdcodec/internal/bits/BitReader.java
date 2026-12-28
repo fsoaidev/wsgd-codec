@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.bits;
 
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

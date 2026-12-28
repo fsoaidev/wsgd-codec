@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.model;
 
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import java.util.List;
 import java.util.Optional;
 

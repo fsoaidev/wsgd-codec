@@ -49,7 +49,9 @@ switch Message
 }
 ```
 
-This code loads the description and lists what the library has to say about it:
+This code loads the description and lists what the library has to say about it. The
+types come from the packages `io.github.fsoaidev.wsgdcodec.api` and
+`io.github.fsoaidev.wsgdcodec.api.diagnostic`:
 
 ```java
 static List<String> check(Path protocolFile) {

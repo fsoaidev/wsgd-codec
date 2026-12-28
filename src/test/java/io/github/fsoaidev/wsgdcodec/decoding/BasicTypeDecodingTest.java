@@ -17,8 +17,8 @@ package io.github.fsoaidev.wsgdcodec.decoding;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.WsgdCodec;
+import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

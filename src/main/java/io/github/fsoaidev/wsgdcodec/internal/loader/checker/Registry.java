@@ -15,8 +15,8 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
-import io.github.fsoaidev.wsgdcodec.ProtocolInfo;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.ProtocolInfo;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.ByteOrder;
 import io.github.fsoaidev.wsgdcodec.internal.model.ConstantDefinition;

@@ -59,19 +59,32 @@ flowchart TB
   bits --> limits
 ```
 
-Three groups of links are left out of the diagram: those from loading and the
+Four groups of links are left out of the diagram: those from `CodecApi` and
+`DescriptionLoader` to `ProviderInterface`, the package `spi`; those from loading and the
 engine to `DiagnosticCollector` and `LimitGuard`; those from every component,
 except `DescriptionModel`, to `FailureSignal`; and those from `CodecApi` to
-`DescriptionModel` and `DiagnosticCollector`. Only `CodecApi` is visible to
-applications.
+`DescriptionModel` and `DiagnosticCollector`. Only `CodecApi` and
+`ProviderInterface` are visible to applications.
 
-Dependencies form no cycle. The data types of the API, such as `Limit` and
-`ErrorCode`, are an exception: internal packages may use them. In return, only
-`WsgdCodec` and `DescriptionSource` may call internal packages. No internal
-package calls `WsgdCodec` or uses the public exceptions: see
-[ADR 0023](../adr/0023-internal-failures.md).
+Dependencies form no cycle, with one exception: internal packages may use the data
+types of the API. In return, only `WsgdCodec` and `DescriptionSources` may call
+internal packages. No internal package calls `WsgdCodec` or uses the public
+exceptions: see [ADR 0023](../adr/0023-internal-failures.md).
 
-Each component is one Java package below `io.github.fsoaidev.wsgdcodec.internal`,
+The public types are in four exported packages, below `io.github.fsoaidev.wsgdcodec`
+([ADR 0026](../adr/0026-public-packages.md)):
+
+| Package | Content | May use |
+|---|---|---|
+| `api` | Entry points, results, exceptions, codes | The three others, and internal packages from the two entry points |
+| `api.diagnostic` | Diagnostics, places in a description | Nothing |
+| `api.option` | Options and limits | Nothing |
+| `spi` | Interface that applications implement | Nothing |
+
+Of the package `api`, internal packages use only `ErrorCode`, `MessageDirection`
+and `ProtocolInfo`, which depend on nothing.
+
+Each internal component is one Java package below `io.github.fsoaidev.wsgdcodec.internal`,
 named after its part in the model. `lengthSolver` is the package `length`. The
 build checks these rules.
 

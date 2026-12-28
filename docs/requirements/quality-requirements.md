@@ -59,6 +59,7 @@ is left out of every code measure.
 | QR-SEC-009 | The library shall accept only a documented set of printf conversions, and shall apply the text length limit to their width and precision. | CWE-134 | G-05, F-48 | Must | A width of 2 billion fails with the code of the limit; an unknown conversion fails with its own code. |
 | QR-SEC-010 | The library shall keep at most a set number of diagnostics per operation, then only count the others by level, without stopping the operation. | CWE-770 | G-05, G-06 | Must | A message with 5,000 faulty values gives 1,000 diagnostics and the exact totals. |
 | QR-SEC-011 | Each release shall come with a software bill of materials, and shall have no dependency with a known vulnerability rated high or critical. | CWE-1395 | G-05 | Must | The release build fails on such a vulnerability and publishes the bill of materials. |
+| QR-SEC-012 | Each version published on Maven Central shall be signed, and shall be built from the tag of a commit that passed the release check. | CWE-345, CWE-494 | STK-02, G-05 | Must | The publication refuses a tag that differs from the version of the POM, a `SNAPSHOT` version, and a commit without a successful release check. Each published file has a signature that the public key of the project verifies. |
 
 ## 7. Maintainability
 

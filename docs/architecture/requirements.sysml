@@ -132,6 +132,7 @@ package WsgdRequirements {
         requirement <'QR-SEC-009'> restrictFormats;
         requirement <'QR-SEC-010'> boundDiagnostics;
         requirement <'QR-SEC-011'> checkDependencies;
+        requirement <'QR-SEC-012'> signReleases;
     }
     requirement maintainability {
         doc /* ISO/IEC 25010: maintainability */

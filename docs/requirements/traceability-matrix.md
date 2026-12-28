@@ -2,7 +2,7 @@
 
 Status: accepted. Version: 0.2.0.
 
-One row for each of the 106 requirements: the components that satisfy it, the
+One row for each of the 107 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
 [allocation.sysml](../architecture/allocation.sysml), decisions from
 [docs/adr](../adr/README.md), and threats from the
@@ -16,7 +16,7 @@ decisions and the threats behind it, and the planned tests. Components come from
 | P | Property | A rule that must hold for generated values | 41 |
 | F | Fuzzing | Behaviour on hostile or malformed input | 19 |
 | E | End to end | A complete description and its messages, or a measurement on them | 16 |
-| R | Automated check or review of the build | Requirements on the project or on the code itself, which no execution of the library can verify | 16 |
+| R | Automated check or review of the build | Requirements on the project or on the code itself, which no execution of the library can verify | 17 |
 
 A requirement may have several types. Tests cite the identifier of the
 requirement they verify, so that this matrix can be checked against the code.
@@ -151,6 +151,7 @@ A dash means that no specific decision or threat applies.
 | QR-SEC-009 | restrictFormats | Must | `evaluator` | - | TH-09 | U, F |
 | QR-SEC-010 | boundDiagnostics | Must | `diagnostics` | 0013 | TH-14 | U, F |
 | QR-SEC-011 | checkDependencies | Must | `build` | 0001, 0022 | TH-25 | R |
+| QR-SEC-012 | signReleases | Must | `build` | 0027 | TH-27, TH-28 | R |
 | QR-MNT-001 | branchCoverage | Must | `build`, `tests` | 0009, 0021 | - | R |
 | QR-MNT-002 | mutationScore | Must | `build`, `tests` | 0009, 0021 | - | R |
 | QR-MNT-003 | propertyTests | Must | `tests` | 0009, 0019 | - | R |
@@ -167,11 +168,11 @@ A dash means that no specific decision or threat applies.
 
 | Check | Result |
 |---|---|
-| Requirements with at least one component | 106 of 106 |
-| Requirements with at least one planned test | 106 of 106 |
-| Requirements with an acceptance criterion | 106 of 106 |
-| Decisions linked to at least one requirement | 26 of 26 |
-| Threats linked to at least one requirement | 26 of 26 |
+| Requirements with at least one component | 107 of 107 |
+| Requirements with at least one planned test | 107 of 107 |
+| Requirements with an acceptance criterion | 107 of 107 |
+| Decisions linked to at least one requirement | 27 of 27 |
+| Threats linked to at least one requirement | 28 of 28 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
 ## 10. Codes tested after version 0.2.0
@@ -187,7 +188,7 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 73 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 43 are verified in full, and 30 in part.
+to date with the code: 44 are verified in full, and 29 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -262,7 +263,7 @@ Requirements verified by the build or by a review, without a test class:
 | Requirement | Verified by | State | Remains |
 |---|---|---|---|
 | QR-INT-002 | Javadoc check and review | Full | - |
-| QR-SEC-011 | Search for vulnerabilities in each pull request, and workflow `release` | Partial | The workflow that attaches the bill of materials runs for the first time with version 0.2.0 |
+| QR-SEC-011 | Search for vulnerabilities in each pull request, and workflow `release` | Full | - |
 | QR-MNT-001 | JaCoCo, each build | Full | - |
 | QR-MNT-002 | PIT, before each release | Full | - |
 | QR-MNT-004 | Checkstyle, each build | Full | - |

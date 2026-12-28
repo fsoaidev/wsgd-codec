@@ -24,7 +24,8 @@ linked to CWE entries and to requirements.
 | AG-01 | Remote sender of messages | The buffer to decode (IF-03) |
 | AG-02 | Supplier of a description | The `.wsgd` and `.fdesc` text (IF-02) |
 | AG-03 | User of the host application | The keys and values of the map to encode (IF-04) |
-| AG-04 | Attacker of the supply chain | Dependencies and build tools |
+| AG-04 | Attacker of the supply chain | Dependencies, build tools, and the means of publication: signing key, token, workflows |
+| AG-05 | Maintainer who makes a mistake | The tag, the version and the moment of a release |
 
 The code of the host application is trusted. An attacker who can run code in the
 same virtual machine is out of scope.
@@ -100,10 +101,16 @@ automated check of the build).
 | TH-24 | Internal | AG-01 | Two threads mix the data of two messages | I, T | CWE-362 | L | H | QR-REL-002 | U, P |
 | TH-25 | Build | AG-04 | A dependency is vulnerable or has been tampered with | T, E | CWE-1395 | M | H | QR-FLX-002, QR-SEC-007, QR-SEC-011 | R |
 | TH-26 | Internal | AG-02 | The library interprets a description differently from WSGD, and two systems disagree on a message | T | CWE-436 | M | M | QR-COM-001, FR-DSC-005 | E |
+| TH-27 | Release | AG-04 | The signing key or the token of Maven Central is stolen, and a false version is published in the name of the project | S, T | CWE-522, CWE-494 | L | H | QR-SEC-012 | R |
+| TH-28 | Release | AG-05 | A faulty or unchecked version is published on Maven Central, where nothing can be changed or removed | T, D | - | M | H | QR-SEC-012, QR-REL-001, QR-MNT-002 | R |
 
 STRIDE letters: S spoofing, T tampering, R repudiation, I information
-disclosure, D denial of service, E elevation of privilege. No spoofing threat is
-listed: the library authenticates nobody.
+disclosure, D denial of service, E elevation of privilege. The library authenticates
+nobody, so the only spoofing threat is about its publication.
+
+The threats of the release are treated by the workflow of publication
+([ADR 0027](../adr/0027-publication.md)): secrets given to one step, after the
+approval of the owner, and two decisions by hand before a version is public.
 
 ## 5. Residual risks
 
@@ -116,6 +123,7 @@ listed: the library authenticates nobody.
 | RR-05 | A folder may be replaced by a link between the check of a path and its reading. A file replaced by a link is refused | Host application | Keep the root directory writable by administrators only |
 | RR-06 | Decoded values may hold any text or bytes | Host application | Escape them before display, storage or use in a command |
 | RR-07 | A deep description may exhaust a stack smaller than 512 KiB, with the default nesting limit | Host application | Load descriptions in a thread with a larger stack, or lower `TEXT_NESTING` |
+| RR-08 | A false version, or a version found faulty later, stays on Maven Central for ever, even once the key is revoked | Host application | Check the signature of a new version; fix the versions of dependencies; follow the changelog and the security notices |
 
 ## 6. Threats removed by exclusion
 

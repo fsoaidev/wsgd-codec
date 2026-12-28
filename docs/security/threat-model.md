@@ -1,6 +1,6 @@
 # Threat model
 
-Status: accepted. Version: 0.1.0.
+Status: accepted. Version: 0.2.0.
 
 Scope: the library, as bounded in the [context](../requirements/context.md).
 Method: data flows and trust boundaries, then threats classified with STRIDE and
@@ -129,6 +129,36 @@ listed: the library authenticates nobody.
 
 This model is reviewed when an entry point, a dependency or a construct is
 added, and before each minor version.
+
+### Review of version 0.2.0
+
+Date: 2026-12-28. New entry point: `WsgdCodec.decode`. It belongs to the boundary
+TB-2, already in the model. No new threat.
+
+| Threats | State |
+|---|---|
+| TH-12 | Treated, and tested with guard bytes under fuzzing. Position commands are not handled yet |
+| TH-13 | Treated for the sizes written in the description and for the total length. Sizes read in the message are not handled yet |
+| TH-14 | Treated by the limits on entries, elements and steps, and by the number of diagnostics kept |
+| TH-07 | Treated for structures. Functions are not handled yet |
+| TH-11 | Treated for transformations and for the total length. Other calculations are not handled yet |
+| TH-15 | Treated, and tested under fuzzing |
+| TH-16 | Treated: a value out of its ranges, or unknown in its enum, gives a `WARNING` |
+| TH-21 | Treated: a text gives keys, types, sizes and offsets, and never a value. The size of a message can be one of its values: see below |
+| TH-24 | Treated, and tested with parallel decoding |
+| TH-26 | Each choice is written in the language ambiguities. A construct that is not handled stops the operation, rather than give a wrong value |
+| TH-06, TH-08, TH-09, TH-10 | Not reachable: this version evaluates no expression and runs no loop |
+| TH-17 to TH-20, TH-23 | Not reachable: this version does not encode |
+
+Findings of this version:
+
+- **TH-07, TH-14:** structures without data, each made of two others, could ask for
+  any amount of work on a short message. Each field and command now counts as a
+  step.
+- **TH-14:** names have no maximum length, so a short message could fill the memory
+  with keys. The length of a key now counts in the limits.
+- **TH-21:** the text of `INVALID_MESSAGE_LENGTH` gives the total length, which comes
+  from the message. It is a size, as QR-SEC-006 allows.
 
 ### Review of version 0.1.0
 

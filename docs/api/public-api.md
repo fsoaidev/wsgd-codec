@@ -1,6 +1,6 @@
 # Public Java API
 
-Status: accepted. Version: 0.1.0.
+Status: accepted. Version: 0.2.0.
 
 Signatures and contracts only. The Javadoc of the code carries these contracts
 from version 0.1.0.

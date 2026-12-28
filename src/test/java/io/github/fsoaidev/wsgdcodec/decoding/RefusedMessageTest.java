@@ -50,48 +50,50 @@ class RefusedMessageTest {
      *
      * @param content content that follows a first byte
      * @param place key, if there is one, and offset of the failure
+     * @param name start of the text, which names the construct
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            var uint8 v = 1; | @8
-            set a = 1; | @8
-            if (a) { uint8 b; } | @8
-            while (a) { uint8 b; } | @8
-            do { uint8 b; } while (a); | @8
-            loop_size_bytes 1 { uint8 b; } | @8
-            loop_size_bits 8 { uint8 b; } | @8
-            switch (a) { case 1 : uint8 b; } | @8
-            switch_expr { case (a == 1) : uint8 b; } | @8
-            decoder decoder_utf8; | @8
-            save_position here; | @8
-            goto_position here; save_position here; | @8
-            move_position_bytes 1; | @8
-            move_position_bits 1; | @8
-            call nothing (); | @8
-            Choice(a) b; | b@8
-            uint8[a] b; | b@8
-            uint8[*] b; | b@8
-            uint8[+] b; | b@8
-            uint8[2][a] b; | b[0]@8
-            raw(*) b; | b@8
-            raw(a) b; | b@8
-            string(a) b; | b@8
-            uint8{tei=this} b; | b@8
-            uint8{tef=this} b; | b@8
-            uint8{ns=Limits::none} b; | b@16
-            string{decoder=decoder_utf8}(2) b; | b@8
-            bitfield8 { uint4 c; var uint8 v = 1; } b; | b@16
-            bitfield8 { uint4{tei=this} c; } b; | b@16
-            uint8{q=Limits::none} b; | b@16
-            uint8{o=Limits::none} b; | b@16
-            uint8{min=Limits::none} b; | b@16
-            uint8{max=Limits::none} b; | b@16
+            var uint8 v = 1; | @8 | 'var'
+            set a = 1; | @8 | 'set'
+            if (a) { uint8 b; } | @8 | 'if'
+            while (a) { uint8 b; } | @8 | a loop
+            do { uint8 b; } while (a); | @8 | a loop
+            loop_size_bytes 1 { uint8 b; } | @8 | a loop
+            loop_size_bits 8 { uint8 b; } | @8 | a loop
+            switch (a) { case 1 : uint8 b; } | @8 | a switch inside
+            switch_expr { case (a == 1) : uint8 b; } | @8 | a switch inside
+            decoder decoder_utf8; | @8 | 'decoder'
+            save_position here; | @8 | a position
+            goto_position here; save_position here; | @8 | a position
+            move_position_bytes 1; | @8 | a position
+            move_position_bits 1; | @8 | a position
+            call nothing (); | @8 | 'call'
+            Choice(a) b; | b@8 | a switch inside
+            uint8[a] b; | b@8 | a size
+            uint8[*] b; | b@8 | a size
+            uint8[+] b; | b@8 | a size
+            uint8[2][a] b; | b[0]@8 | a size
+            raw(*) b; | b@8 | a size
+            raw(a) b; | b@8 | a size
+            string(a) b; | b@8 | a size
+            uint8{tei=this} b; | b@8 | a transformation
+            uint8{tef=this} b; | b@8 | a transformation
+            uint8{ns=Limits::none} b; | b@16 | a value
+            string{decoder=decoder_utf8}(2) b; | b@8 | a decoder
+            bitfield8 { uint4 c; var uint8 v = 1; } b; | b@16 | 'var'
+            bitfield8 { uint4{tei=this} c; } b; | b@16 | a transformation
+            uint8{q=Limits::none} b; | b@16 | a value
+            uint8{o=Limits::none} b; | b@16 | a value
+            uint8{min=Limits::none} b; | b@16 | a value
+            uint8{max=Limits::none} b; | b@16 | a value
             """)
-    void refusesConstructsOfLaterVersions(String content, String place) {
+    void refusesConstructsOfLaterVersions(String content, String place, String name) {
         WsgdCodec codec = Message.codec(TYPES + "struct Body { uint8 a; " + content + " }");
         assertTrue(codec.loadDiagnostics().kept().stream().anyMatch(one ->
                 one.code() == DiagnosticCode.UNSUPPORTED_CONSTRUCT && one.text().contains("not supported yet")));
-        assertRefused(codec, ErrorCode.UNSUPPORTED_CONSTRUCT, place);
+        String text = assertRefused(codec, ErrorCode.UNSUPPORTED_CONSTRUCT, place).getMessage();
+        assertTrue(text.startsWith(name) && text.endsWith(" is not supported yet"), text);
         // The same construct has no effect in a type that the message does not use.
         assertEquals("a=1", Message.decode(Message.codec(TYPES
                 + "struct Unused { uint8 a; " + content + " } struct Body { uint8 a; spare[3] rest; }"),

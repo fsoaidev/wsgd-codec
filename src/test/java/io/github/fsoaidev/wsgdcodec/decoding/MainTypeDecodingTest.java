@@ -293,7 +293,7 @@ class MainTypeDecodingTest {
         ByteBuffer buffer = Message.bytes("01 02 03 04 05 06");
         DecodeResult result = codec.decode(buffer);
         assertEquals("kind='climate', size=2 | REMAINING_BYTES@16", Message.show(result));
-        assertEquals("2 bytes remain after the content of the message",
+        assertEquals("bytes remain after the content of the message: 2",
                 result.diagnostics().kept().getFirst().text());
         assertEquals(4, buffer.position());
     }

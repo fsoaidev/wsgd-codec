@@ -6,6 +6,10 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+This version decodes messages of a fixed structure. It does not encode.
+
 ### Changed
 
 - **Breaking:** the public types move from `io.github.fsoaidev.wsgdcodec` to four
@@ -30,6 +34,8 @@ from one minor version to the next.
 - Main type chosen by a field of the header, and end of the message given by the
   total length: a sum of header fields and numbers.
 - Quantum, offset and ranges, when they are plain numbers.
+- Fuzzing of decoding, with guard bytes around each message.
+- Decoding example in the README, run as a test.
 - A `WARNING` at load for each construct that this version does not handle yet.
   Decoding fails if it reaches one.
 
@@ -79,7 +85,8 @@ There is no usable code yet.
 
 - Requirements, architecture, decision records, threat model and public API.
 
-[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.2...0.1.0
 [0.0.2]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.1...0.0.2
 [0.0.1]: https://github.com/fsoaidev/wsgd-codec/releases/tag/0.0.1

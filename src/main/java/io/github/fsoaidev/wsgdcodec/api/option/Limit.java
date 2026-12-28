@@ -51,14 +51,13 @@ public enum Limit {
     MAP_ENTRIES(1_000_000),
 
     /**
-     * Length of one text built by an expression, in characters. No effect yet: messages are not
-     * processed in this version.
+     * Length of one text built by an expression, in characters. No effect yet: this version does not evaluate
+     * expressions.
      */
     TEXT_LENGTH(1L << 20),
 
     /**
-     * Bytes appended to internal frames in one operation. No effect yet: messages are not processed in
-     * this version.
+     * Bytes appended to internal frames in one operation. No effect yet: this version does not handle decoders.
      */
     INTERNAL_FRAME_SIZE(1L << 20),
 

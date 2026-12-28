@@ -29,7 +29,7 @@ body:
     attributes:
       label: Version
       description: Version of wsgd-codec, JDK and system.
-      placeholder: 0.1.0, JDK 25, Windows 11
+      placeholder: 0.2.0, JDK 25, Windows 11
     validations:
       required: true
   - type: textarea

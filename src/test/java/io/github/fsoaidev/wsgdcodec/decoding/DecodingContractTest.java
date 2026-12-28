@@ -131,7 +131,7 @@ class DecodingContractTest {
     @Test
     void reportsWhereAMessageIsCut() {
         WsgdCodec codec = Message.codec(CONTENT);
-        List<String> places = List.of("header.kind@0", "a@8", "a@8", "b@24", "b@24", "b@24",
+        List<String> places = List.of("kind@0", "a@8", "a@8", "b@24", "b@24", "b@24",
                 "p[0].x@48", "p[0].y@56", "p[1].x@64", "p[1].y@72");
         List<String> found = new ArrayList<>();
         for (int size = 0; size < places.size(); size++) {

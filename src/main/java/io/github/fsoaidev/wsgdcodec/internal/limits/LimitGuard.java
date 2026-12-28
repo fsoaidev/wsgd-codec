@@ -84,7 +84,16 @@ public final class LimitGuard {
      * @param characters length of the name or of the key that this step copies, 0 if there is none
      */
     public void countStep(int characters) {
-        steps = add(steps, 1L + characters / CHARACTERS_PER_STEP, Limit.EVALUATION_STEPS);
+        countSteps(1L + characters / CHARACTERS_PER_STEP);
+    }
+
+    /**
+     * Counts several steps.
+     *
+     * @param count their number, not negative
+     */
+    public void countSteps(long count) {
+        steps = add(steps, count, Limit.EVALUATION_STEPS);
     }
 
     /** Enters a structure, or a dimension of an array. */

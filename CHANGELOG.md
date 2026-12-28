@@ -12,6 +12,9 @@ from one minor version to the next.
 - The bill of materials is attached to each release on GitHub.
 - `decode` reads a message into a map: basic types, enums, bitfields, structures,
   arrays of fixed size and aliases, with byte orders and no-statement values.
+- Main type chosen by a field of the header, and end of the message given by the
+  total length: a sum of header fields and numbers.
+- Quantum, offset and ranges, when they are plain numbers.
 - A `WARNING` at load for each construct that this version does not handle yet.
   Decoding fails if it reaches one.
 

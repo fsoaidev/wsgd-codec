@@ -68,6 +68,16 @@ class EnumConverterTest {
         assertEquals(new Converted(-2L, remarks), converter.name(WEATHER, -2));
     }
 
+    /** A member gives its value, whichever enum of the chain declares it. */
+    @Test
+    void findsValues() {
+        assertEquals(Optional.of(1L), converter.value(SKY, "shower"));
+        assertEquals(Optional.of(0L), converter.value(SHORT, "clear"));
+        assertEquals(Optional.of(2L), converter.value(SHORT, "snow"));
+        assertEquals(Optional.of(-1L), converter.value(WEATHER, "unknown"));
+        assertEquals(Optional.empty(), converter.value(SKY, "snow"));
+    }
+
     /** An enum is signed as soon as one of its members, or of its base, is negative. */
     @Test
     void readsSign() {

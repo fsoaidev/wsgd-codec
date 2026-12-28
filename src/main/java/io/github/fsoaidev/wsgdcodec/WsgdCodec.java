@@ -126,6 +126,9 @@ public final class WsgdCodec {
      * <p>The limit is at or after the end of the message. After success, the position is at the end of the message.
      * After a failure, it has not moved. Nothing else changes in the buffer, and its byte order has no effect.
      *
+     * <p>The header is read alone first. A failure found there gives the key from the header type, such as
+     * {@code kind}, even if the map would hold {@code header.kind}.
+     *
      * @param buffer holds the message
      * @return the values and the diagnostics, never {@code null}
      * @throws DecodeException if the message cannot be decoded, or if the description needs a direction

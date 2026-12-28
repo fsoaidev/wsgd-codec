@@ -29,7 +29,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Reaches what the decoder refuses: constructs of later versions, wrong positions, and the limits (FR-DSC-006,
@@ -82,6 +81,11 @@ class RefusedMessageTest {
             uint8{ns=Limits::none} b; | b@16
             string{decoder=decoder_utf8}(2) b; | b@8
             bitfield8 { uint4 c; var uint8 v = 1; } b; | b@16
+            bitfield8 { uint4{tei=this} c; } b; | b@16
+            uint8{q=Limits::none} b; | b@16
+            uint8{o=Limits::none} b; | b@16
+            uint8{min=Limits::none} b; | b@16
+            uint8{max=Limits::none} b; | b@16
             """)
     void refusesConstructsOfLaterVersions(String content, String place) {
         WsgdCodec codec = Message.codec(TYPES + "struct Body { uint8 a; " + content + " }");
@@ -92,34 +96,6 @@ class RefusedMessageTest {
         assertEquals("a=1", Message.decode(Message.codec(TYPES
                 + "struct Unused { uint8 a; " + content + " } struct Body { uint8 a; spare[3] rest; }"),
                 "01 02 03 04"));
-    }
-
-    /**
-     * Transformations and ranges never give a wrong value.
-     *
-     * @param specification specification of the field
-     */
-    @ParameterizedTest
-    @ValueSource(strings = {"q=2", "o=1", "min=1", "max=1"})
-    void refusesTransformations(String specification) {
-        assertRefused(Message.codec(TYPES + "struct Body { uint8 a; uint8{" + specification + "} b; }"),
-                ErrorCode.UNSUPPORTED_CONSTRUCT, "b@8");
-    }
-
-    /** The settings that later versions handle stop the decoding too. */
-    @Test
-    void refusesSettingsOfLaterVersions() {
-        String settings = "MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\n";
-        String types = "PROTO_TYPE_DEFINITIONS byte_order big_endian; struct Header { uint8 kind; }"
-                + " switch Choice { case 1 : uint8 c; }";
-        DecodeException choice = assertRefused(Message.load(settings + "MSG_MAIN_TYPE Choice(kind)\n" + types,
-                CodecOptions.defaults()), ErrorCode.UNSUPPORTED_CONSTRUCT, "@0");
-        assertEquals(4, choice.location().orElseThrow().line());
-        DecodeException length = assertRefused(Message.load(settings
-                + "MSG_MAIN_TYPE Header\nMSG_TOTAL_LENGTH kind\n" + types,
-                CodecOptions.defaults()), ErrorCode.UNSUPPORTED_CONSTRUCT, "");
-        assertEquals(4, length.location().orElseThrow().line());
-        assertEquals("MSG_TOTAL_LENGTH is not supported yet", length.getMessage());
     }
 
     /**
@@ -178,6 +154,16 @@ class RefusedMessageTest {
                 Message.codec(TYPES + "struct Body { uint8" + "[1]".repeat(63) + " a; }"), "01"));
     }
 
+    /** The content chosen by a switch is a level too. */
+    @Test
+    void limitsTheContentOfASwitch() {
+        String text = "MSG_HEADER_TYPE Point\nMSG_ID_FIELD_NAME x\nMSG_MAIN_TYPE Any(x)\nPROTO_TYPE_DEFINITIONS"
+                + " struct Point { uint8 x; } switch Any { case 1 : Point p; }";
+        CodecOptions options = CodecOptions.defaults();
+        assertEquals("p.x=1", Message.decode(Message.load(text, options.withLimit(Limit.MESSAGE_NESTING, 2)), "01"));
+        assertLimit(Limit.MESSAGE_NESTING, Message.load(text, options.withLimit(Limit.MESSAGE_NESTING, 1)));
+    }
+
     /** Structures without data, each made of two others, would take years. */
     @Test
     void limitsStructuresWithoutData() {
@@ -200,6 +186,21 @@ class RefusedMessageTest {
         assertEquals("", Message.decode(Message.codec(definitions, options), "01"));
         assertLimit(Limit.EVALUATION_STEPS,
                 Message.codec(definitions, options.withLimit(Limit.EVALUATION_STEPS, 10_002)));
+    }
+
+    /** Each range compared is work, and so is each value of the header that a setting looks at. */
+    @Test
+    void limitsRangesAndSearches() {
+        assertLimit(Limit.EVALUATION_STEPS, Message.codec(TYPES + "struct Row { uint1" + "{max=0}".repeat(20) + " x; }"
+                + " struct Body { Row[32] a; }", CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 600)));
+        String settings = "MSG_HEADER_TYPE Body\nMSG_ID_FIELD_NAME a\nMSG_MAIN_TYPE Body\nMSG_TOTAL_LENGTH a[0]"
+                + " + a[0] - a[0]".repeat(5) + "\nPROTO_TYPE_DEFINITIONS struct Body { uint8[4] a; }";
+        // Statement and name: 2 steps for each reading. Search: 4 values for each of the 11 names.
+        DecodeException error = assertThrows(DecodeException.class, () -> Message.load(settings,
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 43)).decode(Message.bytes("04 02 03 04")));
+        assertEquals(Optional.of(Limit.EVALUATION_STEPS), error.limit());
+        assertEquals("a[0]=4, a[1]=2, a[2]=3, a[3]=4", Message.decode(Message.load(settings,
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 44)), "04 02 03 04"));
     }
 
     /** The limits of the options are used, to the unit. */

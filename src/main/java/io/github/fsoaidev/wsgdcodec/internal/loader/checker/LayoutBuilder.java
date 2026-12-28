@@ -25,6 +25,7 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.parser.SourceText;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout.MainType;
+import io.github.fsoaidev.wsgdcodec.internal.model.Operator;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.util.HashMap;
@@ -123,6 +124,7 @@ final class LayoutBuilder {
             throw Problems.invalid("MSG_ID_FIELD_NAME must be the name of a field", identifier.start());
         }
         Optional<Expression> totalLength = find("MSG_TOTAL_LENGTH").map(one -> expression(one, headerFields));
+        totalLength.ifPresent(this::reportLater);
         OptionalLong headerLength = constantLength("MSG_HEADER_LENGTH");
         OptionalLong trailerLength = constantLength("MSG_TRAILER_LENGTH");
         boolean needsDirection = values.containsKey("MSG_FROM_MAIN_TYPE") || values.containsKey("MSG_TO_MAIN_TYPE");
@@ -273,10 +275,93 @@ final class LayoutBuilder {
                     throw Problems.invalid("this type takes no value", value.start());
                 }
             }
-            case SWITCH -> context.registry().use(argument.isPresent() || shape.hasArgument()
+            case SWITCH -> {
+                context.registry().use(argument.isPresent() || shape.hasArgument()
                     ? Registry.Use.SWITCH_WITH_VALUE : Registry.Use.SWITCH_WITHOUT_VALUE, shape.root(), value.start());
+                reportLaterCases(shape.root());
+            }
             default -> throw Problems.invalid("the main type must be a struct, a bitfield or a switch", value.start());
         }
+        argument.filter(one -> !isSimple(one)).ifPresent(one -> context.remarks().notYet(
+                "a value of the main type that must be calculated", one.location()));
         return new MainType(name, argument);
+    }
+
+    /**
+     * Reports a total length that is not a sum of fields and numbers.
+     *
+     * @param length the expression
+     */
+    private void reportLater(Expression length) {
+        boolean isSum = length instanceof Expression.Chain chain
+                ? isTerm(chain.first()) && chain.links().stream().allMatch(link -> isTerm(link.operand())
+                        && (link.operator() == Operator.PLUS || link.operator() == Operator.MINUS))
+                : isTerm(length);
+        if (!isSum) {
+            context.remarks().notYet("a total length that is not a sum of fields and numbers", length.location());
+        }
+    }
+
+    /**
+     * Reports the cases of the main type whose value must be calculated.
+     *
+     * @param name name of the switch
+     */
+    private void reportLaterCases(String name) {
+        if (context.registry().findType(name).orElse(null) instanceof TypeDefinition.Switch one && one.onValue()) {
+            for (Statement.Case choice : one.cases()) {
+                choice.label().filter(label -> !isSimple(label)).ifPresent(label -> context.remarks().notYet(
+                        "a case whose value must be calculated", label.location()));
+            }
+        }
+    }
+
+    /**
+     * Tells whether a value is a term of a sum that decoding can calculate.
+     *
+     * @param value the value
+     * @return true for an integer and for a field
+     */
+    private static boolean isTerm(Expression value) {
+        return value instanceof Expression.IntegerValue
+                || value instanceof Expression.Reference field && hasPlainIndexes(field);
+    }
+
+    /**
+     * Tells whether the indexes of a name are plain numbers.
+     *
+     * @param field the name
+     * @return true if they are, or if there is none
+     */
+    private static boolean hasPlainIndexes(Expression.Reference field) {
+        return field.segments().stream().flatMap(one -> one.indexes().stream())
+                .allMatch(Expression.IntegerValue.class::isInstance);
+    }
+
+    /**
+     * Tells whether a name is the one of a member of an enum.
+     *
+     * @param name full name
+     * @return true if it is, false for a constant
+     */
+    private boolean isMember(String name) {
+        int end = name.lastIndexOf("::");
+        return context.registry().hasMember(name.substring(0, end), name.substring(end + 2));
+    }
+
+    /**
+     * Tells whether a value needs no calculation.
+     *
+     * @param value the value
+     * @return true for a field, a number, a member of an enum, and a text without escapes
+     */
+    private boolean isSimple(Expression value) {
+        return switch (value) {
+            case Expression.IntegerValue _, Expression.FloatValue _ -> true;
+            case Expression.Reference field -> hasPlainIndexes(field);
+            case Expression.TextValue text -> text.written().indexOf('\\') < 0;
+            case Expression.ConstantName name -> isMember(name.name());
+            default -> false;
+        };
     }
 }

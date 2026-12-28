@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.testing.Generators;
 import io.github.fsoaidev.wsgdcodec.testing.PropertyRunner;
@@ -29,7 +31,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Tests of {@link NumberConverter} (FR-DEC-002, FR-DEC-007, FR-MAP-008, ADR 0012, ADR 0017).
+ * Tests of {@link NumberConverter} (FR-DEC-002, FR-DEC-007, FR-DEC-008, FR-DEC-009, FR-MAP-008, ADR 0012, ADR 0017).
  */
 class NumberConverterTest {
 
@@ -121,6 +123,35 @@ class NumberConverterTest {
             PropertyRunner.forAll(Generators.longs(-largest - 1, largest),
                     value -> assertEquals(value, NumberConverter.rawValue(type, value & mask)));
         }
+    }
+
+    /**
+     * Two numbers are compared without rounding.
+     *
+     * @param first a number
+     * @param second another one
+     * @param expected sign of the comparison
+     */
+    @ParameterizedTest
+    @CsvSource({"1, 2, -1", "2, 2.0, 0", "2.0, 2, 0", "2.5, 2, 1", "0.0, -0.0, 0",
+        "9007199254740993, 9007199254740992.0, 1", "9223372036854775807, 9223372036854775808.0, -1",
+        "NaN, 1, 1", "1, Infinity, -1", "-Infinity, -9223372036854775808, -1", "Infinity, Infinity, 0"})
+    void comparesNumbers(String first, String second, int expected) {
+        assertEquals(expected, Integer.signum(NumberConverter.compare(numberOf(first), numberOf(second))));
+    }
+
+    /** Three integers give an exact integer. Any other number gives a float. */
+    @Test
+    void transformsNumbers() {
+        assertEquals(9007199254740995L, NumberConverter.transform(9007199254740993L, 1L, 2L));
+        assertEquals(-9223372036854775807L, NumberConverter.transform(Long.MAX_VALUE, -1L, 0L));
+        assertEquals(7.0, NumberConverter.transform(2L, 3.0, 1L));
+        assertEquals(7.0, NumberConverter.transform(2L, 3L, 1.0));
+        assertEquals(7.0, NumberConverter.transform(2.0, 3L, 1L));
+        assertEquals(ErrorCode.ARITHMETIC_OVERFLOW, assertThrows(CodecFailure.class,
+                () -> NumberConverter.transform(Long.MIN_VALUE, -1L, 0L)).code());
+        assertEquals(ErrorCode.ARITHMETIC_OVERFLOW, assertThrows(CodecFailure.class,
+                () -> NumberConverter.transform(Long.MIN_VALUE, 1L, -1L)).code());
     }
 
     /** Other types have no number. */

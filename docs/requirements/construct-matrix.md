@@ -71,7 +71,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | F-03 | `bool1`, `bool8`, `bool16`, `bool32` | Full | Full | Cond | Must | Lossless for 0 and 1. AMB-03 for other values |
 | F-04 | `int2` to `int32`, `int40`, `int48`, `int64` | Full | Full | Yes | Must | AMB-04 for widths that are not whole bytes |
 | F-05 | `uint1` to `uint32`, `uint40`, `uint48` | Full | Full | Yes | Must | No `uint64` in the language |
-| F-06 | `float32`, `float64` | Full | Full | Cond | Must | Special NaN bit patterns may not be kept |
+| F-06 | `float32`, `float64` | Full | Full | Cond | Must | Special NaN bit patterns may not be kept, nor the sign of a zero that has a quantum or an offset |
 | F-07 | `string` | Full | Full | Cond | Must | Ends at a zero byte. Lossless if the charset round-trips. AMB-05 |
 | F-08 | `string(n)` | Full | Full | Cond | Must | Padded with zeros. Lossless if bytes after the first zero were 0. Too long: error. AMB-05 |
 | F-09 | `string_nl`, `string_nl(n)` | Full | Partial | Cond | Should | The kind of line end is lost when decoded. AMB-06 |
@@ -84,10 +84,10 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | ID | Construct | Decode | Encode | Invertible | Priority | Note |
 |---|---|---|---|---|---|---|
 | F-13 | `{ns=...}` | Full | Full | Yes | Must | Raw value, compared before transformation. `null` in the map. AMB-07 |
-| F-14 | `{q=...}`, `{o=...}` | Full | Partial | Cond | Must | Encoding divides, then rounds to the nearest raw value. A zero quantum is an error at load |
+| F-14 | `{q=...}`, `{o=...}` | Full | Partial | Cond | Must | Encoding divides, then rounds to the nearest raw value. Lossless while the decoded value has enough digits to tell two raw values apart. A zero quantum is an error at load |
 | F-15 | `{tei=...}`, `{tef=...}` | Full | Partial | Cond | Should | Encoding supports forms linear in `this`. Other forms: Fail |
 | F-16 | `{d=...}`, `{de=...}` | Skip | Skip | n/a | Won't | EXC-02 |
-| F-17 | `{min=...}`, `{max=...}`, repeated | Full | Full | n/a | Must | Applied to the decoded value. Several ranges: one must match. AMB-08 |
+| F-17 | `{min=...}`, `{max=...}`, repeated | Full | Full | n/a | Must | Applied to the decoded value, and to the one that a reader will get when encoding. A value out of range is decoded with a `WARNING`, but never encoded. Several ranges: one must match. AMB-08 |
 | F-18 | `{byte_order=...}` | Full | Full | Yes | Must | Applies to one field |
 
 ### 3.3 Composite types

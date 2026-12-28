@@ -6,6 +6,10 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+### Added
+
+- Writing of bits, and conversion of the values of a map, not yet used by the API.
+
 ## [0.2.0] - 2026-12-28
 
 This version decodes messages of a fixed structure. It does not encode.

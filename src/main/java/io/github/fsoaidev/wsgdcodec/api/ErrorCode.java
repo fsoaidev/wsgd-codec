@@ -94,10 +94,10 @@ public enum ErrorCode {
     /** The name is not a member of the enum. Used when encoding. */
     UNKNOWN_ENUM_MEMBER,
 
-    /** The value is too large for the field. Used when encoding. */
+    /** The field cannot hold the value, or a reader would get another one. Used when encoding. */
     VALUE_DOES_NOT_FIT,
 
-    /** The value is outside its ranges. Used when encoding. */
+    /** The value, once rounded for the field, is outside its ranges. Used when encoding. */
     VALUE_OUT_OF_RANGE,
 
     /** The message identifier is missing. Used when encoding. */

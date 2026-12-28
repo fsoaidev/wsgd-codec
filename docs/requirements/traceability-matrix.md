@@ -187,8 +187,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 73 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 44 are verified in full, and 29 in part.
+State of the 80 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 44 are verified in full, and 36 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -232,6 +232,13 @@ cites a requirement.
 | FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
 | FR-DEC-024 | `MainTypeDecodingTest` | Full | - |
 | FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Full | - |
+| FR-ENC-001 | `BitWriterTest`, `TextConverterTest` | Partial | The operation `encode` |
+| FR-ENC-003 | `NumberEncoderTest` | Partial | The operation `encode` |
+| FR-ENC-008 | `NumberEncoderTest` | Partial | The operation `encode`, and transformation by an expression |
+| FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest` | Partial | The operation `encode` |
+| FR-ENC-011 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest` | Partial | The operation `encode` |
+| FR-ENC-015 | `BitWriterTest` | Partial | The operation `encode` |
+| FR-ENC-019 | `BitWriterTest` | Partial | The operation `encode` |
 | FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | `LENGTH_MAY_BE_REQUIRED`, and codes of encoding |
 | FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Diagnostics of encoding |
 | FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs and of encoding |
@@ -246,14 +253,14 @@ cites a requirement.
 | QR-REL-001 | `DecodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Partial | Encoding. The hours of fuzzing run before the release |
 | QR-REL-002 | `DecodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Partial | Encoding |
 | QR-REL-003 | `DecodingContractTest`, `WsgdCodecTest` | Partial | Encoding |
-| QR-SEC-001 | `BitReaderTest`, `DecodingContractTest`, `DecodingFuzz` | Partial | Writing |
-| QR-SEC-002 | `DecodingFuzz`, `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
-| QR-SEC-003 | `BitReaderTest`, `DecodingFuzz`, `RefusedMessageTest` | Partial | Sizes read in the message |
+| QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz` | Partial | Writing |
+| QR-SEC-002 | `DecodingFuzz`, `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `MapValueTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
+| QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `TransformationTest` | Partial | Arithmetic operators |
-| QR-SEC-006 | `TransformationTest` | Partial | Texts of the later constructs and of encoding |
+| QR-SEC-006 | `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs and of encoding |
 | QR-SEC-007 | `ArchitectureTest` | Full | - |
-| QR-SEC-008 | `DiagnosticTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Partial | Keys of the maps |
+| QR-SEC-008 | `DiagnosticTest`, `EnumConverterTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Partial | Keys of the maps |
 | QR-SEC-010 | `DecodingContractTest`, `DiagnosticCollectorTest` | Full | - |
 | QR-MNT-003 | `PropertyRunnerTest` | Full | - |
 | QR-MNT-005 | `ArchitectureTest` | Partial | Packages that encode and evaluate: none yet |

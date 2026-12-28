@@ -15,8 +15,11 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.converter;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.CodingErrorAction;
@@ -25,7 +28,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Turns bytes into texts, with the charset chosen by the application (FR-CFG-001). Threads can share it.
+ * Turns bytes into texts and back, with the charset chosen by the application (FR-CFG-001). Threads can share it.
  */
 public final class TextConverter {
 
@@ -77,6 +80,122 @@ public final class TextConverter {
         List<DiagnosticCode> remarks = new ArrayList<>(text.remarks());
         remarks.add(DiagnosticCode.DISCARDED_BITS);
         return new Converted(text.value(), remarks);
+    }
+
+    /**
+     * Gives the byte of a letter.
+     *
+     * @param value value of the map
+     * @return an array of one byte
+     */
+    public byte[] letter(Object value) {
+        byte[] bytes = encode(MapValue.text(value));
+        if (bytes.length != 1) {
+            throw MapValue.doesNotFit("the text takes " + bytes.length + " bytes, and the field has 1");
+        }
+        return bytes;
+    }
+
+    /**
+     * Gives the bytes of a text and of its end mark: a line feed, or 0 (AMB-06).
+     *
+     * @param value value of the map
+     * @param endsAtLine true if an end of line ends the text (F-09)
+     * @return the bytes
+     */
+    public byte[] endedText(Object value, boolean endsAtLine) {
+        byte[] bytes = encode(MapValue.text(value));
+        return withMark(bytes, endsAtLine);
+    }
+
+    /**
+     * Gives the bytes of a text in a field of fixed size. The caller fills the rest of the field with 0, so that a
+     * huge size needs no memory (QR-SEC-003).
+     *
+     * @param value value of the map
+     * @param size size of the field in bytes
+     * @param endsAtLine true if an end of line ends the text: it is written if there is room for it
+     * @return the bytes, no more than the size
+     */
+    public byte[] sizedText(Object value, long size, boolean endsAtLine) {
+        byte[] bytes = encode(MapValue.text(value));
+        if (bytes.length > size) {
+            throw MapValue.doesNotFit("the text takes " + bytes.length + " bytes, and the field has " + size);
+        }
+        if (endsAtLine && bytes.length < size) {
+            return withMark(bytes, true);
+        }
+        refuseMark(bytes, endsAtLine);
+        return bytes;
+    }
+
+    /**
+     * Adds an end mark.
+     *
+     * @param bytes bytes of the text
+     * @param endsAtLine true for a line feed, false for 0
+     * @return the bytes with the mark
+     */
+    private static byte[] withMark(byte[] bytes, boolean endsAtLine) {
+        refuseMark(bytes, endsAtLine);
+        if (endsAtLine && withoutCarriageReturn(bytes).length != bytes.length) {
+            throw MapValue.doesNotFit("a carriage return at the end of the text would be read as its end mark");
+        }
+        byte[] marked = Arrays.copyOf(bytes, bytes.length + 1);
+        marked[bytes.length] = (byte) (endsAtLine ? '\n' : 0);
+        return marked;
+    }
+
+    /**
+     * Refuses a text that a reader would cut (FR-ENC-009).
+     *
+     * @param bytes bytes of the text
+     * @param endsAtLine true if a line feed ends the text too
+     */
+    private static void refuseMark(byte[] bytes, boolean endsAtLine) {
+        for (byte one : bytes) {
+            if (one == 0 || endsAtLine && one == '\n') {
+                throw MapValue.doesNotFit("the text holds a byte that ends it: 0, or a line feed in a 'string_nl'");
+            }
+        }
+    }
+
+    /**
+     * Encodes a text, without replacing any character.
+     *
+     * @param text the text
+     * @return its bytes
+     */
+    private byte[] encode(String text) {
+        if (!charset.canEncode()) {
+            throw CodecFailure.because(ErrorCode.UNSUPPORTED_CONSTRUCT,
+                    "the charset " + charset.name() + " can only be read").build();
+        }
+        byte[] bytes;
+        try {
+            ByteBuffer encoded = charset.newEncoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .encode(CharBuffer.wrap(text));
+            bytes = new byte[encoded.remaining()];
+            encoded.get(bytes);
+        } catch (CharacterCodingException _) {
+            throw unsuitable();
+        }
+        // A few charsets give two characters the same bytes: the text would change.
+        if (!new String(bytes, charset).equals(text)) {
+            throw unsuitable();
+        }
+        return bytes;
+    }
+
+    /**
+     * Creates the failure of a text that the charset cannot hold.
+     *
+     * @return the failure, to be thrown
+     */
+    private CodecFailure unsuitable() {
+        return MapValue.doesNotFit("the charset " + charset.name() + " cannot hold every character of the text");
     }
 
     /**

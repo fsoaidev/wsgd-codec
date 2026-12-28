@@ -313,7 +313,7 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `MACHINE_DEPENDENT` | `WARNING` | The result depends on the machine | FR-CFG-004 |
 | `MALFORMED_TEXT` | `WARNING` | A description file, or a text of a message, does not match its charset | FR-CFG-005, AMB-05 |
 | `VALUE_OUT_OF_RANGE` | `WARNING` | A decoded value is outside its ranges | FR-DEC-009 |
-| `UNKNOWN_ENUM_VALUE` | `WARNING` | A decoded number is not a member of its enum | FR-DEC-010 |
+| `UNKNOWN_ENUM_VALUE` | `WARNING` | A number is not a member of its enum | FR-DEC-010, FR-ENC-011 |
 | `UNUSUAL_BOOLEAN` | `WARNING` | A boolean is neither 0 nor 1 | AMB-03 |
 | `NO_MATCHING_CASE` | `WARNING` | No case of a switch matches, and there is no default | AMB-15 |
 | `REMAINING_BYTES` | `WARNING` | Bytes remain at the end of the message | FR-DEC-021 |
@@ -384,8 +384,8 @@ E (encode).
 | `INVALID_KEY` | E | A key is `null` | FR-ENC-011 |
 | `WRONG_VALUE_TYPE` | E | The Java type does not suit the field | FR-ENC-011 |
 | `UNKNOWN_ENUM_MEMBER` | E | The name is not a member of the enum | FR-ENC-011 |
-| `VALUE_DOES_NOT_FIT` | E | The value is too large for the field | FR-ENC-009 |
-| `VALUE_OUT_OF_RANGE` | E | The value is outside its ranges | FR-ENC-010 |
+| `VALUE_DOES_NOT_FIT` | E | The field cannot hold the value, or a reader would get another one | FR-ENC-009 |
+| `VALUE_OUT_OF_RANGE` | E | The value, once rounded for the field, is outside its ranges | FR-ENC-010 |
 | `IDENTIFIER_REQUIRED` | E | The message identifier is missing | FR-ENC-022 |
 | `LENGTH_REQUIRED` | E | Several lengths are possible, or none can be deduced, and the map gives none | FR-ENC-006, FR-ENC-007 |
 | `LENGTH_INCONSISTENT` | E | The length does not match the content, or no length matches it | FR-ENC-006, FR-ENC-007 |

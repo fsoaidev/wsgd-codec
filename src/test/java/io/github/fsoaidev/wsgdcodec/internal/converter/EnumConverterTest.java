@@ -16,18 +16,22 @@
 package io.github.fsoaidev.wsgdcodec.internal.converter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Enumeration;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Member;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Structure;
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of {@link EnumConverter} (FR-DEC-010, FR-MAP-008, AMB-38).
+ * Tests of {@link EnumConverter} (FR-DEC-010, FR-ENC-009, FR-ENC-011, FR-MAP-008, QR-SEC-008, AMB-38).
  */
 class EnumConverterTest {
 
@@ -48,6 +52,54 @@ class EnumConverterTest {
     /** Converter under test, which ignores other types. */
     private final EnumConverter converter = new EnumConverter(List.of(
             SKY, new Structure("Other", List.of(), PLACE), WEATHER, SHORT));
+
+    /** A name or a number gives the bits. A number without a name is written, with a remark. */
+    @Test
+    void encodesValues() {
+        assertEquals(new Encoded(1, List.of()), converter.encode(SKY, "shower"));
+        assertEquals(new Encoded(1, List.of()), converter.encode(SKY, (byte) 1));
+        assertEquals(new Encoded(2, List.of()), converter.encode(SHORT, "snow"));
+        assertEquals(new Encoded(-1, List.of()), converter.encode(SHORT, "unknown"));
+        assertEquals(new Encoded(255, List.of(DiagnosticCode.UNKNOWN_ENUM_VALUE)), converter.encode(SKY, 255));
+        assertEquals(new Encoded(-8, List.of(DiagnosticCode.UNKNOWN_ENUM_VALUE)), converter.encode(SHORT, -8L));
+    }
+
+    /** A number outside the enum, an unknown name and another type are refused. */
+    @Test
+    void refusesWrongValues() {
+        for (Object value : List.of(-1, 256, BigInteger.ONE.shiftLeft(64), BigInteger.ONE.shiftLeft(63))) {
+            assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the value is outside the bounds of the enum", SKY, value);
+        }
+        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the value is outside the bounds of the enum", SHORT, 8);
+        assertRefused(ErrorCode.UNKNOWN_ENUM_MEMBER, "'Clear' is not a member of the enum 'Sky'", SKY, "Clear");
+        assertRefused(ErrorCode.UNKNOWN_ENUM_MEMBER, "'a\\u{A}b' is not a member of the enum 'Sky'", SKY, "a\nb");
+        assertRefused(ErrorCode.WRONG_VALUE_TYPE,
+                "the field needs the name of a member or an integer, not a java.lang.Boolean", SKY, true);
+        assertRefused(ErrorCode.WRONG_VALUE_TYPE, "the field needs an integer, not a java.lang.Double", SKY, 1.0);
+    }
+
+    /** An empty name stands for no member, even if one has this name. */
+    @Test
+    void refusesTheEmptyName() {
+        Enumeration unnamed = new Enumeration("Odd", 8, Optional.empty(), List.of(new Member("", 0)), PLACE);
+        CodecFailure failure = assertThrows(CodecFailure.class,
+                () -> new EnumConverter(List.of(unnamed)).encode(unnamed, ""));
+        assertEquals(ErrorCode.UNKNOWN_ENUM_MEMBER, failure.code());
+    }
+
+    /**
+     * Checks that a value is refused.
+     *
+     * @param code code expected
+     * @param text text expected
+     * @param type the enum
+     * @param value the value
+     */
+    private void assertRefused(ErrorCode code, String text, Enumeration type, Object value) {
+        CodecFailure failure = assertThrows(CodecFailure.class, () -> converter.encode(type, value));
+        assertEquals(code, failure.code());
+        assertEquals(text, failure.getMessage());
+    }
 
     /** A value gives the first name declared, the base first. */
     @Test

@@ -15,9 +15,14 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.converter;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
+import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Enumeration;
+import java.math.BigInteger;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Finds the names of the values of the enums. Built once for a description, then shared by threads.
+ * Finds the names of the values of the enums, and the reverse. Built once for a description, then shared by threads.
  *
  * <p>The members of each enum are indexed, because a message can hold many values of a large enum. Those of its
  * base are not copied (QR-SEC-002).
@@ -67,11 +72,60 @@ public final class EnumConverter {
      * @return the value
      */
     public long rawValue(Enumeration type, long bits) {
+        return isSigned(type) ? NumberConverter.signed(bits, type.bits()) : bits;
+    }
+
+    /**
+     * Gives the bits of a value of the map.
+     *
+     * @param type the enum
+     * @param value name of a member, or an integer
+     * @return the bits, with a remark if the integer is not the value of a member
+     */
+    public Encoded encode(Enumeration type, Object value) {
+        long raw;
+        if (value instanceof String name) {
+            // An empty name stands for no member (ADR 0012).
+            raw = value(type, name).filter(_ -> !name.isEmpty()).orElseThrow(() -> CodecFailure.because(
+                    ErrorCode.UNKNOWN_ENUM_MEMBER,
+                    "'" + SafeText.of(name) + "' is not a member of the enum '" + type.name() + "'").build());
+        } else if (value instanceof Number) {
+            BigInteger number = MapValue.integer(value);
+            if (number.bitLength() >= Long.SIZE) {
+                throw outOfBounds();
+            }
+            raw = number.longValue();
+        } else {
+            throw MapValue.wrongType("the name of a member or an integer", value);
+        }
+        BasicType.Kind kind = isSigned(type) ? BasicType.Kind.SIGNED : BasicType.Kind.UNSIGNED;
+        if (!new BasicType(kind, type.bits()).canHold(raw)) {
+            throw outOfBounds();
+        }
+        return new Encoded(raw, name(type, raw).remarks());
+    }
+
+    /**
+     * Tells whether the values of an enum are signed (AMB-38).
+     *
+     * @param type the enum
+     * @return true if a member of the enum or of its base is negative
+     */
+    private boolean isSigned(Enumeration type) {
         boolean isSigned = false;
         for (Optional<Enumeration> one = Optional.of(type); one.isPresent(); one = one.get().base()) {
             isSigned |= indexes.get(one.get().name()).hasNegative();
         }
-        return isSigned ? NumberConverter.signed(bits, type.bits()) : bits;
+        return isSigned;
+    }
+
+    /**
+     * Creates the failure of a number that the enum cannot hold.
+     *
+     * @return the failure, to be thrown
+     */
+    private static CodecFailure outOfBounds() {
+        return MapValue.doesNotFit("the value is outside the bounds of the enum");
     }
 
     /**

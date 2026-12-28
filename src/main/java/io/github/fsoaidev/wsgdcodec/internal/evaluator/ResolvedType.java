@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.github.fsoaidev.wsgdcodec.internal.decoder;
+package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
@@ -31,12 +31,15 @@ import java.util.Optional;
  * @param argument size, or value given to a switch
  * @param specifications specifications of the field and of its aliases
  */
-record ResolvedType(
+public record ResolvedType(
         String name,
         Optional<BasicType> basic,
         Optional<TypeDefinition> definition,
         Optional<Extent> argument,
         Specifications specifications) {
+
+    /** Basic type of the texts that also end with the line. */
+    private static final String LINE_TYPE = "string_nl";
 
     /** No specification at all. */
     private static final Specifications NONE = new Specifications(Optional.empty(), Optional.empty(),
@@ -50,8 +53,48 @@ record ResolvedType(
      * @param definition its definition, if it has one
      * @return the type
      */
-    static ResolvedType of(String name, Optional<BasicType> basic, Optional<TypeDefinition> definition) {
+    public static ResolvedType of(String name, Optional<BasicType> basic, Optional<TypeDefinition> definition) {
         return new ResolvedType(name, basic, definition, Optional.empty(), NONE);
+    }
+
+    /**
+     * Tells whether a value of this type is made of bits.
+     *
+     * @return true for a number, a boolean and an enum
+     */
+    public boolean isMadeOfBits() {
+        return isEnum() || basic.isPresent() && switch (basic.get().kind()) {
+            case SIGNED, UNSIGNED, FLOAT, BOOLEAN -> true;
+            case CHARACTER, TEXT, BYTES, SKIPPED -> false;
+        };
+    }
+
+    /**
+     * Tells whether this type is an enum.
+     *
+     * @return true for an enum
+     */
+    public boolean isEnum() {
+        return definition.orElse(null) instanceof TypeDefinition.Enumeration;
+    }
+
+    /**
+     * Size of a value.
+     *
+     * @return the size in bits; 0 for a basic type without a size of its own
+     */
+    public int bits() {
+        return definition.orElse(null) instanceof TypeDefinition.Enumeration enumeration
+                ? enumeration.bits() : basic.orElseThrow().bits();
+    }
+
+    /**
+     * Tells whether an end of line ends this text (F-09).
+     *
+     * @return true for {@code string_nl}
+     */
+    public boolean endsAtLine() {
+        return LINE_TYPE.equals(name);
     }
 
     /**
@@ -62,7 +105,7 @@ record ResolvedType(
      * @param added specifications given there
      * @return the new type
      */
-    ResolvedType with(Optional<Extent> given, Specifications added) {
+    public ResolvedType with(Optional<Extent> given, Specifications added) {
         return new ResolvedType(name, basic, definition, given.or(() -> argument), new Specifications(
                 added.noStatement().or(specifications::noStatement),
                 added.quantum().or(specifications::quantum),

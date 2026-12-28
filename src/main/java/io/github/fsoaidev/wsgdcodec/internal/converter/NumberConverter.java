@@ -98,7 +98,9 @@ public final class NumberConverter {
                         "the quantum and the offset give more than 64 bits").build();
             }
         }
-        return raw.doubleValue() * quantum.doubleValue() + offset.doubleValue();
+        double product = raw.doubleValue() * quantum.doubleValue();
+        // Adding 0 would turn -0 into 0: encoding could not find the sign again.
+        return offset.doubleValue() == 0 ? product : product + offset.doubleValue();
     }
 
     /**

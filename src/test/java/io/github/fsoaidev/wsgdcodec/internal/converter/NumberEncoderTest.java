@@ -26,6 +26,7 @@ import io.github.fsoaidev.wsgdcodec.testing.PropertyRunner;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -140,7 +141,8 @@ class NumberEncoderTest {
      */
     @ParameterizedTest
     @CsvSource({
-        "float32, 1.5, 1, 0, 3FC00000", "float32, -0.0, 1, 0, 80000000", "float32, 0.1, 1, 0, 3DCCCCCD",
+        "float32, 1.5, 1, 0, 3FC00000", "float32, -0.0, 1, 0, 80000000", "float32, -0.0, 2, 0, 80000000",
+        "float32, 0.0, -2, 0, 80000000", "float32, 0.1, 1, 0, 3DCCCCCD",
         "float32, NaN, 1, 0, 7FC00000", "float32, -Infinity, 1, 0, FF800000", "float32, 4.0, 2, 1, 3FC00000",
         "float32, 1e-60, 1, 0, 0", "float32, 16777217, 1, 0, 4B800000", "float32, Infinity, -2, 0, FF800000",
         "float32, NaN, 2, 0, 7FC00000", "float64, 1.5, 1, 0, 3FF8000000000000", "float64, 4, 2, 1, 3FF8000000000000",
@@ -163,6 +165,43 @@ class NumberEncoderTest {
         assertRefused(ErrorCode.VALUE_DOES_NOT_FIT,
                 () -> NumberEncoder.rawValue(typeOf("float64"), 1e300, 1e-300, 0L));
         assertEquals(1e38f, plain("float32", 1e38).floatValue());
+    }
+
+    /**
+     * A reader rounds twice. Its own calculation decides between neighbours, up to the ends of the type.
+     *
+     * @param name name of the type
+     * @param quantum the quantum
+     * @param offset the offset
+     */
+    @ParameterizedTest
+    @CsvSource({"float64, 3.0, 0.1", "float64, 0.1, 0.0", "float64, -7.3, 1e-3", "float32, 0.1, 0.3",
+        "float32, 1e-3, 5.0", "int48, 0.1, 0.7", "uint48, 1e-3, -0.1", "int64, 0.1, 0.0"})
+    void findsWhatAReaderGets(String name, double quantum, double offset) {
+        BasicType type = BasicType.of(name).orElseThrow();
+        Random random = new Random(42);
+        for (int i = 0; i < 2000; i++) {
+            long bits = random.nextLong();
+            Number raw = NumberConverter.rawValue(type, bits & -1L >>> Long.SIZE - type.bits());
+            Number value = NumberConverter.transform(raw, quantum, offset);
+            if (Double.isFinite(value.doubleValue())) {
+                Number found = NumberEncoder.rawValue(type, value, quantum, offset);
+                assertEquals(value, NumberConverter.transform(found, quantum, offset), () -> "raw value " + raw);
+            }
+        }
+    }
+
+    /** At the ends of a type, there is no neighbour on one side. */
+    @Test
+    void staysInsideTheType() {
+        BasicType small = BasicType.of("uint8").orElseThrow();
+        assertEquals(255L, NumberEncoder.rawValue(small, 25.54, 0.1, 0L));
+        assertEquals(0L, NumberEncoder.rawValue(small, -0.04, 0.1, 0L));
+        BasicType large = BasicType.of("int64").orElseThrow();
+        assertEquals(Long.MIN_VALUE, NumberEncoder.rawValue(large, -0x1p63, 1.0, 0L));
+        BasicType real = BasicType.of("float32").orElseThrow();
+        assertEquals((double) Float.MAX_VALUE,
+                NumberEncoder.rawValue(real, Float.MAX_VALUE * 0.1 * 1.00000001, 0.1, 0L));
     }
 
     /** Decoding then encoding gives every raw value of 8 bits back (FR-ENC-008). */

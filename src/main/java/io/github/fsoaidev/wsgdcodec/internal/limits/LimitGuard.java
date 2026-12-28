@@ -96,6 +96,15 @@ public final class LimitGuard {
         steps = add(steps, count, Limit.EVALUATION_STEPS);
     }
 
+    /**
+     * Total of the work counted until now.
+     *
+     * @return the number of steps and of iterations
+     */
+    public long work() {
+        return steps + iterations;
+    }
+
     /** Enters a structure, or a dimension of an array. */
     public void enterStructure() {
         depth = add(depth, 1, Limit.MESSAGE_NESTING);

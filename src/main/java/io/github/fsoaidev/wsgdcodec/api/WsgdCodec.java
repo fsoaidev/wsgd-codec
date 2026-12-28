@@ -20,13 +20,16 @@ import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.decoder.MessageDecoder;
 import io.github.fsoaidev.wsgdcodec.internal.diagnostics.DiagnosticCollector;
+import io.github.fsoaidev.wsgdcodec.internal.encoder.MessageEncoder;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.loader.DescriptionLoader;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
 import io.github.fsoaidev.wsgdcodec.spi.DescriptionSource;
 import java.nio.ByteBuffer;
+import java.nio.ReadOnlyBufferException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.SequencedMap;
@@ -46,6 +49,9 @@ public final class WsgdCodec {
     /** Decodes the messages. */
     private final MessageDecoder decoder;
 
+    /** Encodes the messages. */
+    private final MessageEncoder encoder;
+
     /** Diagnostics emitted while loading. */
     private final Diagnostics loadDiagnostics;
 
@@ -62,6 +68,7 @@ public final class WsgdCodec {
     private WsgdCodec(Description description, Diagnostics loadDiagnostics, CodecOptions options) {
         this.protocol = description.protocol();
         this.decoder = new MessageDecoder(description, options);
+        this.encoder = new MessageEncoder(description, options);
         this.loadDiagnostics = loadDiagnostics;
         this.options = options;
     }
@@ -157,6 +164,43 @@ public final class WsgdCodec {
     }
 
     /**
+     * Encodes one message, at the position of a buffer.
+     *
+     * <p>The keys are those that {@link #decode(ByteBuffer)} gives. A value that is absent or {@code null} is written
+     * as the no-statement value of the field, or as 0 if it has none. The identifier that chooses the content of the
+     * message is the exception: it must be given. A key that matches no field gives a diagnostic.
+     *
+     * <p>After success, the position is just after the message. After a failure, it has not moved, but the bytes
+     * between it and the limit may have changed. The byte order of the buffer has no effect.
+     *
+     * @param values the values by key, never changed. A value may be {@code null}
+     * @param buffer receives the message
+     * @return the size of the message and the diagnostics, never {@code null}
+     * @throws EncodeException if the message cannot be encoded, or if the description needs a direction
+     * @throws ReadOnlyBufferException if the buffer is read-only
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public EncodeResult encode(Map<String, ?> values, ByteBuffer buffer) {
+        return encode(values, buffer, Optional.empty());
+    }
+
+    /**
+     * Encodes one message sent in the given direction. The direction has no effect if the description has a single
+     * main type. Otherwise same as {@link #encode(Map, ByteBuffer)}.
+     *
+     * @param values the values by key, never changed. A value may be {@code null}
+     * @param buffer receives the message
+     * @param direction side that sends the message
+     * @return the size of the message and the diagnostics, never {@code null}
+     * @throws EncodeException if the message cannot be encoded
+     * @throws ReadOnlyBufferException if the buffer is read-only
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public EncodeResult encode(Map<String, ?> values, ByteBuffer buffer, MessageDirection direction) {
+        return encode(values, buffer, Optional.of(direction));
+    }
+
+    /**
      * Names stated by the description.
      *
      * @return the names, empty for those that are not stated, never {@code null}
@@ -200,6 +244,32 @@ public final class WsgdCodec {
             return result;
         } catch (CodecFailure failure) {
             DecodeException exception = new DecodeException(details(failure, diagnostics.snapshot()));
+            exception.setStackTrace(failure.getStackTrace());
+            throw exception;
+        }
+    }
+
+    /**
+     * Encodes one message.
+     *
+     * @param values the values by key
+     * @param buffer receives the message
+     * @param direction side that sends the message, if it is given
+     * @return the result
+     */
+    private EncodeResult encode(Map<String, ?> values, ByteBuffer buffer, Optional<MessageDirection> direction) {
+        Objects.requireNonNull(values, "values");
+        if (buffer.isReadOnly()) {
+            throw new ReadOnlyBufferException();
+        }
+        DiagnosticCollector diagnostics = new DiagnosticCollector(options.limit(Limit.KEPT_DIAGNOSTICS));
+        try {
+            int size = encoder.encode(values, buffer, direction, diagnostics::add);
+            EncodeResult result = new EncodeResult(size, diagnostics.snapshot());
+            buffer.position(buffer.position() + size);
+            return result;
+        } catch (CodecFailure failure) {
+            EncodeException exception = new EncodeException(details(failure, diagnostics.snapshot()));
             exception.setStackTrace(failure.getStackTrace());
             throw exception;
         }

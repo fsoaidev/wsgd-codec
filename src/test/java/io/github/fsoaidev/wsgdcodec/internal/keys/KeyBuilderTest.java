@@ -44,7 +44,7 @@ class KeyBuilderTest {
     void joinsNamesAndIndexes() {
         int root = keys.enterField("header");
         int header = keys.enterField("size");
-        assertEquals("header.size", keys.newKey(values));
+        assertEquals("header.size", keys.newKey(values.keySet()));
         keys.leave(header);
         int element = keys.enterElement(0);
         keys.enterElement(12);
@@ -135,7 +135,7 @@ class KeyBuilderTest {
                 int mark = random.nextBoolean()
                         ? builder.enterField(random.nextBoolean() ? "a" : "b")
                         : builder.enterElement(random.nextInt(2));
-                String key = builder.newKey(map);
+                String key = builder.newKey(map.keySet());
                 assertTrue(given.add(key), key);
                 map.put(key, null);
                 if (random.nextBoolean()) {
@@ -153,7 +153,7 @@ class KeyBuilderTest {
      */
     private String add(String name) {
         int mark = keys.enterField(name);
-        String key = keys.newKey(values);
+        String key = keys.newKey(values.keySet());
         // A field can hold null: its key is taken all the same.
         values.put(key, null);
         keys.leave(mark);

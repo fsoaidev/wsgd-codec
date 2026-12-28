@@ -13,10 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.github.fsoaidev.wsgdcodec.internal.decoder;
+package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
 import io.github.fsoaidev.wsgdcodec.internal.converter.EnumConverter;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.util.Optional;
 
@@ -26,7 +27,7 @@ import java.util.Optional;
  * @param types finds the enums
  * @param enums knows their members
  */
-record PlainValues(TypeResolver types, EnumConverter enums) {
+public record PlainValues(TypeResolver types, EnumConverter enums) {
 
     /** Length of the mark between the name of an enum and the one of its member. */
     private static final int MARK_LENGTH = "::".length();
@@ -40,7 +41,7 @@ record PlainValues(TypeResolver types, EnumConverter enums) {
      * @param expression the expression
      * @return a value to compare, as {@link #comparable} gives it; empty if it must be calculated
      */
-    Optional<Object> find(Expression expression) {
+    public Optional<Object> find(Expression expression) {
         return switch (expression) {
             case Expression.IntegerValue number -> Optional.of(number.value());
             case Expression.FloatValue number -> Optional.of(comparable(number.value()));
@@ -57,10 +58,48 @@ record PlainValues(TypeResolver types, EnumConverter enums) {
      * @param value a value
      * @return a {@code Long} if the value is a whole number that fits in one, otherwise the value itself
      */
-    static Object comparable(Object value) {
+    public static Object comparable(Object value) {
         return value instanceof Double number && Math.abs(number) < TOO_LARGE
                 && Double.compare(number, Math.rint(number)) == 0
                 ? (Object) number.longValue() : value;
+    }
+
+    /**
+     * Gives a size that is written as a plain number.
+     *
+     * @param extent the size, not negative: the loader checks it
+     * @return its value
+     */
+    public static long size(Extent extent) {
+        if (extent.value().orElse(null) instanceof Expression.IntegerValue size) {
+            return size.value();
+        }
+        throw Unsupported.construct("a size that is not a plain number");
+    }
+
+    /**
+     * Gives an optional value that is written as a plain number.
+     *
+     * @param value the value
+     * @param otherwise number used if there is no value
+     * @return the number
+     */
+    public static Number number(Optional<Expression> value, Number otherwise) {
+        return value.isPresent() ? number(value.get()) : otherwise;
+    }
+
+    /**
+     * Gives a value that is written as a plain number.
+     *
+     * @param value the value
+     * @return the number
+     */
+    public static Number number(Expression value) {
+        return switch (value) {
+            case Expression.IntegerValue number -> number.value();
+            case Expression.FloatValue number -> number.value();
+            default -> throw Unsupported.construct("a value that is not a plain number");
+        };
     }
 
     /**

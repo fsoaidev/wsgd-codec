@@ -187,8 +187,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 80 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 44 are verified in full, and 36 in part.
+State of the 88 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 61 are verified in full, and 27 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -200,9 +200,9 @@ cites a requirement.
 | FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
 | FR-DSC-004 | `DescriptionFaultsTest` | Partial | A field that exists, but cannot be reached from the place that names it |
 | FR-DSC-005 | `IgnoredConstructTest`, `MatrixLoadingTest` | Full | - |
-| FR-DSC-006 | `MainTypeDecodingTest`, `MatrixLoadingTest`, `RefusedMessageTest` | Partial | Error when encoding reaches the construct |
+| FR-DSC-006 | `EncodingContractTest`, `MainTypeDecodingTest`, `MainTypeEncodingTest`, `MatrixLoadingTest`, `RefusedMessageTest` | Full | - |
 | FR-DSC-007 | `IncludeTest` | Full | - |
-| FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest` | Partial | Encoding from the map |
+| FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest`, `ValueEncodingTest` | Full | - |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-010 | `DescriptionFaultsTest`, `ModelContentTest` | Partial | A value that must be calculated |
 | FR-MAP-001 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
@@ -232,17 +232,25 @@ cites a requirement.
 | FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
 | FR-DEC-024 | `MainTypeDecodingTest` | Full | - |
 | FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Full | - |
-| FR-ENC-001 | `BitWriterTest`, `TextConverterTest` | Partial | The operation `encode` |
-| FR-ENC-003 | `NumberEncoderTest` | Partial | The operation `encode` |
-| FR-ENC-008 | `NumberEncoderTest` | Partial | The operation `encode`, and transformation by an expression |
-| FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest` | Partial | The operation `encode` |
-| FR-ENC-011 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest` | Partial | The operation `encode` |
-| FR-ENC-015 | `BitWriterTest` | Partial | The operation `encode` |
-| FR-ENC-019 | `BitWriterTest` | Partial | The operation `encode` |
-| FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | `LENGTH_MAY_BE_REQUIRED`, and codes of encoding |
-| FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Diagnostics of encoding |
-| FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs and of encoding |
-| FR-DIA-004 | `DecodingContractTest`, `MainTypeDecodingTest`, `WsgdCodecTest`, `WsgdExceptionTest` | Partial | Failures of encoding |
+| FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-002 | `ValueEncodingTest` | Full | - |
+| FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-008 | `NumberEncoderTest`, `ValueEncodingTest` | Partial | Transformation by an expression |
+| FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-010 | `ValueEncodingTest` | Partial | Bounds that must be calculated |
+| FR-ENC-011 | `EncodingContractTest`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-012 | `EncodingContractTest` | Full | - |
+| FR-ENC-014 | `MainTypeEncodingTest` | Partial | Branches inside a content, and computed lengths |
+| FR-ENC-015 | `BitWriterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-018 | `EncodingContractTest` | Partial | Internal frames, reading functions, and the code `NOT_ENCODABLE` |
+| FR-ENC-019 | `BitWriterTest`, `EncodingContractTest` | Full | - |
+| FR-ENC-020 | `RoundTripTest` | Partial | Property over generated descriptions |
+| FR-ENC-021 | `ValueEncodingTest` | Full | - |
+| FR-ENC-022 | `MainTypeEncodingTest` | Full | - |
+| FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | `LENGTH_MAY_BE_REQUIRED` and `LENGTH_REPLACED` |
+| FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `EncodingContractTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
+| FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `EncodingContractTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs |
+| FR-DIA-004 | `DecodingContractTest`, `EncodingContractTest`, `MainTypeDecodingTest`, `WsgdCodecTest`, `WsgdExceptionTest` | Full | - |
 | FR-CFG-001 | `BasicTypeDecodingTest`, `CodecOptionsTest`, `TextConverterTest` | Full | - |
 | FR-CFG-002 | `CodecOptionsTest`, `LimitGuardTest`, `RefusedMessageTest` | Partial | Effect of the two limits on texts and internal frames |
 | FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
@@ -250,20 +258,20 @@ cites a requirement.
 | FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Full | - |
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
-| QR-REL-001 | `DecodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Partial | Encoding. The hours of fuzzing run before the release |
-| QR-REL-002 | `DecodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Partial | Encoding |
-| QR-REL-003 | `DecodingContractTest`, `WsgdCodecTest` | Partial | Encoding |
-| QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz` | Partial | Writing |
-| QR-SEC-002 | `DecodingFuzz`, `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `MapValueTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
+| QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `LoadingFuzz`, `SyntaxErrorTest` | Partial | Fuzzing of encoding, and the hours of fuzzing run before the release |
+| QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |
+| QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
+| QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest` | Partial | Fuzzing of encoding |
+| QR-SEC-002 | `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `IncludeTest`, `LimitGuardTest`, `MapValueTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
 | QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `TransformationTest` | Partial | Arithmetic operators |
-| QR-SEC-006 | `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs and of encoding |
+| QR-SEC-006 | `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |
 | QR-SEC-007 | `ArchitectureTest` | Full | - |
-| QR-SEC-008 | `DiagnosticTest`, `EnumConverterTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Partial | Keys of the maps |
+| QR-SEC-008 | `DiagnosticTest`, `EncodingContractTest`, `EnumConverterTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Full | - |
 | QR-SEC-010 | `DecodingContractTest`, `DiagnosticCollectorTest` | Full | - |
 | QR-MNT-003 | `PropertyRunnerTest` | Full | - |
-| QR-MNT-005 | `ArchitectureTest` | Partial | Packages that encode and evaluate: none yet |
+| QR-MNT-005 | `ArchitectureTest` | Partial | Package that computes the lengths |
 
 Requirements verified by the build or by a review, without a test class:
 

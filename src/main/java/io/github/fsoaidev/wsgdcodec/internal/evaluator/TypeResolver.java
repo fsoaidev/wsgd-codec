@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.github.fsoaidev.wsgdcodec.internal.decoder;
+package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
@@ -29,7 +29,7 @@ import java.util.Optional;
  * <p>The aliases are followed once, when it is built. Otherwise a long chain of aliases would slow down every field
  * (QR-SEC-002).
  */
-final class TypeResolver {
+public final class TypeResolver {
 
     /** Types of the description, by name. */
     private final Map<String, TypeDefinition> types;
@@ -58,7 +58,7 @@ final class TypeResolver {
      * @param location place of the field
      * @return the type
      */
-    ResolvedType resolve(FieldType type, SourceLocation location) {
+    public ResolvedType resolve(FieldType type, SourceLocation location) {
         return switch (type) {
             case FieldType.Named named -> find(named.name()).with(named.argument(), named.specifications());
             case FieldType.InlineStruct struct ->
@@ -74,7 +74,7 @@ final class TypeResolver {
      * @param name its name, checked at load
      * @return the type
      */
-    ResolvedType find(String name) {
+    public ResolvedType find(String name) {
         ResolvedType alias = aliases.get(name);
         return alias != null ? alias
                 : ResolvedType.of(name, BasicType.of(name), Optional.ofNullable(types.get(name)));

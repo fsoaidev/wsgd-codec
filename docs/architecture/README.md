@@ -54,8 +54,8 @@ flowchart TB
   decoder & encoder & evaluator & solver & converter --> model
   decoder --> evaluator
   encoder --> evaluator & solver
-  decoder & encoder --> converter & keys & bits
-  evaluator & converter --> bits
+  decoder & encoder & evaluator --> converter & keys & bits
+  converter --> bits
   bits --> limits
 ```
 

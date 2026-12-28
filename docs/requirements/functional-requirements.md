@@ -102,7 +102,7 @@ Quality requirements are in [quality requirements](quality-requirements.md).
 | FR-ENC-019 | If the buffer has not enough room, encoding shall fail and restore the buffer position. | The application can retry with a larger buffer | IF-05 | Must | For every size below the need, the error gives the key and the position is unchanged. |
 | FR-ENC-020 | Encoding a decoded map shall give the same bytes when every construct of the message meets its invertibility condition, and when decoding reported no value outside its ranges. | Consistency of both directions | G-04 | Must | Property test over generated descriptions and messages. |
 | FR-ENC-021 | When a raw 0 written for a missing value is outside the ranges of the field, or is not a member of its enum, the library shall emit a `WARNING`. | The caller must know that the message breaks a rule | D4, F-17, F-20 | Must | A missing field with a minimum of 5 is written as 0, with one diagnostic that gives its key. |
-| FR-ENC-022 | If the main type depends on the message identifier and the map does not give it, or gives `null`, encoding shall fail. | Never choose a message by accident | D4, W-07, W-14 | Must | A map without the identifier gives an error that names its key. |
+| FR-ENC-022 | If the main type depends on the message identifier, the map shall give it with the key that it has in the chosen case. If the map does not give it, or gives `null`, or gives those of several messages, or if no case suits, encoding shall fail. | Never choose a message by accident | D4, W-07, W-14 | Must | A map without the identifier gives an error that names its key. An identifier without a case gives an error. |
 
 ## 6. Diagnostics and errors
 

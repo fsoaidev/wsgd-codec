@@ -148,6 +148,9 @@ class NumberConverterTest {
         assertEquals(7.0, NumberConverter.transform(2L, 3.0, 1L));
         assertEquals(7.0, NumberConverter.transform(2L, 3L, 1.0));
         assertEquals(7.0, NumberConverter.transform(2.0, 3L, 1L));
+        assertEquals(-0.0, NumberConverter.transform(-0.0, 2L, 0L));
+        assertEquals(0.0, NumberConverter.transform(-0.0, -2.0, -0.0));
+        assertEquals(1.0, NumberConverter.transform(-0.0, 2L, 1L));
         assertEquals(ErrorCode.ARITHMETIC_OVERFLOW, assertThrows(CodecFailure.class,
                 () -> NumberConverter.transform(Long.MIN_VALUE, -1L, 0L)).code());
         assertEquals(ErrorCode.ARITHMETIC_OVERFLOW, assertThrows(CodecFailure.class,

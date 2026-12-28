@@ -18,6 +18,7 @@ package io.github.fsoaidev.wsgdcodec.decoding;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
+import io.github.fsoaidev.wsgdcodec.testing.Message;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

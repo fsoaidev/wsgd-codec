@@ -8,7 +8,14 @@ from one minor version to the next.
 
 ### Added
 
-- Writing of bits, and conversion of the values of a map, not yet used by the API.
+- `WsgdCodec.encode` and `EncodeResult`: write a message from a map, for the
+  descriptions that decoding handles. A total length is not handled yet, and gives an
+  error.
+- Error code `NO_MATCHING_CASE`.
+
+### Fixed
+
+- The negative zero of a `float32` or `float64` keeps its sign when it is decoded.
 
 ## [0.2.0] - 2026-12-28
 

@@ -19,6 +19,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Follows the place of the fields in a message, and gives their keys (FR-MAP-001 to FR-MAP-003). Used by one
@@ -105,13 +106,13 @@ public final class KeyBuilder {
      * there is no name to number, as with two unnamed arrays. The key then ends with {@code #2}, then {@code #3}, and
      * so on.
      *
-     * @param values the map
+     * @param taken keys of the map
      * @return the key
      */
-    public String newKey(Map<String, ?> values) {
+    public String newKey(Set<String> taken) {
         String key = path();
         String free = key;
-        while (values.containsKey(free)) {
+        while (taken.contains(free)) {
             free = key + '#' + repeated.merge(key, 2, (count, _) -> count + 1);
         }
         return free;

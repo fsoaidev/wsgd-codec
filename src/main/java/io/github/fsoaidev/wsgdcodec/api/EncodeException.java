@@ -18,7 +18,7 @@ package io.github.fsoaidev.wsgdcodec.api;
 import java.io.Serial;
 
 /**
- * A map cannot be encoded. Not thrown yet: this version does not encode.
+ * A map cannot be encoded.
  */
 public final class EncodeException extends WsgdException {
 

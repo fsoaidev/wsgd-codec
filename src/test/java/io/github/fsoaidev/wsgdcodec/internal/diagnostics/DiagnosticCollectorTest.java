@@ -17,9 +17,9 @@ package io.github.fsoaidev.wsgdcodec.internal.diagnostics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.fsoaidev.wsgdcodec.Diagnostic;
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
-import io.github.fsoaidev.wsgdcodec.Diagnostics;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostics;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;

@@ -15,10 +15,10 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
-import io.github.fsoaidev.wsgdcodec.Diagnostic;
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.bits.BitReader;
 import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
 import io.github.fsoaidev.wsgdcodec.internal.converter.NumberConverter;

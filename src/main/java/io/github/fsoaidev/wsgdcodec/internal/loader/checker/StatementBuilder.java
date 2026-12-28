@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.BlockContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.BreakStatementContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ByteOrderContext;

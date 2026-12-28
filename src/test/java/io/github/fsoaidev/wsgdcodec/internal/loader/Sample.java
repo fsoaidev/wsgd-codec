@@ -15,12 +15,12 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.DescriptionSource;
-import io.github.fsoaidev.wsgdcodec.Diagnostics;
-import io.github.fsoaidev.wsgdcodec.Limit;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostics;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
+import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.diagnostics.DiagnosticCollector;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
+import io.github.fsoaidev.wsgdcodec.spi.DescriptionSource;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.NoSuchFileException;

@@ -1,4 +1,4 @@
-/* Items exchanged with the library, and the ports that carry them. */
+/* Items exchanged with the library, and the ports that carry them. The Java package of each public type is named. */
 package WsgdInterfaces {
     private import ScalarValues::*;
     private import Base::Anything;
@@ -23,7 +23,7 @@ package WsgdInterfaces {
         attribute value : Anything[0..1];
     }
 
-    /* Configuration */
+    /* Configuration: package api.option, except the direction, in api */
     enum def Direction { enum fromSide; enum toSide; }
     item def CodecOptions {
         attribute stringCharset : String;
@@ -45,7 +45,7 @@ package WsgdInterfaces {
         attribute keptDiagnostics : Positive;
     }
 
-    /* Reporting */
+    /* Reporting: package api.diagnostic, except the errors, in api */
     enum def DiagnosticLevel { enum info; enum warning; }
     item def Location {
         attribute file : String;
@@ -67,7 +67,7 @@ package WsgdInterfaces {
         item earlierDiagnostics : Diagnostic[0..*] ordered;
     }
 
-    /* Results */
+    /* Results: package api. The description is internal */
     item def LoadResult {
         ref item description : Description;
         item diagnostics : Diagnostic[0..*] ordered;
@@ -109,6 +109,7 @@ package WsgdInterfaces {
         out item error : CodecError[0..1];
     }
     port def SourcePort {
+        doc /* Served by the interface of the package spi, or by the folder source of the package api. */
         in item text : DescriptionText[0..*];
     }
     port def EnvironmentPort {

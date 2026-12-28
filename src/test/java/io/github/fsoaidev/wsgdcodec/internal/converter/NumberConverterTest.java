@@ -18,8 +18,8 @@ package io.github.fsoaidev.wsgdcodec.internal.converter;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.testing.Generators;

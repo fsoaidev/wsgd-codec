@@ -30,6 +30,7 @@ replaces it.
 | [0023](0023-internal-failures.md) | Convert internal failures at the API boundary | accepted |  |
 | [0024](0024-dependency-licences.md) | Check the licences of the dependencies in each build | accepted |  |
 | [0025](0025-model-check.md) | Check the SysML model with the pilot implementation | accepted |  |
+| [0026](0026-public-packages.md) | Split the public types into api and spi packages | accepted | D31 |
 
 `Dn` are the decisions of the project owner, cited as sources by the
 [requirements](../requirements/functional-requirements.md).

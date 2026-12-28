@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.abort;
 
-import io.github.fsoaidev.wsgdcodec.DescriptionSource;
+import io.github.fsoaidev.wsgdcodec.api.DescriptionSources;
+import io.github.fsoaidev.wsgdcodec.spi.DescriptionSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.AccessDeniedException;
@@ -65,7 +66,7 @@ class DirectorySourceTest {
         Files.write(folder.resolve("secret"), new byte[] {9});
         Files.createDirectories(folder.resolve("root-2"));
         Files.write(folder.resolve("root-2/secret"), new byte[] {9});
-        source = DescriptionSource.ofDirectory(root);
+        source = DescriptionSources.ofDirectory(root);
     }
 
     /**
@@ -136,7 +137,7 @@ class DirectorySourceTest {
     @Test
     void acceptsLinkAsRoot() throws IOException {
         link("../link", root);
-        try (InputStream content = DescriptionSource.ofDirectory(folder.resolve("link")).open("a.fdesc")) {
+        try (InputStream content = DescriptionSources.ofDirectory(folder.resolve("link")).open("a.fdesc")) {
             assertArrayEquals(CONTENT, content.readAllBytes());
         }
     }

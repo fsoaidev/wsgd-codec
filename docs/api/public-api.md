@@ -11,7 +11,7 @@ that makes it work:
 | Version | Added |
 |---|---|
 | 0.1.0 | `WsgdCodec` with `load`, `protocol`, `loadDiagnostics` and `options`; `DescriptionSource`; `ProtocolInfo`; options, limits, diagnostics, codes and exceptions |
-| 0.2.0 | `decode`, `DecodeResult`, `MessageDirection` |
+| 0.2.0 | `decode`, `DecodeResult`, `MessageDirection`. The types move to four packages, and `DescriptionSource.ofDirectory` becomes `DescriptionSources.ofDirectory` |
 | 0.3.0 | `encode`, `EncodeResult` |
 
 Codes, limits and options are complete from 0.1.0. Those that concern messages
@@ -21,9 +21,19 @@ have no effect before the version that uses them.
 
 | Item | Value |
 |---|---|
-| Module and only exported package | `io.github.fsoaidev.wsgdcodec` |
+| Module | `io.github.fsoaidev.wsgdcodec` |
+| Exported packages | `api`, `api.diagnostic`, `api.option` and `spi`, below the name of the module |
 | Maven coordinates | `io.github.fsoaidev:wsgd-codec` |
 | Java version | 25 |
+
+The packages follow [ADR 0026](../adr/0026-public-packages.md):
+
+| Package | Types |
+|---|---|
+| `io.github.fsoaidev.wsgdcodec.api` | `WsgdCodec`, `DescriptionSources`, `DecodeResult`, `EncodeResult`, `MessageDirection`, `ProtocolInfo`, `ErrorCode`, `WsgdException`, `DescriptionException`, `DecodeException`, `EncodeException` |
+| `io.github.fsoaidev.wsgdcodec.api.diagnostic` | `Diagnostic`, `Diagnostics`, `DiagnosticCode`, `DiagnosticLevel`, `SourceLocation` |
+| `io.github.fsoaidev.wsgdcodec.api.option` | `CodecOptions`, `Limit` |
+| `io.github.fsoaidev.wsgdcodec.spi` | `DescriptionSource`, which applications may implement |
 
 Reading a value takes three statements:
 
@@ -226,15 +236,19 @@ Requirements: FR-CFG-001 to FR-CFG-005, FR-DEC-005, QR-SEC-002.
 ## 6. Description source
 
 ```java
-/** Gives access to description files. */
+/** Gives access to description files. In the package spi. */
 @FunctionalInterface
 public interface DescriptionSource {
 
     /** Opens a file by the name written in the description. The library closes the stream. */
     InputStream open(String name) throws IOException;
+}
+
+/** Gives the sources that the library provides. In the package api. */
+public final class DescriptionSources {
 
     /** Reads files below a folder, and refuses any name that leads out of it. */
-    static DescriptionSource ofDirectory(Path root);
+    public static DescriptionSource ofDirectory(Path root);
 }
 ```
 

@@ -17,8 +17,8 @@ package io.github.fsoaidev.wsgdcodec.internal.converter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Enumeration;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Member;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Structure;

@@ -15,9 +15,9 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.parser;
 
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.Limit;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescLexer;
 import java.util.ArrayDeque;

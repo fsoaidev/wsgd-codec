@@ -16,14 +16,18 @@
 /**
  * Decodes and encodes binary messages from Wireshark Generic Dissector descriptions.
  *
- * <p>The only package meant for applications is {@link io.github.fsoaidev.wsgdcodec}, the only one
- * exported.
+ * <p>Applications start with {@link io.github.fsoaidev.wsgdcodec.api}. The package
+ * {@link io.github.fsoaidev.wsgdcodec.spi} holds what they can implement. The packages below {@code internal} are
+ * not exported.
  *
  * <p>This library is neither designed nor qualified for critical use. Integrators carry out their own
  * safety analysis.
  */
 module io.github.fsoaidev.wsgdcodec {
-    exports io.github.fsoaidev.wsgdcodec;
+    exports io.github.fsoaidev.wsgdcodec.api;
+    exports io.github.fsoaidev.wsgdcodec.api.diagnostic;
+    exports io.github.fsoaidev.wsgdcodec.api.option;
+    exports io.github.fsoaidev.wsgdcodec.spi;
 
     requires org.antlr.antlr4.runtime;
 }

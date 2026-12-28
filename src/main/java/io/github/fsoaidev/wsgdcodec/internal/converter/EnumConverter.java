@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.converter;
 
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition.Enumeration;
 import java.util.Collection;

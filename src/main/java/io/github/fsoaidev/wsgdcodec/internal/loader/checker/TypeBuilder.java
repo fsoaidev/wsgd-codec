@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.DimensionContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TypeArgumentContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TypeUseContext;

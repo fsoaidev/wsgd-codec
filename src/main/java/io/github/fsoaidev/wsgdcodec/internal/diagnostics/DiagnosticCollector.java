@@ -15,9 +15,9 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.diagnostics;
 
-import io.github.fsoaidev.wsgdcodec.Diagnostic;
-import io.github.fsoaidev.wsgdcodec.DiagnosticLevel;
-import io.github.fsoaidev.wsgdcodec.Diagnostics;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticLevel;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostics;
 import java.util.ArrayList;
 import java.util.List;
 

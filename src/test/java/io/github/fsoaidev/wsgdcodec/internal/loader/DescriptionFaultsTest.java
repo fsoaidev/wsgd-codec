@@ -15,23 +15,23 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader;
 
-import static io.github.fsoaidev.wsgdcodec.ErrorCode.ARITHMETIC_OVERFLOW;
-import static io.github.fsoaidev.wsgdcodec.ErrorCode.DUPLICATE_NAME;
-import static io.github.fsoaidev.wsgdcodec.ErrorCode.INVALID_DEFINITION;
-import static io.github.fsoaidev.wsgdcodec.ErrorCode.INVALID_NO_STATEMENT;
-import static io.github.fsoaidev.wsgdcodec.ErrorCode.SYNTAX_ERROR;
-import static io.github.fsoaidev.wsgdcodec.ErrorCode.UNDEFINED_NAME;
-import static io.github.fsoaidev.wsgdcodec.ErrorCode.UNSUPPORTED_BYTE_ORDER;
+import static io.github.fsoaidev.wsgdcodec.api.ErrorCode.ARITHMETIC_OVERFLOW;
+import static io.github.fsoaidev.wsgdcodec.api.ErrorCode.DUPLICATE_NAME;
+import static io.github.fsoaidev.wsgdcodec.api.ErrorCode.INVALID_DEFINITION;
+import static io.github.fsoaidev.wsgdcodec.api.ErrorCode.INVALID_NO_STATEMENT;
+import static io.github.fsoaidev.wsgdcodec.api.ErrorCode.SYNTAX_ERROR;
+import static io.github.fsoaidev.wsgdcodec.api.ErrorCode.UNDEFINED_NAME;
+import static io.github.fsoaidev.wsgdcodec.api.ErrorCode.UNSUPPORTED_BYTE_ORDER;
 import static io.github.fsoaidev.wsgdcodec.internal.loader.Sample.withContent;
 import static io.github.fsoaidev.wsgdcodec.internal.loader.Sample.withDefinitions;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.github.fsoaidev.wsgdcodec.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.DescriptionSource;
-import io.github.fsoaidev.wsgdcodec.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.spi.DescriptionSource;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;

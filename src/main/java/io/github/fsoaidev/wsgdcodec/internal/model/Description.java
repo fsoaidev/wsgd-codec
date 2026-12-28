@@ -15,7 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.model;
 
-import io.github.fsoaidev.wsgdcodec.ProtocolInfo;
+import io.github.fsoaidev.wsgdcodec.api.ProtocolInfo;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;

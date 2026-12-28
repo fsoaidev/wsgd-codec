@@ -15,8 +15,8 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.reader;
 
-import io.github.fsoaidev.wsgdcodec.DescriptionSource;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
+import io.github.fsoaidev.wsgdcodec.spi.DescriptionSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.AccessDeniedException;

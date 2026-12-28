@@ -17,7 +17,7 @@ package io.github.fsoaidev.wsgdcodec.internal.converter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.fsoaidev.wsgdcodec.DiagnosticCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;

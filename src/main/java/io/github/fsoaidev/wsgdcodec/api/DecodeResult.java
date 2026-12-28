@@ -27,6 +27,29 @@ import java.util.SequencedMap;
  * <p>A key that is absent stands for a field that is not in the message. A key that is present with the value
  * {@code null} stands for a field that holds its no-statement value.
  *
+ * <table>
+ * <caption>Java types of the values</caption>
+ * <tr><th>Type in the description</th><th>Type in the map</th></tr>
+ * <tr><td>Integer, also with a quantum and an offset that are integers</td><td>{@link Long}</td></tr>
+ * <tr><td>Float, and integer with another quantum or offset</td><td>{@link Double}</td></tr>
+ * <tr><td>{@code bool}</td><td>{@link Boolean}</td></tr>
+ * <tr><td>{@code char}, {@code string}, {@code string_nl}</td><td>{@link String}</td></tr>
+ * <tr><td>Enum</td><td>{@link String}, the name of the member; {@link Long} if no member has the value</td></tr>
+ * <tr><td>{@code raw}</td><td>{@code byte[]}</td></tr>
+ * </table>
+ *
+ * <p>A key is the path of a field from the main type:
+ *
+ * <ul>
+ * <li>{@code header.kind}: a field in a structure;
+ * <li>{@code row[0][2]}: an element of an array, from 0;
+ * <li>{@code point#2.x}: the second field named {@code point} at the same place;
+ * <li>{@code x}: a field in a structure without a name, which adds nothing to the path.
+ * </ul>
+ *
+ * <p>Created by the library only. A minor version may add components: do not call the constructor, and do not use a
+ * record pattern.
+ *
  * @param values values by key, in the order of the message; the map cannot be modified, never {@code null}
  * @param diagnostics diagnostics emitted while decoding, never {@code null}
  */

@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 /**
- * Loads descriptions and decodes messages. The entry point is {@link io.github.fsoaidev.wsgdcodec.api.WsgdCodec}.
+ * Loads descriptions, decodes and encodes messages.
+ * The entry point is {@link io.github.fsoaidev.wsgdcodec.api.WsgdCodec}.
  *
- * <p>The signatures and contracts of the public packages are in {@code docs/api/public-api.md}.
+ * <p>The contracts of the public packages, with an example, are in the
+ * <a href="https://github.com/fsoaidev/wsgd-codec/blob/main/docs/api/public-api.md">documentation of the API</a>.
  */
 package io.github.fsoaidev.wsgdcodec.api;

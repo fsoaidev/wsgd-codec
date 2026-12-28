@@ -26,6 +26,9 @@ import java.util.OptionalLong;
  * characters are escaped in it. The key and the location are exact instead: escape them before writing
  * them to a log.
  *
+ * <p>Created by the library only. A minor version may add components: do not call the constructor, and do not use a
+ * record pattern.
+ *
  * @param code stable code, never {@code null}
  * @param text explanation for people, never {@code null}
  * @param location place in the description, if known; never {@code null}

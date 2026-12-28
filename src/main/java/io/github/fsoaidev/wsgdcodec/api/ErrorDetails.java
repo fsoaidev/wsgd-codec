@@ -26,6 +26,7 @@ import java.util.OptionalLong;
  *
  * @param code stable code
  * @param text explanation for people, with names already escaped
+ * @param summary the other details for people, on one line, with names already escaped
  * @param limit limit that was exceeded, if any
  * @param location place in the description, if known
  * @param key key of the field, if known
@@ -36,6 +37,7 @@ import java.util.OptionalLong;
 record ErrorDetails(
         ErrorCode code,
         String text,
+        String summary,
         Optional<Limit> limit,
         Optional<SourceLocation> location,
         Optional<String> key,

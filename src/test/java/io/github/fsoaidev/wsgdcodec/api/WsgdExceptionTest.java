@@ -46,13 +46,13 @@ class WsgdExceptionTest {
 
     /** Failure for which everything is known. */
     private static final ErrorDetails FULL = new ErrorDetails(
-            ErrorCode.LIMIT_EXCEEDED, "too large", Optional.of(Limit.INCLUDED_FILES),
+            ErrorCode.LIMIT_EXCEEDED, "too large", "LIMIT_EXCEEDED, bit 0", Optional.of(Limit.INCLUDED_FILES),
             Optional.of(new SourceLocation("main.wsgd", 4, 2)), Optional.of("header.size"), OptionalLong.of(0),
             new Diagnostics(List.of(), 3, 2), new IOException("disk"));
 
     /** Failure for which only the code and the text are known. */
     private static final ErrorDetails BARE = new ErrorDetails(
-            ErrorCode.SYNTAX_ERROR, "unexpected", Optional.empty(), Optional.empty(), Optional.empty(),
+            ErrorCode.SYNTAX_ERROR, "unexpected", "SYNTAX_ERROR", Optional.empty(), Optional.empty(), Optional.empty(),
             OptionalLong.empty(), new Diagnostics(List.of(), 0, 0), null);
 
     /**
@@ -124,6 +124,8 @@ class WsgdExceptionTest {
             assertEquals(ErrorCode.LIMIT_EXCEEDED, copy.code());
             assertEquals(FULL.location(), copy.location());
             assertEquals(FULL.key(), copy.key());
+            assertEquals("io.github.fsoaidev.wsgdcodec.api.DecodeException: too large (LIMIT_EXCEEDED, bit 0)",
+                    copy.toString());
             assertEquals(new Diagnostics(List.of(), 0, 0), copy.diagnostics());
             assertTrue(copy.getCause() instanceof IOException);
         }

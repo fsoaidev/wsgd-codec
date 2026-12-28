@@ -125,4 +125,13 @@ class DiagnosticTest {
     private static Diagnostic diagnostic(DiagnosticCode code) {
         return new Diagnostic(code, "text", Optional.empty(), Optional.empty(), OptionalLong.empty());
     }
+
+    /** The name of a file cannot forge a line of a log (QR-SEC-008). It stays exact for programs. */
+    @Test
+    void escapesTheFileInTexts() {
+        assertEquals("main.wsgd:4:2", new SourceLocation("main.wsgd", 4, 2).toString());
+        SourceLocation forged = new SourceLocation("a\nERROR \\ \u2028\u202E\uD800.fdesc", 1, 1);
+        assertEquals("a\\u{A}ERROR \\\\ \\u{2028}\\u{202E}\\u{D800}.fdesc:1:1", forged.toString());
+        assertEquals("a\nERROR \\ \u2028\u202E\uD800.fdesc", forged.file());
+    }
 }

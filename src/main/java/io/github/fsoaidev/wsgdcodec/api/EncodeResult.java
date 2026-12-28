@@ -21,6 +21,9 @@ import java.util.Objects;
 /**
  * Result of encoding.
  *
+ * <p>Created by the library only. A minor version may add components: do not call the constructor, and do not use a
+ * record pattern.
+ *
  * @param writtenBytes size of the message in bytes
  * @param diagnostics diagnostics emitted while encoding, never {@code null}
  */

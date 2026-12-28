@@ -13,6 +13,14 @@ from one minor version to the next.
 - The total length of a message is computed when encoding, or checked when several
   fields give it. The diagnostic `LENGTH_MAY_BE_REQUIRED` announces it at load.
 - Error code `NO_MATCHING_CASE`.
+- The Javadoc gives the types of the values and the form of the keys.
+
+### Changed
+
+- `toString()` of an exception also gives the code, the key, the offset and the place,
+  with names escaped. `getMessage()` stays the same.
+- `SourceLocation.toString()` gives `file:line:column`, with the name of the file
+  escaped.
 
 ### Fixed
 

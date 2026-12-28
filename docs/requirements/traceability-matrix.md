@@ -186,8 +186,8 @@ These codes can arise when loading, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 55 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 17 are verified in full, and 38 in part.
+State of the 66 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 32 are verified in full, and 34 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -199,43 +199,54 @@ cites a requirement.
 | FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
 | FR-DSC-004 | `DescriptionFaultsTest` | Partial | A field that exists, but cannot be reached from the place that names it |
 | FR-DSC-005 | `MatrixLoadingTest` | Partial | Same map with and without the construct; `error` and `fatal` when they are reached |
-| FR-DSC-006 | `MatrixLoadingTest` | Partial | Error when an operation reaches the construct |
+| FR-DSC-006 | `MatrixLoadingTest`, `RefusedMessageTest` | Partial | Error when encoding reaches the construct |
 | FR-DSC-007 | `IncludeTest` | Full | - |
 | FR-DSC-008 | `MatrixLoadingTest` | Partial | Hidden field in the map, when decoding and encoding |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-010 | `DescriptionFaultsTest`, `ModelContentTest` | Partial | A value that must be calculated |
-| FR-MAP-001 | `KeyBuilderTest` | Partial | The operation `decode` |
-| FR-MAP-002 | `KeyBuilderTest` | Partial | The operation `decode` |
-| FR-MAP-003 | `KeyBuilderTest` | Partial | The operation `decode`, and loops |
-| FR-MAP-008 | `EnumConverterTest`, `NumberConverterTest` | Partial | The operation `decode` |
-| FR-DEC-002 | `BitReaderTest`, `NumberConverterTest`, `TextConverterTest` | Partial | The operation `decode` |
-| FR-DEC-003 | `BitReaderTest` | Partial | The operation `decode`. Byte order as a state of the message |
-| FR-DEC-007 | `NumberConverterTest` | Partial | The operation `decode` |
-| FR-DEC-010 | `EnumConverterTest` | Partial | The operation `decode` |
-| FR-DEC-020 | `BitReaderTest` | Partial | The operation `decode`. Key of the field |
-| FR-DEC-023 | `TextConverterTest` | Partial | The operation `decode` |
+| FR-MAP-001 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
+| FR-MAP-002 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
+| FR-MAP-003 | `KeyBuilderTest`, `StructureDecodingTest` | Partial | Loops |
+| FR-MAP-004 | `BasicTypeDecodingTest` | Full | - |
+| FR-MAP-006 | `StructureDecodingTest` | Full | - |
+| FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest` | Partial | Integers and floats with a transformation |
+| FR-DEC-001 | `DecodingContractTest`, `StructureDecodingTest` | Full | - |
+| FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
+| FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `StructureDecodingTest` | Full | - |
+| FR-DEC-005 | `DecodingContractTest` | Partial | Main type that is a switch |
+| FR-DEC-006 | `DecodingContractTest` | Partial | Total length, and content up to the end |
+| FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest` | Partial | With a quantum |
+| FR-DEC-010 | `EnumConverterTest`, `StructureDecodingTest` | Full | - |
+| FR-DEC-011 | `StructureDecodingTest` | Full | - |
+| FR-DEC-012 | `StructureDecodingTest` | Partial | Sizes that are computed or open |
+| FR-DEC-018 | `BasicTypeDecodingTest` | Full | - |
+| FR-DEC-020 | `BitReaderTest`, `DecodingContractTest` | Full | - |
+| FR-DEC-021 | `DecodingContractTest` | Partial | Inside a total length |
+| FR-DEC-022 | `DecodingContractTest` | Full | - |
+| FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
+| FR-DEC-025 | `StructureDecodingTest` | Partial | Quantum and ranges |
 | FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | Codes of the messages, and `LENGTH_MAY_BE_REQUIRED` |
-| FR-DIA-002 | `DiagnosticCollectorTest`, `DiagnosticTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Diagnostics of decoding and encoding |
-| FR-DIA-003 | `CodecFailureTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `WsgdExceptionTest` | Partial | Codes of the messages, `EVALUATION_FAILED` and `INVALID_FORMAT` |
-| FR-DIA-004 | `WsgdCodecTest`, `WsgdExceptionTest` | Partial | Failures of decoding and encoding |
-| FR-CFG-001 | `CodecOptionsTest`, `TextConverterTest` | Partial | The operation `decode` |
-| FR-CFG-002 | `CodecOptionsTest`, `LimitGuardTest` | Partial | Effect of the six limits that concern messages |
+| FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Diagnostics of encoding |
+| FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs and of encoding |
+| FR-DIA-004 | `DecodingContractTest`, `WsgdCodecTest`, `WsgdExceptionTest` | Partial | Failures of encoding |
+| FR-CFG-001 | `BasicTypeDecodingTest`, `CodecOptionsTest`, `TextConverterTest` | Full | - |
+| FR-CFG-002 | `CodecOptionsTest`, `LimitGuardTest`, `RefusedMessageTest` | Partial | Effect of the two limits on texts and internal frames |
 | FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
 | FR-CFG-004 | `MatrixLoadingTest` | Full | - |
 | FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Full | - |
 | QR-PER-002 | `WsgdCodecTest` | Partial | Second decoding without reading the description |
 | QR-INT-001 | `ReadmeExampleTest` | Partial | Decoding a message and reading a value |
 | QR-REL-001 | `LoadingFuzz`, `SyntaxErrorTest` | Partial | Decoding and encoding. The hour of fuzzing runs before the release |
-| QR-REL-002 | `ModelContentTest`, `WsgdCodecTest` | Partial | Parallel operations on one description |
-| QR-REL-003 | `WsgdCodecTest` | Partial | Decoding and encoding |
-| QR-SEC-001 | `BitReaderTest` | Partial | Fuzzing of decoding, then writing |
-| QR-SEC-002 | `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `ParserLimitsTest`, `SourceReaderTest` | Partial | Use of the limits by decoding; loops, evaluation, texts and internal frames |
-| QR-SEC-003 | `BitReaderTest` | Partial | Sizes read in the message |
+| QR-REL-002 | `DecodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Partial | Encoding |
+| QR-REL-003 | `DecodingContractTest`, `WsgdCodecTest` | Partial | Encoding |
+| QR-SEC-001 | `BitReaderTest`, `DecodingContractTest` | Partial | Fuzzing of decoding, then writing |
+| QR-SEC-002 | `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
+| QR-SEC-003 | `BitReaderTest`, `RefusedMessageTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest` | Partial | Operators. Numbers of the text and members of enums are done |
 | QR-SEC-007 | `ArchitectureTest` | Full | - |
 | QR-SEC-008 | `DiagnosticTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Partial | Keys of the maps |
-| QR-SEC-010 | `DiagnosticCollectorTest` | Partial | A message with 5,000 faulty values |
+| QR-SEC-010 | `DecodingContractTest`, `DiagnosticCollectorTest` | Full | - |
 | QR-MNT-003 | `PropertyRunnerTest` | Full | - |
 | QR-MNT-005 | `ArchitectureTest` | Partial | Packages that process messages: none yet |
 

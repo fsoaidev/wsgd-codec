@@ -28,7 +28,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.FieldSource;
@@ -176,7 +178,8 @@ class MatrixLoadingTest {
                     .definitions("""
                     struct Shared { var uint8 seen = 0; }
                     struct User { set global.seen = 1; }
-                    """),
+                    """)
+                    .later(2),
             new Row("W-18")
                     .settings("""
                     MSG_HEADER_TYPE Header
@@ -194,25 +197,32 @@ class MatrixLoadingTest {
             new Row("F-05").content("uint1 a; uint32 b; uint40 c; uint48 d;"),
             new Row("F-06").content("float32 warmth; float64 exact;"),
             new Row("F-07").content("string label;"),
-            new Row("F-08").content("string(16) label; string(count - 1) rest;"),
+            new Row("F-08").content("string(16) label; string(count - 1) rest;")
+                    .later(1),
             new Row("F-09").content("string_nl line; string_nl(80) short_line;"),
-            new Row("F-10").content("raw(4) blob; raw(count) more;"),
-            new Row("F-11").content("raw(*) tail;"),
+            new Row("F-10").content("raw(4) blob; raw(count) more;")
+                    .later(1),
+            new Row("F-11").content("raw(*) tail;")
+                    .later(1),
             new Row("F-12").content("padding_bits fill;"),
             new Row("F-13")
                     .definitions("const uint8 Limits::none = 255;")
                     .content("""
                     uint8{ns=255} humidity; int16{ns=-1} drift; float32{ns=0} f; uint8{ns=Limits::none} level;
-                    """),
-            new Row("F-14").content("int8{q=0.5:o=-40} a; int8{q=3.5/7} b; int8{o=1e2} c;"),
-            new Row("F-15").content("int8{tei=count > 0 ? this*2 : this/3 : max=9} a; int8{tef=this*0.5} b;"),
+                    """)
+                    .later(1),
+            new Row("F-14").content("int8{q=0.5:o=-40} a; int8{q=3.5/7} b; int8{o=1e2} c;")
+                    .later(1),
+            new Row("F-15").content("int8{tei=count > 0 ? this*2 : this/3 : max=9} a; int8{tef=this*0.5} b;")
+                    .later(2),
             new Row("F-16")
                     .content("""
                     uint8{d=hex} a; uint8{hex} b; uint8{q=2:d=%5.1f} c; uint8{de=print("%d}", this)} e;
                     uint8{q=2:hex} f;
                     """)
                     .expect(IGNORED_CONSTRUCT, 5),
-            new Row("F-17").content("uint8{min=1:max=4}{min=-(3.0/2)*2} a; uint8{max=9} b;"),
+            new Row("F-17").content("uint8{min=1:max=4}{min=-(3.0/2)*2} a; uint8{max=9} b;")
+                    .later(1),
             new Row("F-18").content("uint16{byte_order=little_endian} a; uint16{ byte_order = big_endian } b;"),
             new Row("F-19")
                     .definitions("""
@@ -234,15 +244,18 @@ class MatrixLoadingTest {
                     bitfield16 Flags { uint3 low; uint2 unused; Mode mode; bool1 last; var uint8 twice = low * 2;
                     set twice = twice + 1; }
                     """)
-                    .content("Flags flags; bitfield8 { uint4 a; uint4 b; } nibbles;"),
+                    .content("Flags flags; bitfield8 { uint4 a; uint4 b; } nibbles;")
+                    .later(2),
             new Row("F-23").content("Point corner; struct { Point a; struct { int8 z; } deep; } both;"),
             new Row("F-24")
                     .definitions("struct Pair print (\"%d,%d\", a, b) { int8 a; int8 b; }")
                     .content("struct print (\"%d\", a) { int8 a; } s;")
                     .expect(IGNORED_CONSTRUCT, 2),
             new Row("F-25").content("uint8[3] triple; Point[2] corners; uint8[2][3] table; uint8[0] none;"),
-            new Row("F-26").content("uint8[count] a; uint8[count - 12] b; uint8[count < 36 ? 0 : 16] c;"),
-            new Row("F-27").content("uint8[*] a; uint8[+] b; Point[ + ] c;"),
+            new Row("F-26").content("uint8[count] a; uint8[count - 12] b; uint8[count < 36 ? 0 : 16] c;")
+                    .later(3),
+            new Row("F-27").content("uint8[*] a; uint8[+] b; Point[ + ] c;")
+                    .later(3),
             new Row("F-28")
                     .definitions("""
                     struct Outside { Weather sky; }
@@ -252,13 +265,15 @@ class MatrixLoadingTest {
                     .content("""
                     By_weather(sky) ""; By_weather("fixed") named; switch(count) { case 1 : int8 a; default : int8
                     b; }
-                    """),
+                    """)
+                    .later(3),
             new Row("F-29")
                     .definitions("""
                     struct Outside { int8 a; }
                     switch_expr By_rule { case (a > 10) : int8 x; default : int8 y; }
                     """)
-                    .content("By_rule chosen; switch_expr { case (count == 1) : int8 z; default : int8 w; }"),
+                    .content("By_rule chosen; switch_expr { case (count == 1) : int8 z; default : int8 w; }")
+                    .later(3),
             new Row("F-30").content("Point \"\";"),
             new Row("F-31")
                     .definitions("""
@@ -269,26 +284,33 @@ class MatrixLoadingTest {
                     switch Some { case 1 : int8 c; }
                     enum8 Kind { one 1 }
                     """)
-                    .content("Outside outside;"),
+                    .content("Outside outside;")
+                    .later(1),
             new Row("F-32")
                     .content("""
                     if ((count + 20 < 572) && kind || !size) { int8 a; } else if (count == 0) { } else { int8 b; }
-                    """),
+                    """)
+                    .later(1),
             new Row("F-33")
                     .content("""
                     while (count % 20 < 2**3) { int8 a; } do { int8 b; } while (to_string(b) + "20" != print("%d",
                     5));
-                    """),
-            new Row("F-34").content("loop_size_bytes count + 20 { int8 a; } loop_size_bits 12 { bool1 b; }"),
-            new Row("F-35").content("while (1) { if (count) { continue; } break; }"),
+                    """)
+                    .later(2),
+            new Row("F-34").content("loop_size_bytes count + 20 { int8 a; } loop_size_bits 12 { bool1 b; }")
+                    .later(2),
+            new Row("F-35").content("while (1) { if (count) { continue; } break; }")
+                    .later(2),
             new Row("F-36"),
             new Row("F-37").content("byte_order little_endian; uint16 a;"),
             new Row("F-38").content("byte_order as_host; uint16{byte_order=as_host} a;").expect(MACHINE_DEPENDENT, 2),
             new Row("F-39")
                     .content("""
                     var string text = "ready"; var float32[2] pair = 1.5; var Weather sky = Weather::rain;
-                    """),
-            new Row("F-40").content("set count = 0xa * 3 + 3; set header.size = (count & 0xc) >> 2;"),
+                    """)
+                    .later(3),
+            new Row("F-40").content("set count = 0xa * 3 + 3; set header.size = (count & 0xc) >> 2;")
+                    .later(2),
             new Row("F-41")
                     .definitions("""
                     const uint16 Station::count = 12;
@@ -297,68 +319,87 @@ class MatrixLoadingTest {
                     const Weather Station::sky = Weather::rain;
                     const string Station::name = string.replace_all("a-b", "-", " ");
                     """)
-                    .content("uint8[Station::count] a;"),
+                    .content("uint8[Station::count] a;")
+                    .later(1),
             new Row("F-42")
                     .content("var string s = system::os; if (system::bits == 64) { } set s = system::osbits;")
-                    .expect(MACHINE_DEPENDENT, 3),
-            new Row("F-43").content("var string s = shark::plugin_dir;").expect(UNSUPPORTED_CONSTRUCT, 1),
+                    .expect(MACHINE_DEPENDENT, 3)
+                    .later(3),
+            new Row("F-43").content("var string s = shark::plugin_dir;").expect(UNSUPPORTED_CONSTRUCT, 1)
+                    .later(1),
             new Row("F-44")
                     .content("""
                     var int64 r = count ** 2 * 3 / 4 % 5 + 6 - 7 << 1 >> 2; var bool8 t = r < 1 && r <= 2 || r > 3
                     && r >= 4 || r == 5 && r != 6; var int32 u = ~r & 1 ^ 2 | !r; var float64 w = .5 + 2. + 1e-3 +
                     0X1F;
-                    """),
-            new Row("F-45").content("Point[3] days; if (y != days.x) { } var int8 z = days[2].y + header.kind;"),
+                    """)
+                    .later(4),
+            new Row("F-45").content("Point[3] days; if (y != days.x) { } var int8 z = days[2].y + header.kind;")
+                    .later(2),
             new Row("F-46")
                     .definitions("""
                     function string shorten (in string text, in_out int8 n = 0, out any rest = "") { return text; }
                     function void nothing () { return; }
                     """)
-                    .content("call nothing (); call shorten (\"a\", count + 1);"),
+                    .content("call nothing (); call shorten (\"a\", count + 1);")
+                    .later(2),
             new Row("F-47")
                     .content("var uint8 previous = 0; set previous = this_msg; if (previous == nil) { }")
-                    .expect(UNSUPPORTED_CONSTRUCT, 2),
-            new Row("F-48").content("var string s = print(\"%d%%\", count) + print(\"x\");"),
-            new Row("F-49").content("var int8 n = to_integer(\"12\", 16) + to_float(to_numeric(to_string(3)));"),
+                    .expect(UNSUPPORTED_CONSTRUCT, 2)
+                    .later(3),
+            new Row("F-48").content("var string s = print(\"%d%%\", count) + print(\"x\");")
+                    .later(1),
+            new Row("F-49").content("var int8 n = to_integer(\"12\", 16) + to_float(to_numeric(to_string(3)));")
+                    .later(1),
             new Row("F-50")
                     .content("""
                     var string s = "x"; var int64 n = string.length(s) + string.find(s, "x"); var string t =
                     string.substr(s, 1, string::npos) + string.erase(s, 2) + string.insert(s, 0, "y") +
                     string.replace(s, 0, 1, "z") + string.replace_all(s, "a", "b");
-                    """),
+                    """)
+                    .later(3),
             new Row("F-51")
                     .content("""
                     var string d = date.get_string_from_days(2000, 12); var string e =
                     date.get_string_from_seconds(2000, 24*60*60);
-                    """),
-            new Row("F-52").content("var string home = getenv(\"GREENHOUSE\");").expect(UNSUPPORTED_CONSTRUCT, 1),
-            new Row("F-53").content("save_position here; goto_position here;"),
-            new Row("F-54").content("move_position_bytes -4; move_position_bits count * 8;"),
+                    """)
+                    .later(2),
+            new Row("F-52").content("var string home = getenv(\"GREENHOUSE\");").expect(UNSUPPORTED_CONSTRUCT, 1)
+                    .later(1),
+            new Row("F-53").content("save_position here; goto_position here;")
+                    .later(2),
+            new Row("F-54").content("move_position_bytes -4; move_position_bits count * 8;")
+                    .later(2),
             new Row("F-55")
                     .content("""
                     decoder decoder_base64; decoder decoder_utf8; decoder decoder_utf16be; decoder decoder_utf16le;
                     decoder nil;
-                    """),
+                    """)
+                    .later(5),
             new Row("F-56")
                     .content("var string decoder_aes_key = \"0123456789abcdef\"; decoder decoder_aes;")
-                    .expect(UNSUPPORTED_CONSTRUCT, 1),
+                    .expect(UNSUPPORTED_CONSTRUCT, 1)
+                    .later(2),
             new Row("F-57")
                     .definitions("""
                     function void unpack (in frame target, in uint32 wanted) { call frame_append_data (target,
                     wanted); }
                     """)
-                    .content("decoder unpack; int8 a; decoder nil; string{decoder=unpack}(5) b;"),
+                    .content("decoder unpack; int8 a; decoder nil; string{decoder=unpack}(5) b;")
+                    .later(4),
             new Row("F-58")
                     .content("""
                     call frame_append_data (internal_frame, count); call frame_append_hexa_data (internal_frame,
                     "00 ff");
-                    """),
+                    """)
+                    .later(2),
             new Row("F-59")
                     .content("""
                     hide uint8 secret; hide var int8 a = 1; hide struct { int8 x; } s; hide bitfield8 { hide uint8
                     z; } b;
                     """)
-                    .expect(IGNORED_CONSTRUCT, 5),
+                    .expect(IGNORED_CONSTRUCT, 5)
+                    .later(1),
             new Row("F-60")
                     .content("print \"a line\"; print count; print all; debug_print (alias); print pinfo.*;")
                     .expect(IGNORED_CONSTRUCT, 5),
@@ -369,10 +410,12 @@ class MatrixLoadingTest {
             new Row("F-63")
                     .content("check_eof_distance_bytes 2; check_eof_distance_bits count * 8;")
                     .expect(IGNORED_CONSTRUCT, 2),
-            new Row("F-64").content("if (pinfo.fd.num > 1) { }").expect(UNSUPPORTED_CONSTRUCT, 1),
+            new Row("F-64").content("if (pinfo.fd.num > 1) { }").expect(UNSUPPORTED_CONSTRUCT, 1)
+                    .later(1),
             new Row("F-65")
                     .content("subproto(4) a; insproto(count) b; subproto(8){dissector=eth_no-fcs.v2} c;")
-                    .expect(IGNORED_CONSTRUCT, 1));
+                    .expect(IGNORED_CONSTRUCT, 1)
+                    .later(1));
 
     /**
      * Description of one row.
@@ -381,9 +424,10 @@ class MatrixLoadingTest {
      * @param settings settings of the protocol file
      * @param definitions definitions of the format file
      * @param content content of the main structure
-     * @param codes diagnostics expected, in order
+     * @param codes diagnostics expected, in order, without those counted by the next value
+     * @param later number of constructs reported because this version does not handle them yet
      */
-    record Row(String id, String settings, String definitions, String content, List<DiagnosticCode> codes) {
+    record Row(String id, String settings, String definitions, String content, List<DiagnosticCode> codes, int later) {
 
         /**
          * Creates a description that only holds what every description needs.
@@ -391,7 +435,7 @@ class MatrixLoadingTest {
          * @param id identifier of the row
          */
         Row(String id) {
-            this(id, Sample.SETTINGS, "", "", List.of());
+            this(id, Sample.SETTINGS, "", "", List.of(), 0);
         }
 
         /**
@@ -401,7 +445,7 @@ class MatrixLoadingTest {
          * @return the changed row
          */
         Row settings(String value) {
-            return new Row(id, value, definitions, content, codes);
+            return new Row(id, value, definitions, content, codes, later);
         }
 
         /**
@@ -411,7 +455,7 @@ class MatrixLoadingTest {
          * @return the changed row
          */
         Row definitions(String value) {
-            return new Row(id, settings, value, content, codes);
+            return new Row(id, settings, value, content, codes, later);
         }
 
         /**
@@ -421,7 +465,7 @@ class MatrixLoadingTest {
          * @return the changed row
          */
         Row content(String value) {
-            return new Row(id, settings, definitions, value, codes);
+            return new Row(id, settings, definitions, value, codes, later);
         }
 
         /**
@@ -432,7 +476,17 @@ class MatrixLoadingTest {
          * @return the changed row
          */
         Row expect(DiagnosticCode code, int count) {
-            return new Row(id, settings, definitions, content, Collections.nCopies(count, code));
+            return new Row(id, settings, definitions, content, Collections.nCopies(count, code), later);
+        }
+
+        /**
+         * Sets the number of constructs that a later version will handle.
+         *
+         * @param count their number
+         * @return the changed row
+         */
+        Row later(int count) {
+            return new Row(id, settings, definitions, content, codes, count);
         }
 
         /**
@@ -469,7 +523,11 @@ class MatrixLoadingTest {
         String format = Sample.PRELUDE + row.definitions()
                 + "\nstruct Body { Header header; uint8 count;\n" + row.content() + "\n}\n";
         Sample.Loaded loaded = Sample.load(Sample.source(row.settings(), format), CodecOptions.defaults());
-        assertEquals(row.codes(), loaded.diagnostics().kept().stream().map(Diagnostic::code).toList());
+        Map<Boolean, List<DiagnosticCode>> codes = loaded.diagnostics().kept().stream().collect(
+                Collectors.partitioningBy(one -> one.text().contains(" is not supported yet: "),
+                        Collectors.mapping(Diagnostic::code, Collectors.toList())));
+        assertEquals(row.codes(), codes.get(false));
+        assertEquals(Collections.nCopies(row.later(), UNSUPPORTED_CONSTRUCT), codes.get(true));
         loaded.diagnostics().kept().forEach(one -> assertEquals(true, one.location().isPresent()));
     }
 }

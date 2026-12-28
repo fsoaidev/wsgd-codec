@@ -15,6 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.failure;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -47,6 +48,28 @@ class CodecFailureTest {
         assertEquals(Optional.of("a.b"), failure.key());
         assertEquals(OptionalLong.of(0), failure.bitOffset());
         assertSame(cause, failure.getCause());
+    }
+
+    /** A place can be added later. Only an offset that is already known stays. */
+    @Test
+    void receivesItsPlace() {
+        SourceLocation place = new SourceLocation("types.fdesc", 9, 1);
+        IOException cause = new IOException();
+        CodecFailure failure = CodecFailure.because(ErrorCode.LIMIT_EXCEEDED, "too deep")
+                .limit(Limit.MESSAGE_NESTING).causedBy(cause);
+        CodecFailure complete = failure.locatedAt(Optional.of(place), Optional.of("a.b"), 12);
+        assertEquals(ErrorCode.LIMIT_EXCEEDED, complete.code());
+        assertEquals("too deep", complete.getMessage());
+        assertEquals(Optional.of(Limit.MESSAGE_NESTING), complete.limit());
+        assertEquals(Optional.of(place), complete.location());
+        assertEquals(Optional.of("a.b"), complete.key());
+        assertEquals(OptionalLong.of(12), complete.bitOffset());
+        assertSame(cause, complete.getCause());
+        assertArrayEquals(failure.getStackTrace(), complete.getStackTrace());
+        CodecFailure moved = complete.locatedAt(Optional.empty(), Optional.empty(), 20);
+        assertEquals(OptionalLong.of(12), moved.bitOffset());
+        assertEquals(Optional.empty(), moved.location());
+        assertEquals(Optional.empty(), moved.key());
     }
 
     /** What is not known is empty. */

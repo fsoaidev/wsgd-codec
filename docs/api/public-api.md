@@ -114,7 +114,8 @@ public final class WsgdCodec {
 | Point | Contract |
 |---|---|
 | Before | The position is at the first byte of a message. The limit is at or after its end |
-| After success | The position is at the end of the message |
+| End of the message | The total length, if the description states it. Otherwise the limit: to read several messages in a row, set the limit after each one |
+| After success | The position is at the end of the message. Bytes that the content leaves there give the diagnostic `REMAINING_BYTES` |
 | After failure | The position is the initial one |
 | Never changed | Content, limit, mark and byte order of the buffer |
 | Direction | Needed only if the description has one main type per direction. Without it, the code is `DIRECTION_REQUIRED`. Ignored in other cases |
@@ -354,8 +355,8 @@ E (encode).
 | `INCLUDE_CYCLE` | L | A file includes itself | FR-DSC-007 |
 | `INCLUDE_REFUSED` | L | An include leads out of the root folder | QR-SEC-004 |
 | `LIMIT_EXCEEDED` | L, D, E | A limit was reached; see `limit()` | QR-SEC-002 |
-| `UNSUPPORTED_CONSTRUCT` | D, E | An excluded construct was reached | FR-DSC-006 |
-| `UNSUPPORTED_BYTE_ORDER` | L, D, E | Little endian on bits that do not form whole bytes | AMB-04 |
+| `UNSUPPORTED_CONSTRUCT` | D, E | A construct that is excluded, or not handled yet, was reached | FR-DSC-006 |
+| `UNSUPPORTED_BYTE_ORDER` | L, D, E | Little endian on several bytes that are not whole | AMB-04 |
 | `DIRECTION_REQUIRED` | D, E | The description needs a direction | FR-DEC-005 |
 | `ENVIRONMENT_REFUSED` | D, E | `getenv` asked for a name that is not allowed | FR-CFG-003 |
 | `EVALUATION_FAILED` | L, D, E | An expression has no result, such as a division by zero | FR-DEC-015, QR-REL-001 |

@@ -63,6 +63,18 @@ class LimitGuardTest {
         refuses(Limit.LOOP_ITERATIONS, () -> largest.countIterations(Long.MAX_VALUE));
     }
 
+    /** Steps are limited. Each one counts for one more when it copies ten characters. */
+    @Test
+    void limitsSteps() {
+        LimitGuard guard = guard(Limit.EVALUATION_STEPS, 6);
+        guard.countStep(0);
+        guard.countStep(9);
+        guard.countStep(10);
+        refuses(Limit.EVALUATION_STEPS, () -> guard.countStep(20));
+        guard.countStep(19);
+        refuses(Limit.EVALUATION_STEPS, () -> guard.countStep(0));
+    }
+
     /** Only structures that hold one another count for the depth. */
     @Test
     void limitsNesting() {

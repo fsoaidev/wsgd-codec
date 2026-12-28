@@ -134,13 +134,31 @@ class BitReaderTest {
     }
 
     /**
-     * Little endian is refused on bits that do not form whole bytes.
+     * Inside one byte, both orders give the same value (AMB-04).
+     *
+     * @param skipped number of bits before
+     * @param bits number of bits read
+     * @param expected value worked out by hand
+     */
+    @ParameterizedTest
+    @CsvSource({"0, 1, 1", "7, 1, 1", "0, 4, 10", "1, 7, 37", "4, 4, 5", "0, 8, 165", "10, 3, 7"})
+    void ignoresTheOrderInsideOneByte(int skipped, int bits, long expected) {
+        for (ByteOrder order : new ByteOrder[] {ByteOrder.LITTLE_ENDIAN, ByteOrder.BIG_ENDIAN}) {
+            // 1010 0101 0011 1100
+            BitReader reader = readerOf("A53C");
+            reader.skip(skipped);
+            assertEquals(expected, reader.read(bits, order));
+        }
+    }
+
+    /**
+     * Little endian is refused on several bytes that are not whole.
      *
      * @param skipped number of bits before
      * @param bits number of bits read
      */
     @ParameterizedTest
-    @CsvSource({"0, 12", "0, 1", "4, 16", "1, 8", "7, 1"})
+    @CsvSource({"0, 12", "0, 9", "4, 16", "1, 8", "7, 2"})
     void refusesLittleEndianOnPartialBytes(int skipped, int bits) {
         BitReader reader = readerOf("A53C0FF0817E1234");
         reader.skip(skipped);

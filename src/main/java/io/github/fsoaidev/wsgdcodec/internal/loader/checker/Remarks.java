@@ -61,6 +61,17 @@ final class Remarks {
     }
 
     /**
+     * A construct will stop the operations that reach it, until a later version handles it (FR-DSC-006).
+     *
+     * @param construct the construct
+     * @param location its place
+     */
+    void notYet(String construct, SourceLocation location) {
+        add(DiagnosticCode.UNSUPPORTED_CONSTRUCT,
+                construct + " is not supported yet: an operation that reaches it will fail", location);
+    }
+
+    /**
      * A result depends on the machine (FR-CFG-004).
      *
      * @param construct keyword of the construct

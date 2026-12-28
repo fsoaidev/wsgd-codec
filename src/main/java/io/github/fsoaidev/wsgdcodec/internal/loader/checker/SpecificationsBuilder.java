@@ -161,6 +161,9 @@ final class SpecificationsBuilder {
         if (NUMERIC.contains(name) && !shape.isNumber()) {
             throw Problems.invalid("'" + name + "' needs an integer or a float", location);
         }
+        if ("decoder".equals(name)) {
+            remarks.notYet("a decoder", location);
+        }
         switch (name) {
             case "ns" -> {
                 Expression value = expressions.buildWithoutFields(syntax);
@@ -192,6 +195,10 @@ final class SpecificationsBuilder {
      * @param location place of the specification
      */
     private void put(String name, Expression value, SourceLocation location) {
+        boolean isPlain = value instanceof Expression.IntegerValue || value instanceof Expression.FloatValue;
+        if (!isPlain || "tei".equals(name) || "tef".equals(name)) {
+            remarks.notYet("a value of '" + name + "' that must be calculated", location);
+        }
         if (values.put(name, value) != null) {
             throw Problems.invalid("'" + name + "' is given twice", location);
         }
@@ -233,7 +240,8 @@ final class SpecificationsBuilder {
         if (byteOrder == ByteOrder.AS_HOST) {
             remarks.machineDependent(order, location);
         }
-        if (byteOrder == ByteOrder.LITTLE_ENDIAN && shape.bits() % Byte.SIZE != 0) {
+        // A smaller value may fit in one byte, where the order has no effect: its position tells (AMB-04).
+        if (byteOrder == ByteOrder.LITTLE_ENDIAN && shape.bits() > Byte.SIZE && shape.bits() % Byte.SIZE != 0) {
             throw Problems.because(ErrorCode.UNSUPPORTED_BYTE_ORDER,
                     "little endian needs a whole number of bytes, not " + shape.bits() + " bits", location);
         }

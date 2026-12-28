@@ -85,17 +85,20 @@ public final class BitReader {
      * Reads an unsigned number. With 64 bits, the result is the one of these bits seen as a signed number.
      *
      * @param bits size, from 1 to 64
-     * @param order order of the bytes. Little endian needs whole bytes, from the start of a byte (AMB-04)
+     * @param order order of the bytes. It has no effect inside one byte. On several
+     *     bytes, little endian needs whole ones (AMB-04)
      * @return the number
      */
     public long read(int bits, ByteOrder order) {
         if (bits < 1 || bits > LARGEST_READ) {
             throw new IllegalArgumentException("cannot read " + bits + " bits at once");
         }
-        boolean isLittle = order == ByteOrder.LITTLE_ENDIAN;
+        boolean isInOneByte = position % Byte.SIZE + bits <= Byte.SIZE;
+        boolean isLittle = order == ByteOrder.LITTLE_ENDIAN && !isInOneByte;
         if (isLittle && (bits % Byte.SIZE != 0 || !isAligned())) {
             throw failure(ErrorCode.UNSUPPORTED_BYTE_ORDER,
-                    "little endian needs whole bytes: " + bits + " bits at bit " + position);
+                    "little endian needs whole bytes, or bits of a single byte: "
+                            + bits + " bits at bit " + position);
         }
         requireBits(bits);
         long value = 0;

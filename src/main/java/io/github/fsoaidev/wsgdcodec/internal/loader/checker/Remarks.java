@@ -72,6 +72,16 @@ final class Remarks {
     }
 
     /**
+     * Several fields give a length, so the content does not tell their values (FR-ENC-005).
+     *
+     * @param location place of the length
+     */
+    void lengthMayBeRequired(SourceLocation location) {
+        add(DiagnosticCode.LENGTH_MAY_BE_REQUIRED,
+                "several fields give the length: encoding can calculate one of them, and needs the others", location);
+    }
+
+    /**
      * A result depends on the machine (FR-CFG-004).
      *
      * @param construct keyword of the construct

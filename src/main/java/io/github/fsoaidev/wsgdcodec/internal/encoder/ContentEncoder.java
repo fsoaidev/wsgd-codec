@@ -30,9 +30,11 @@ import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -48,7 +50,12 @@ final class ContentEncoder implements FieldHandler {
     private static final Map<DiagnosticCode, String> EXPLANATIONS = Map.of(
             DiagnosticCode.INVALID_DEFAULT,
             "the value is missing, and the 0 written instead is not a valid value of the field",
+            DiagnosticCode.LENGTH_REPLACED,
+            "this value does not match the size of the content: the right one is written instead",
             DiagnosticCode.UNKNOWN_ENUM_VALUE, "the number is not a member of its enum");
+
+    /** What the messages of the description share. */
+    private final PreparedDescription description;
 
     /** Writes the message. */
     private final BitWriter writer;
@@ -64,6 +71,15 @@ final class ContentEncoder implements FieldHandler {
 
     /** Converts the values. */
     private final ValueWriter converter;
+
+    /** How the content gives the total length, if there is one. */
+    private final Optional<LengthPlan> plan;
+
+    /** Keys of the fields that give it. */
+    private final Set<String> lengthKeys = new HashSet<>();
+
+    /** Places of these fields, by key. They are 0 until the size is known. */
+    private final Map<String, Reserved> reserved = new HashMap<>();
 
     /** Keys of the fields written. */
     private final Set<String> written = new HashSet<>();
@@ -84,16 +100,32 @@ final class ContentEncoder implements FieldHandler {
     private int unitBits;
 
     /**
+     * Place of a field to complete.
+     *
+     * @param start offset of its first bit, or of the first bit of its bitfield
+     * @param size size of the field, or of its bitfield
+     * @param shift number of bits of the bitfield that are lower than the field
+     * @param order order of the bytes
+     * @param location place in the description
+     */
+    private record Reserved(long start, int size, int shift, ByteOrder order, Optional<SourceLocation> location) {
+    }
+
+    /**
      * Prepares the encoding of a message.
      *
      * @param description what the messages of the description share
      * @param buffer receives the message, from its position to its limit
      * @param values values by key, never changed
+     * @param plan how the content gives the total length, or empty if the description states none
      * @param diagnostics receives the diagnostics
      */
     ContentEncoder(
             PreparedDescription description, ByteBuffer buffer, Map<String, Object> values,
-            Consumer<Diagnostic> diagnostics) {
+            Optional<LengthPlan> plan, Consumer<Diagnostic> diagnostics) {
+        this.description = description;
+        this.plan = plan;
+        plan.ifPresent(one -> one.fields().forEach(field -> lengthKeys.add(field.content().key())));
         this.writer = BitWriter.of(buffer);
         this.values = values;
         this.diagnostics = diagnostics;
@@ -122,12 +154,90 @@ final class ContentEncoder implements FieldHandler {
                 throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT, "the content has " + writer.position()
                         + " bits, and a header has at least " + headerBits).build();
             }
+            if (plan.isPresent()) {
+                writeLength(plan.get());
+            }
         } catch (CodecFailure failure) {
-            throw failure.locatedAt(walker.location(), known(currentKey == null ? walker.path() : currentKey),
-                    writer.position());
+            if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
+                Reserved place = reserved.get(failure.key().get());
+                throw failure.locatedAt(place.location(), failure.key(), place.start());
+            }
+            throw failure.locatedAt(failure.location().or(walker::location),
+                    known(currentKey == null ? walker.path() : currentKey), writer.position());
         }
         reportUnusedKeys();
         return (int) Math.ceilDiv(writer.position(), Byte.SIZE);
+    }
+
+    /**
+     * Writes the fields that give the total length, or completes a message whose length is constant.
+     *
+     * @param length how the content gives it
+     */
+    private void writeLength(LengthPlan length) {
+        writer.skip(writer.bitsToNextByte());
+        long size = writer.position() / Byte.SIZE;
+        if (length.fields().isEmpty()) {
+            complete(length, size);
+            return;
+        }
+        LengthSolver.Solution solution = new LengthSolver(description, converter, length, values).solve(size);
+        for (int rank = 0; rank < length.fields().size(); rank++) {
+            FieldPlace.Field field = length.fields().get(rank).content();
+            Reserved place = reserved.get(field.key());
+            long bits = solution.bits().get(rank) & -1L >>> Long.SIZE - field.type().bits();
+            writer.fill(place.start(), bits << place.shift(), place.size(), place.order());
+            if (solution.replaced().equals(OptionalInt.of(rank))) {
+                report(DiagnosticCode.LENGTH_REPLACED, field.key(), place);
+            }
+            if (field.type().isEnum() && !description.value(field.type(), bits).content().remarks().isEmpty()) {
+                report(DiagnosticCode.UNKNOWN_ENUM_VALUE, field.key(), place);
+            }
+        }
+    }
+
+    /**
+     * Completes a message whose length is constant.
+     *
+     * @param length the length
+     * @param size size of the content in bytes
+     */
+    private void complete(LengthPlan length, long size) {
+        long stated;
+        try {
+            stated = length.sum().calculate(_ -> 0);
+        } catch (ArithmeticException _) {
+            stated = -1;
+        }
+        if (stated < size) {
+            throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT, "the content has " + size
+                    + " bytes, and the total length of the message is always " + stated)
+                    .location(length.expression().location()).build();
+        }
+        if (stated > size) {
+            long start = writer.position();
+            try {
+                writer.writeZeroBytes(stated - size);
+            } catch (CodecFailure failure) {
+                throw failure.locatedAt(Optional.of(length.expression().location()), Optional.empty(), start);
+            }
+            diagnostics.accept(new Diagnostic(DiagnosticCode.REMAINING_BYTES,
+                    "the content is shorter than the total length: bytes at 0 complete the message: "
+                            + (stated - size), Optional.of(length.expression().location()), Optional.empty(),
+                    OptionalLong.of(start)));
+        }
+    }
+
+    /**
+     * Reports what must be said about a field that gives the total length.
+     *
+     * @param code code of the diagnostic
+     * @param key key of the field
+     * @param place its place
+     */
+    private void report(DiagnosticCode code, String key, Reserved place) {
+        diagnostics.accept(new Diagnostic(code, EXPLANATIONS.get(code), place.location(), known(key),
+                OptionalLong.of(place.start())));
     }
 
     /** Reports the keys that match no field of the message (FR-ENC-012). */
@@ -150,7 +260,10 @@ final class ContentEncoder implements FieldHandler {
     @Override
     public void value(ResolvedType type, ByteOrder order) {
         Object value = open();
-        if (type.isMadeOfBits()) {
+        if (lengthKeys.contains(currentKey)) {
+            reserved.put(currentKey, new Reserved(writer.position(), type.bits(), 0, order, walker.location()));
+            writer.write(0, type.bits(), order);
+        } else if (type.isMadeOfBits()) {
             long start = writer.position();
             Encoded encoded = converter.bits(type, value);
             writer.write(encoded.bits(), type.bits(), order);
@@ -192,11 +305,17 @@ final class ContentEncoder implements FieldHandler {
      */
     @Override
     public void member(ResolvedType type) {
-        Encoded encoded = converter.bits(type, open());
+        Object value = open();
         int size = type.bits();
-        unit |= (encoded.bits() & -1L >>> Long.SIZE - size) << usedBits;
+        if (lengthKeys.contains(currentKey)) {
+            reserved.put(currentKey,
+                    new Reserved(writer.position(), unitBits, usedBits, unitOrder, walker.location()));
+        } else {
+            Encoded encoded = converter.bits(type, value);
+            unit |= (encoded.bits() & -1L >>> Long.SIZE - size) << usedBits;
+            report(encoded, writer.position());
+        }
         usedBits += size;
-        report(encoded, writer.position());
         currentKey = null;
     }
 

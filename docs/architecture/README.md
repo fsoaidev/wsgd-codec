@@ -52,7 +52,7 @@ flowchart TB
   api --> loader & decoder & encoder
   loader --> solver & model
   decoder & encoder & evaluator & solver & converter --> model
-  decoder --> evaluator
+  decoder --> evaluator & solver
   encoder --> evaluator & solver
   decoder & encoder & evaluator --> converter & keys & bits
   converter --> bits
@@ -117,6 +117,8 @@ flowchart LR
 
 A length often comes before the data that it measures, and may also be used by a
 condition. The encoder therefore works in this order:
+
+Today, only the total length is computed: its fields are reserved, then filled.
 
 1. Element counts come from the keys, so the lengths that depend on them are
    known before writing.

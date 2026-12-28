@@ -89,6 +89,33 @@ public final class BitWriter {
      *     ones (AMB-04)
      */
     public void write(long value, int bits, ByteOrder order) {
+        put(value, bits, order, false);
+    }
+
+    /**
+     * Completes a value that was written as 0 because it was not known yet. The position does not change.
+     *
+     * @param start offset of its first bit
+     * @param value the number
+     * @param bits size, as it was written
+     * @param order order of the bytes, as it was written
+     */
+    public void fill(long start, long value, int bits, ByteOrder order) {
+        long current = position;
+        position = start;
+        put(value, bits, order, true);
+        position = current;
+    }
+
+    /**
+     * Writes the lowest bits of a number.
+     *
+     * @param value the number
+     * @param bits size, from 1 to 64
+     * @param order order of the bytes
+     * @param isKept true to add the bits to those of the message, false to start each new byte from 0
+     */
+    private void put(long value, int bits, ByteOrder order, boolean isKept) {
         if (bits < 1 || bits > LARGEST_WRITE) {
             throw new IllegalArgumentException("cannot write " + bits + " bits at once");
         }
@@ -110,7 +137,7 @@ public final class BitWriter {
             long part = ordered >>> missing - given & (1 << given) - 1;
             int index = (int) (position / Byte.SIZE);
             // A new byte starts from 0: what the buffer held must not go out with the message (CWE-226).
-            int before = used == 0 ? 0 : message.get(index);
+            int before = used == 0 && !isKept ? 0 : message.get(index);
             message.put(index, (byte) (before | part << Byte.SIZE - used - given));
             position += given;
             missing -= given;

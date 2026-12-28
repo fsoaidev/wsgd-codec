@@ -103,14 +103,15 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
      * @param bits its bits
      * @return true if it is outside
      */
-    private boolean isOutOfRange(ResolvedType type, long bits) {
+    boolean isOutOfRange(ResolvedType type, long bits) {
         List<Specifications.Range> ranges = type.specifications().ranges();
         if (ranges.isEmpty()) {
             return false;
         }
         // Only the bits of the field: a negative number has others.
         FieldValue read = description.value(type, bits & -1L >>> Long.SIZE - type.bits());
-        return Ranges.exclude(read.inExpressions(), ranges, counter);
+        // A no-statement value has no range (FR-ENC-003).
+        return read.content().value() != null && Ranges.exclude(read.inExpressions(), ranges, counter);
     }
 
     /**

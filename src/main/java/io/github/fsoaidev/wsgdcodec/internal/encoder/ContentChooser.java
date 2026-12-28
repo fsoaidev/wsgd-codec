@@ -16,7 +16,6 @@
 package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.internal.converter.Encoded;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.HeaderValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
@@ -193,7 +192,7 @@ final class ContentChooser {
             }
         }
         // A construct that is not supported may hide the identifier: its own failure tells more.
-        FieldFinder finder = new FieldFinder(description, _ -> false, Optional.empty());
+        FieldFinder finder = new FieldFinder(description, List.of(), List.of());
         try {
             finder.walker().walk(main.type(), choice.content());
         } catch (CodecFailure failure) {
@@ -230,14 +229,7 @@ final class ContentChooser {
             writer.bytes(field.type(), value);
             return value;
         }
-        Encoded encoded = writer.bits(field.type(), value);
-        int unitBits = field.place().unitBits();
-        long mask = -1L >>> Long.SIZE - field.type().bits();
-        long unit = (encoded.bits() & mask) << field.place().shift();
-        if (field.order() != identifier.order() && unitBits > Byte.SIZE) {
-            unit = Long.reverseBytes(unit) >>> Long.SIZE - unitBits;
-        }
-        return description.value(identifier.type(), unit >>> field.place().shift() & mask).inExpressions();
+        return new HeaderView(description).read(field, identifier, writer.bits(field.type(), value).bits());
     }
 
     /**
@@ -266,7 +258,7 @@ final class ContentChooser {
         Optional<String> name = selector.map(HeaderValues::nameOf);
         Predicate<FieldPlace.Field> isNamed =
                 field -> name.isPresent() && HeaderValues.isNamed(field.key(), name.get());
-        FieldFinder header = new FieldFinder(description, isNamed, Optional.empty());
+        FieldFinder header = new FieldFinder(description, List.of(isNamed), List.of());
         try {
             header.walker().walk(description.header());
         } catch (CodecFailure failure) {
@@ -277,7 +269,7 @@ final class ContentChooser {
             return new Findings(header.smallestSize(), Optional.empty(), List.of());
         }
         // Raw data has no value in an expression (F-10).
-        FieldPlace.Field identifier = header.found().filter(field -> field.type().basic().map(BasicType::kind)
+        FieldPlace.Field identifier = header.found(0).filter(field -> field.type().basic().map(BasicType::kind)
                         .filter(BasicType.Kind.BYTES::equals).isEmpty())
                 .orElseThrow(() -> HeaderValues.unsupported(selector.get()));
         return new Findings(header.smallestSize(), Optional.of(identifier), entries(identifier));
@@ -295,14 +287,14 @@ final class ContentChooser {
         LimitGuard total = new LimitGuard(description.options());
         for (SwitchTable.Choice choice : main.table().orElseThrow().choices()) {
             FieldFinder finder =
-                    new FieldFinder(description, identifier::isSameAs, Optional.of(identifier.place()));
+                    new FieldFinder(description, List.of(identifier::isSameAs), List.of(identifier.place()));
             try {
                 finder.walker().walk(main.type(), choice.content());
             } catch (CodecFailure _) {
                 // Only a message that uses this case fails: it will meet the same construct (FR-DSC-006).
             }
             total.countSteps(finder.walker().work() + entries.size());
-            finder.found().ifPresent(field -> add(entries, field, choice.rank()));
+            finder.found(0).ifPresent(field -> add(entries, field, choice.rank()));
         }
         return List.copyOf(entries);
     }

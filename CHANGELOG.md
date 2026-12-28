@@ -9,8 +9,9 @@ from one minor version to the next.
 ### Added
 
 - `WsgdCodec.encode` and `EncodeResult`: write a message from a map, for the
-  descriptions that decoding handles. A total length is not handled yet, and gives an
-  error.
+  descriptions that decoding handles.
+- The total length of a message is computed when encoding, or checked when several
+  fields give it. The diagnostic `LENGTH_MAY_BE_REQUIRED` announces it at load.
 - Error code `NO_MATCHING_CASE`.
 
 ### Fixed

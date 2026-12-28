@@ -318,21 +318,6 @@ class MainTypeEncodingTest {
         assertTrue(error.location().isEmpty());
     }
 
-    /** The total length comes later: until then, it is refused. */
-    @Test
-    void refusesTheTotalLength() {
-        WsgdCodec codec = Message.load("""
-                MSG_HEADER_TYPE Header
-                MSG_ID_FIELD_NAME kind
-                MSG_TOTAL_LENGTH size
-                MSG_MAIN_TYPE Header
-                PROTO_TYPE_DEFINITIONS struct Header { uint8 kind; uint8 size; }
-                """, CodecOptions.defaults());
-        EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "kind=1, size=2"));
-        assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT, error.code());
-        assertEquals(3, error.location().orElseThrow().line());
-    }
-
     /** Each direction has its switch. Without a direction, encoding cannot choose. */
     @Test
     void usesTheDirection() {

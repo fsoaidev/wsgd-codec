@@ -36,7 +36,7 @@ package WsgdStructure {
         port environment : EnvironmentPort;
     }
     part def LengthSolver {
-        doc /* Finds which fields give a length, and recovers their value from the content. */
+        doc /* Reads the expressions that give a length, for loading, decoding and encoding. The encoder finds the values of their fields with it. */
     }
 
     /* Support layer */
@@ -114,7 +114,7 @@ package WsgdStructure {
            Only the API uses the public exceptions. */
         dependency from api to spi, model, loader, decoder, encoder, failure, diagnostics;
         dependency from loader to spi, model, lengthSolver, failure, diagnostics, limits;
-        dependency from decoder to model, evaluator, converter, keys, bits, failure, diagnostics, limits;
+        dependency from decoder to model, evaluator, lengthSolver, converter, keys, bits, failure, diagnostics, limits;
         dependency from encoder to model, evaluator, lengthSolver, converter, keys, bits, failure, diagnostics, limits;
         dependency from evaluator to model, converter, keys, bits, failure, diagnostics, limits;
         dependency from lengthSolver to model, failure;

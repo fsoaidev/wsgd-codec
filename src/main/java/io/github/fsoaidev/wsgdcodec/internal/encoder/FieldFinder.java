@@ -20,25 +20,31 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import java.nio.ByteOrder;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Finds a field in a type without any message. Used once.
+ * Finds fields in a type without any message. Used once.
  */
 final class FieldFinder implements FieldHandler {
 
     /** Largest size counted. A larger field fits in no buffer, and the sum could overflow. */
     private static final long LARGEST_SIZE = Integer.MAX_VALUE;
 
-    /** Tells the field wanted. */
-    private final Predicate<FieldPlace.Field> wanted;
+    /** Tells each field wanted. */
+    private final List<Predicate<FieldPlace.Field>> wanted;
 
-    /** Place after which nothing is searched, if there is one. */
-    private final Optional<FieldPlace> last;
+    /** Places after which nothing is searched, if there are any. */
+    private final List<FieldPlace> last;
+
+    /** Number of these places, from the first one, that are passed. */
+    private int passed;
 
     /** Finds the fields. */
     private final ContentWalker walker;
@@ -64,19 +70,20 @@ final class FieldFinder implements FieldHandler {
     /** Number of bits that the members of the current bitfield have used. */
     private int usedBits;
 
-    /** Last field that was wanted. */
-    private Optional<FieldPlace.Field> found = Optional.empty();
+    /** Last field met for each one wanted. */
+    private final Map<Integer, FieldPlace.Field> found = new HashMap<>();
 
     /**
      * Prepares a search.
      *
      * @param description what the messages of the description share
-     * @param wanted tells the field wanted. If there are several, the last one is kept
-     * @param last place after which nothing is searched, or empty to go through everything
+     * @param wanted tells each field wanted. If several fields suit, the last one is kept
+     * @param last places after which nothing is searched, or empty to go through everything
      */
-    FieldFinder(PreparedDescription description, Predicate<FieldPlace.Field> wanted, Optional<FieldPlace> last) {
-        this.wanted = wanted;
-        this.last = last;
+    FieldFinder(
+            PreparedDescription description, List<Predicate<FieldPlace.Field>> wanted, List<FieldPlace> last) {
+        this.wanted = List.copyOf(wanted);
+        this.last = List.copyOf(last);
         this.walker = new ContentWalker(description, this);
     }
 
@@ -92,10 +99,11 @@ final class FieldFinder implements FieldHandler {
     /**
      * Field found.
      *
+     * @param index rank of the field in the list of those wanted
      * @return the field, or empty
      */
-    Optional<FieldPlace.Field> found() {
-        return found;
+    Optional<FieldPlace.Field> found(int index) {
+        return Optional.ofNullable(found.get(index));
     }
 
     /**
@@ -108,7 +116,7 @@ final class FieldFinder implements FieldHandler {
     }
 
     /**
-     * Compares a value with the field wanted, and goes after it.
+     * Compares a value with the fields wanted, and goes after it.
      *
      * @param type its type
      * @param order order of its bytes
@@ -131,7 +139,7 @@ final class FieldFinder implements FieldHandler {
     }
 
     /**
-     * Compares a field with the one wanted.
+     * Compares a field with those wanted.
      *
      * @param type its type
      * @param order order of its bytes
@@ -142,8 +150,11 @@ final class FieldFinder implements FieldHandler {
         walker.countCopy(texts.length());
         FieldPlace.Field field = new FieldPlace.Field(walker.newKey(keys), type, order, place);
         keys.add(field.key());
-        if (wanted.test(field)) {
-            found = Optional.of(field);
+        walker.countSteps(wanted.size());
+        for (int index = 0; index < wanted.size(); index++) {
+            if (wanted.get(index).test(field)) {
+                found.put(index, field);
+            }
         }
     }
 
@@ -181,7 +192,7 @@ final class FieldFinder implements FieldHandler {
     }
 
     /**
-     * Compares a member of a bitfield with the field wanted.
+     * Compares a member of a bitfield with the fields wanted.
      *
      * @param type its type
      */
@@ -204,12 +215,21 @@ final class FieldFinder implements FieldHandler {
     }
 
     /**
-     * Tells whether the place wanted is passed.
+     * Tells whether every place wanted is passed.
      *
      * @return true to stop
      */
     @Override
     public boolean isDone() {
-        return last.isPresent() && new FieldPlace(texts.toString(), bits, 0, 0).isAfter(last.get());
+        if (last.isEmpty()) {
+            return false;
+        }
+        walker.countCopy(texts.length());
+        FieldPlace current = new FieldPlace(texts.toString(), bits, 0, 0);
+        // A place that is passed stays so: each one is compared once more than needed at most.
+        while (passed < last.size() && current.isAfter(last.get(passed))) {
+            passed++;
+        }
+        return passed == last.size();
     }
 }

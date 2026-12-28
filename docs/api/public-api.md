@@ -142,6 +142,7 @@ public final class WsgdCodec {
 | After failure | The position is the initial one. Bytes between it and the limit may have changed |
 | Map | Read only, never changed. May hold `null` values. A `null` key gives the code `INVALID_KEY` |
 | Message identifier | If the header chooses the content, the map must give the identifier, with the key that it has in the chosen case, such as `header.kind`. Missing, or given for two messages: `IDENTIFIER_REQUIRED`. Without any case for it: `NO_MATCHING_CASE` |
+| Total length | Computed: the map may leave it out. A wrong value is replaced, with `LENGTH_REPLACED`. If it is a sum of several fields, the map must give all of them, or all but one: otherwise `LENGTH_REQUIRED`. If they do not match the content, or if the field is too small: `LENGTH_INCONSISTENT` |
 | Read-only buffer | `ReadOnlyBufferException` |
 | Failure | `EncodeException` |
 | Requirements | FR-ENC-001 to FR-ENC-022 |
@@ -317,7 +318,7 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `UNKNOWN_ENUM_VALUE` | `WARNING` | A number is not a member of its enum | FR-DEC-010, FR-ENC-011 |
 | `UNUSUAL_BOOLEAN` | `WARNING` | A boolean is neither 0 nor 1 | AMB-03 |
 | `NO_MATCHING_CASE` | `WARNING` | No case of a switch matches, and there is no default | AMB-15 |
-| `REMAINING_BYTES` | `WARNING` | Bytes remain at the end of the message | FR-DEC-021 |
+| `REMAINING_BYTES` | `WARNING` | Bytes remain at the end of the message, after its content | FR-DEC-021 |
 | `HEADER_LENGTH_MISMATCH` | `WARNING` | The header does not have the stated length | FR-DEC-024 |
 | `LENGTH_REPLACED` | `WARNING` | A length in the map was wrong and was computed | FR-ENC-004 |
 | `UNUSED_KEY` | `WARNING` | A key matches no field of the message | FR-ENC-012 |

@@ -119,7 +119,7 @@ class DecodingContractTest {
         ByteBuffer buffer = Message.bytes("01 23 ff ff");
         DecodeResult result = codec.decode(buffer);
         assertEquals("a=1, b=2 | DISCARDED_BITS@12, REMAINING_BYTES@16", Message.show(result));
-        assertEquals("2 bytes remain after the content of the message",
+        assertEquals("bytes remain after the content of the message: 2",
                 result.diagnostics().kept().getLast().text());
         assertEquals(Optional.empty(), result.diagnostics().kept().getLast().location());
         assertEquals(4, buffer.position());

@@ -73,7 +73,7 @@ public final class CodecOptions {
     }
 
     /**
-     * Sets the charset of the strings in messages. No effect yet: messages are not processed in this version.
+     * Sets the charset of the strings in messages.
      *
      * @param charset the charset
      * @return a changed copy, never {@code null}

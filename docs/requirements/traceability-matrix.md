@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Status: accepted. Version: 0.1.0.
+Status: accepted. Version: 0.2.0.
 
 One row for each of the 106 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
@@ -174,20 +174,20 @@ A dash means that no specific decision or threat applies.
 | Threats linked to at least one requirement | 26 of 26 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
-## 10. Codes tested after version 0.1.0
+## 10. Codes tested after version 0.2.0
 
-These codes can arise when loading, but need parts that come later.
+These codes can arise when loading or decoding, but need parts that come later.
 
 | Code | Waits for | Planned version |
 |---|---|---|
 | `EVALUATION_FAILED`, `INVALID_FORMAT` | Evaluation of expressions | 0.4.0 |
-| `ARITHMETIC_OVERFLOW` | Tested for numbers written in the text; for results, evaluation of expressions | 0.4.0 |
+| `ARITHMETIC_OVERFLOW` | Tested for numbers written in the text and for transformations; for results, evaluation of expressions | 0.4.0 |
 | `LENGTH_MAY_BE_REQUIRED` | Analysis of lengths | 0.5.0 |
 
 ## 11. State of the requirements
 
 State of the 73 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 38 are verified in full, and 35 in part.
+to date with the code: 43 are verified in full, and 30 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -198,10 +198,10 @@ cites a requirement.
 | FR-DSC-002 | `ConstructSyntaxTest`, `MatrixLoadingTest`, `ModelContentTest` | Full | - |
 | FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
 | FR-DSC-004 | `DescriptionFaultsTest` | Partial | A field that exists, but cannot be reached from the place that names it |
-| FR-DSC-005 | `MatrixLoadingTest` | Partial | Same map with and without the construct; `error` and `fatal` when they are reached |
+| FR-DSC-005 | `IgnoredConstructTest`, `MatrixLoadingTest` | Full | - |
 | FR-DSC-006 | `MainTypeDecodingTest`, `MatrixLoadingTest`, `RefusedMessageTest` | Partial | Error when encoding reaches the construct |
 | FR-DSC-007 | `IncludeTest` | Full | - |
-| FR-DSC-008 | `MatrixLoadingTest` | Partial | Hidden field in the map, when decoding and encoding |
+| FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest` | Partial | Encoding from the map |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-010 | `DescriptionFaultsTest`, `ModelContentTest` | Partial | A value that must be calculated |
 | FR-MAP-001 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
@@ -211,10 +211,10 @@ cites a requirement.
 | FR-MAP-005 | `MainTypeDecodingTest` | Partial | Branches of `if` |
 | FR-MAP-006 | `StructureDecodingTest` | Full | - |
 | FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei` |
-| FR-DEC-001 | `DecodingContractTest`, `StructureDecodingTest` | Full | - |
+| FR-DEC-001 | `DecodingContractTest`, `ReadmeExampleTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
 | FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `MainTypeDecodingTest`, `StructureDecodingTest` | Full | - |
-| FR-DEC-004 | `MainTypeDecodingTest` | Full | - |
+| FR-DEC-004 | `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-006 | `DecodingContractTest`, `MainTypeDecodingTest` | Partial | Content up to the end, before the trailer |
 | FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
@@ -227,11 +227,11 @@ cites a requirement.
 | FR-DEC-018 | `BasicTypeDecodingTest` | Full | - |
 | FR-DEC-020 | `BitReaderTest`, `DecodingContractTest` | Full | - |
 | FR-DEC-021 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
-| FR-DEC-022 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
+| FR-DEC-022 | `DecodingContractTest`, `DecodingFuzz`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
 | FR-DEC-024 | `MainTypeDecodingTest` | Full | - |
 | FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Full | - |
-| FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | Codes of the messages, and `LENGTH_MAY_BE_REQUIRED` |
+| FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest` | Partial | `LENGTH_MAY_BE_REQUIRED`, and codes of encoding |
 | FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Diagnostics of encoding |
 | FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs and of encoding |
 | FR-DIA-004 | `DecodingContractTest`, `MainTypeDecodingTest`, `WsgdCodecTest`, `WsgdExceptionTest` | Partial | Failures of encoding |
@@ -240,14 +240,14 @@ cites a requirement.
 | FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
 | FR-CFG-004 | `MatrixLoadingTest` | Full | - |
 | FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Full | - |
-| QR-PER-002 | `WsgdCodecTest` | Partial | Second decoding without reading the description |
-| QR-INT-001 | `ReadmeExampleTest` | Partial | Decoding a message and reading a value |
-| QR-REL-001 | `LoadingFuzz`, `SyntaxErrorTest` | Partial | Decoding and encoding. The hour of fuzzing runs before the release |
+| QR-PER-002 | `WsgdCodecTest` | Full | - |
+| QR-INT-001 | `ReadmeExampleTest` | Full | - |
+| QR-REL-001 | `DecodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Partial | Encoding. The hours of fuzzing run before the release |
 | QR-REL-002 | `DecodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Partial | Encoding |
 | QR-REL-003 | `DecodingContractTest`, `WsgdCodecTest` | Partial | Encoding |
-| QR-SEC-001 | `BitReaderTest`, `DecodingContractTest` | Partial | Fuzzing of decoding, then writing |
-| QR-SEC-002 | `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
-| QR-SEC-003 | `BitReaderTest`, `RefusedMessageTest` | Partial | Sizes read in the message |
+| QR-SEC-001 | `BitReaderTest`, `DecodingContractTest`, `DecodingFuzz` | Partial | Writing |
+| QR-SEC-002 | `DecodingFuzz`, `DocumentedCodesTest`, `IncludeTest`, `LimitGuardTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
+| QR-SEC-003 | `BitReaderTest`, `DecodingFuzz`, `RefusedMessageTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `TransformationTest` | Partial | Arithmetic operators |
 | QR-SEC-006 | `TransformationTest` | Partial | Texts of the later constructs and of encoding |
@@ -255,16 +255,16 @@ cites a requirement.
 | QR-SEC-008 | `DiagnosticTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Partial | Keys of the maps |
 | QR-SEC-010 | `DecodingContractTest`, `DiagnosticCollectorTest` | Full | - |
 | QR-MNT-003 | `PropertyRunnerTest` | Full | - |
-| QR-MNT-005 | `ArchitectureTest` | Partial | Packages that process messages: none yet |
+| QR-MNT-005 | `ArchitectureTest` | Partial | Packages that encode and evaluate: none yet |
 
 Requirements verified by the build or by a review, without a test class:
 
 | Requirement | Verified by | State | Remains |
 |---|---|---|---|
 | QR-INT-002 | Javadoc check and review | Full | - |
-| QR-SEC-011 | Search for vulnerabilities in each pull request | Partial | The bill of materials is a file of the release check; it is not yet attached to a release |
-| QR-MNT-001 | JaCoCo, each build | Partial | Core: it has no code yet |
-| QR-MNT-002 | PIT, before each release | Partial | Core: it has no code yet |
+| QR-SEC-011 | Search for vulnerabilities in each pull request, and workflow `release` | Partial | The workflow that attaches the bill of materials runs for the first time with version 0.2.0 |
+| QR-MNT-001 | JaCoCo, each build | Full | - |
+| QR-MNT-002 | PIT, before each release | Full | - |
 | QR-MNT-004 | Checkstyle, each build | Full | - |
 | QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
 | QR-FLX-002 | Maven Enforcer, each build | Full | - |

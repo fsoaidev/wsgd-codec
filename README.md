@@ -3,9 +3,9 @@
 A Java library that decodes and encodes binary messages from descriptions in the
 Wireshark Generic Dissector (WSGD) format: `.wsgd` and `.fdesc` files.
 
-Status: version 0.1.0 loads a description and checks it. It does not decode nor
-encode messages yet: decoding comes with 0.2.0, and encoding with 0.3.0. Before
-1.0.0, the API may change from one minor version to the next.
+Status: version 0.2.0 decodes messages of a fixed structure. It does not encode
+yet: encoding comes with 0.3.0. Before 1.0.0, the API may change from one minor
+version to the next.
 
 ## Example
 
@@ -82,20 +82,79 @@ INFO IGNORED_CONSTRUCT: 'MSG_TITLE' has no effect in this library
 `uint61` in place of `uint16` for the humidity, the result would be
 `greenhouse.fdesc:11:3: UNDEFINED_NAME: type 'uint61' is not defined`.
 
+### Decoding
+
+This code decodes a message with the same description:
+
+```java
+static List<String> decode(Path protocolFile, String hexadecimal) {
+    WsgdCodec codec = WsgdCodec.load(protocolFile);
+    ByteBuffer message = ByteBuffer.wrap(HexFormat.ofDelimiter(" ").parseHex(hexadecimal));
+    List<String> lines = new ArrayList<>();
+    try {
+        DecodeResult result = codec.decode(message);
+        result.values().forEach((key, value) -> lines.add(key + " = " + value));
+        for (Diagnostic one : result.diagnostics().kept()) {
+            lines.add(one.level() + " " + one.code() + " " + one.key().orElse("") + ": " + one.text());
+        }
+    } catch (DecodeException e) {
+        lines.add(e.code() + " " + e.key().orElse("") + ": " + e.getMessage());
+    }
+    return lines;
+}
+```
+
+Result for the message `01 05 00 eb ff ff`:
+
+```text
+header.kind = climate
+header.sensor = 5
+temperature = 23.5
+humidity = null
+```
+
+The two bytes `00 eb` are 235, multiplied by 0.1. The humidity is `null` because
+its two bytes hold the value 65535, which means "not provided" (`ns`).
+
+Result for `02 05 03 00`, whose door sensor is unusual and which is one byte too
+long:
+
+```text
+header.kind = door
+header.sensor = 5
+open = true
+WARNING UNUSUAL_BOOLEAN open: the boolean is neither 0 nor 1: it is taken as true
+WARNING REMAINING_BYTES : bytes remain after the content of the message: 1
+```
+
+Decoding is tolerant: check the diagnostics before you rely on a value. A message
+that is too short, such as `01 05 00`, gives an error instead:
+`TRUNCATED_MESSAGE temperature: the message ends too early: 16 bits needed, 8 bits left`.
+
 A loaded description never changes, and threads can share it. The contracts are
 in the [public API](docs/api/public-api.md).
+
+### What version 0.2.0 does not decode yet
+
+- Conditions, loops, variables, functions, position commands and decoders
+- Arrays and texts whose size depends on another field, or on the end of the
+  message
+- Switches inside a structure: only the main type can be a switch
+
+Such a construct gives a `WARNING` when loading. Decoding a message that reaches
+it fails with the code `UNSUPPORTED_CONSTRUCT`: it never gives a wrong value.
 
 ## Installation
 
 JDK 25 is needed. The library is not on Maven Central yet. From a copy of this
-repository at the tag `0.1.0`, `./mvnw install` puts it in the local Maven
+repository at the tag `0.2.0`, `./mvnw install` puts it in the local Maven
 repository. Then:
 
 ```xml
 <dependency>
     <groupId>io.github.fsoaidev</groupId>
     <artifactId>wsgd-codec</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 

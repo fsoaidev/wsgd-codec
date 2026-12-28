@@ -1,6 +1,6 @@
 # Context, stakeholders and actors
 
-Status: accepted. Version: 0.1.0.
+Status: accepted. Version: 0.2.0.
 
 Terms in *italics* on first use are defined in the [glossary](glossary.md).
 

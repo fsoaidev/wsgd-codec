@@ -177,7 +177,7 @@ final class ContentDecoder {
         skip(reader.bitsToNextByte());
         long remaining = reader.remaining() / Byte.SIZE;
         if (remaining > 0) {
-            report(DiagnosticCode.REMAINING_BYTES, remaining + " bytes remain after the content of the message",
+            report(DiagnosticCode.REMAINING_BYTES, "bytes remain after the content of the message: " + remaining,
                     keys.path(), reader.position());
         }
     }
@@ -195,9 +195,29 @@ final class ContentDecoder {
                 case Statement.ByteOrderChange change -> order = change.order();
                 case Statement.ReportedProblem _ -> report(DiagnosticCode.REPORTED_BY_DESCRIPTION,
                         "the description reports a problem", keys.path(), reader.position());
-                default -> throw unsupported("this command");
+                default -> throw unsupported(nameOf(statement));
             }
         }
+    }
+
+    /**
+     * Names a statement that is not handled yet (FR-DSC-006).
+     *
+     * @param statement the statement
+     * @return its name, as the start of a sentence
+     */
+    private static String nameOf(Statement statement) {
+        return switch (statement) {
+            case Statement.Variable _ -> "'var'";
+            case Statement.Assignment _ -> "'set'";
+            case Statement.If _ -> "'if'";
+            case Statement.Loop _ -> "a loop";
+            case Statement.Invocation _ -> "'call'";
+            case Statement.DecoderChange _ -> "'decoder'";
+            case Statement.PositionMark _, Statement.PositionMove _ -> "a position command";
+            // The others are switches: the commands that end a loop or a function are never reached before it.
+            default -> "a switch inside another type";
+        };
     }
 
     /**
@@ -315,7 +335,7 @@ final class ContentDecoder {
                 limits.leaveStructure();
             }
             // An alias is never found here: the resolver follows them.
-            case TypeDefinition.Switch _, TypeDefinition.Alias _ -> throw unsupported("a switch");
+            case TypeDefinition.Switch _, TypeDefinition.Alias _ -> throw unsupported("a switch inside another type");
         }
     }
 
@@ -366,7 +386,7 @@ final class ContentDecoder {
         for (Statement statement : bitfield.members()) {
             begin(statement);
             if (!(statement instanceof Statement.Field member)) {
-                throw unsupported("this command");
+                throw unsupported(nameOf(statement));
             }
             ResolvedType type = shared.types().resolve(member.type(), member.location());
             refuseLater(type.specifications());

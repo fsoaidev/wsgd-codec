@@ -1,6 +1,6 @@
 # Construct matrix
 
-Status: accepted. Version: 0.1.0.
+Status: accepted. Version: 0.2.0.
 
 This matrix lists every construct found in the WSGD documentation and states
 what the library does with it. Sources are listed in [context](context.md),

@@ -26,13 +26,13 @@ package WsgdStructure {
 
     /* Engine layer */
     part def MessageDecoder {
-        doc /* Walks the description and reads the buffer. */
+        doc /* Reads the buffer, for each field of the walk. */
     }
     part def MessageEncoder {
-        doc /* Walks the description and writes the buffer. */
+        doc /* Chooses the message from the map, then writes the buffer, for each field of the walk. */
     }
     part def ExpressionEvaluator {
-        doc /* Evaluates expressions and functions; keeps variables for one operation. */
+        doc /* Walks a content, for decoding as for encoding. Evaluates expressions and functions; keeps variables for one operation. */
         port environment : EnvironmentPort;
     }
     part def LengthSolver {
@@ -116,7 +116,7 @@ package WsgdStructure {
         dependency from loader to spi, model, lengthSolver, failure, diagnostics, limits;
         dependency from decoder to model, evaluator, converter, keys, bits, failure, diagnostics, limits;
         dependency from encoder to model, evaluator, lengthSolver, converter, keys, bits, failure, diagnostics, limits;
-        dependency from evaluator to model, bits, failure, diagnostics, limits;
+        dependency from evaluator to model, converter, keys, bits, failure, diagnostics, limits;
         dependency from lengthSolver to model, failure;
         dependency from converter to model, bits, failure;
         dependency from bits to limits, failure;

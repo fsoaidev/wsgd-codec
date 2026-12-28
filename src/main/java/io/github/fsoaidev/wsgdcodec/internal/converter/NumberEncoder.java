@@ -25,9 +25,16 @@ import java.math.RoundingMode;
  * Finds the raw value of a number to write: the reverse of {@link NumberConverter}.
  *
  * <p>Calculations are exact, then rounded once to the nearest raw value (FR-ENC-008). With binary floats, 23.5
- * divided by 0.1 could otherwise give 234.
+ * divided by 0.1 could otherwise give 234. A reader does round its own calculation, twice: so the neighbours of the
+ * result are compared too, with the very calculation of the reader.
  */
 public final class NumberEncoder {
+
+    /** A number much larger than any finite value. */
+    private static final BigDecimal FARTHEST = BigDecimal.TEN.pow(1000);
+
+    /** Largest number of neighbours tried in each direction. The two roundings of a reader move the value less. */
+    private static final int TRIED_NEIGHBOURS = 4;
 
     /** Not used: this class has only static methods. */
     private NumberEncoder() {
@@ -100,7 +107,8 @@ public final class NumberEncoder {
         if (raw.bitLength() >= Long.SIZE || !type.canHold(raw.longValue())) {
             throw MapValue.doesNotFit("the value is outside the bounds of the field");
         }
-        return raw.longValue();
+        return quantum instanceof Long && offset instanceof Long ? raw.longValue()
+                : nearest(type, raw.longValue(), exact(value), quantum, offset).longValue();
     }
 
     /**
@@ -113,15 +121,79 @@ public final class NumberEncoder {
      * @return the raw value, rounded to the size of the type
      */
     private static Double rawFloat(BasicType type, Number value, Number quantum, Number offset) {
-        boolean isTransformed = quantum.doubleValue() != 1 || offset.doubleValue() != 0;
-        if (value instanceof Double number && (!isTransformed || !Double.isFinite(number))) {
+        if (value instanceof Double number && (!Double.isFinite(number)
+                || offset.doubleValue() == 0 && (number == 0 || quantum.doubleValue() == 1))) {
             // Exact: the calculation below would lose the sign of -0, and cannot take NaN.
-            double raw = isTransformed ? number / quantum.doubleValue() : number;
+            double raw = number / quantum.doubleValue();
             return fitted(type, raw, type.bits() == Float.SIZE ? (float) raw : raw);
         }
         BigDecimal raw = exact(value).subtract(exact(offset)).divide(exact(quantum), MathContext.DECIMAL128);
         // Each one rounds once: a float64 rounded to a float32 could be rounded twice.
-        return fitted(type, 0, type.bits() == Float.SIZE ? raw.floatValue() : raw.doubleValue());
+        double rounded = fitted(type, 0, type.bits() == Float.SIZE ? raw.floatValue() : raw.doubleValue());
+        return nearest(type, rounded, exact(value), quantum, offset).doubleValue();
+    }
+
+    /**
+     * Moves to a neighbour as long as a reader would get a nearer value from it.
+     *
+     * @param type an integer or a float
+     * @param start the raw value found by the exact calculation
+     * @param wanted value of the map
+     * @param quantum the quantum
+     * @param offset the offset
+     * @return the best raw value
+     */
+    private static Number nearest(BasicType type, Number start, BigDecimal wanted, Number quantum, Number offset) {
+        Number best = start;
+        BigDecimal distance = distance(start, wanted, quantum, offset);
+        for (int direction = -1; direction <= 1; direction += 2) {
+            Number next = start;
+            for (int count = 0; count < TRIED_NEIGHBOURS && distance.signum() != 0; count++) {
+                next = neighbour(type, next, direction);
+                BigDecimal found = distance(next, wanted, quantum, offset);
+                if (found.compareTo(distance) < 0) {
+                    best = next;
+                    distance = found;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Gives the next raw value.
+     *
+     * @param type an integer or a float
+     * @param raw a raw value
+     * @param direction 1 for the next higher one, -1 for the next lower one
+     * @return the raw value, or the same one at the end of the type
+     */
+    private static Number neighbour(BasicType type, Number raw, int direction) {
+        if (type.isInteger()) {
+            long next = raw.longValue() + direction;
+            return Long.signum(Long.compare(next, raw.longValue())) == direction && type.canHold(next) ? next : raw;
+        }
+        double limit = direction * Double.POSITIVE_INFINITY;
+        double next = type.bits() == Float.SIZE
+                ? Math.nextAfter(raw.floatValue(), limit) : Math.nextAfter(raw.doubleValue(), limit);
+        return Double.isInfinite(next) ? raw : next;
+    }
+
+    /**
+     * Measures how far a reader would be from the value of the map.
+     *
+     * @param raw a raw value
+     * @param wanted value of the map
+     * @param quantum the quantum
+     * @param offset the offset
+     * @return the distance
+     */
+    private static BigDecimal distance(Number raw, BigDecimal wanted, Number quantum, Number offset) {
+        double read = NumberConverter.transform(raw, quantum, offset).doubleValue();
+        // A result that overflows for the reader is farther than any other.
+        BigDecimal value = Double.isInfinite(read) ? FARTHEST.multiply(new BigDecimal(Math.signum(read)))
+                : new BigDecimal(read);
+        return value.subtract(wanted).abs();
     }
 
     /**

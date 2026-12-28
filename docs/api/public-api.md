@@ -141,6 +141,7 @@ public final class WsgdCodec {
 | After success | The position is just after the message |
 | After failure | The position is the initial one. Bytes between it and the limit may have changed |
 | Map | Read only, never changed. May hold `null` values. A `null` key gives the code `INVALID_KEY` |
+| Message identifier | If the header chooses the content, the map must give the identifier, with the key that it has in the chosen case, such as `header.kind`. Missing, or given for two messages: `IDENTIFIER_REQUIRED`. Without any case for it: `NO_MATCHING_CASE` |
 | Read-only buffer | `ReadOnlyBufferException` |
 | Failure | `EncodeException` |
 | Requirements | FR-ENC-001 to FR-ENC-022 |
@@ -386,7 +387,8 @@ E (encode).
 | `UNKNOWN_ENUM_MEMBER` | E | The name is not a member of the enum | FR-ENC-011 |
 | `VALUE_DOES_NOT_FIT` | E | The field cannot hold the value, or a reader would get another one | FR-ENC-009 |
 | `VALUE_OUT_OF_RANGE` | E | The value, once rounded for the field, is outside its ranges | FR-ENC-010 |
-| `IDENTIFIER_REQUIRED` | E | The message identifier is missing | FR-ENC-022 |
+| `IDENTIFIER_REQUIRED` | E | The message identifier is missing, or several are given | FR-ENC-022 |
+| `NO_MATCHING_CASE` | E | No case of the main type has the message identifier, and there is no default | FR-ENC-022 |
 | `LENGTH_REQUIRED` | E | Several lengths are possible, or none can be deduced, and the map gives none | FR-ENC-006, FR-ENC-007 |
 | `LENGTH_INCONSISTENT` | E | The length does not match the content, or no length matches it | FR-ENC-006, FR-ENC-007 |
 | `BRANCH_CHANGED_BY_LENGTH` | E | A computed length changes a condition already used | FR-ENC-014 |

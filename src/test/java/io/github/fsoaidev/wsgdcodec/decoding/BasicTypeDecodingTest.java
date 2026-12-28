@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
+import io.github.fsoaidev.wsgdcodec.testing.Message;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

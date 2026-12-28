@@ -88,7 +88,8 @@ class ArchitectureTest {
                     "model", "evaluator", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
             Map.entry("encoder", Set.of(
                     "model", "evaluator", "length", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
-            Map.entry("evaluator", Set.of("model", "bits", "failure", "diagnostics", "limits")),
+            Map.entry("evaluator", Set.of(
+                    "model", "converter", "keys", "bits", "failure", "diagnostics", "limits")),
             Map.entry("length", Set.of("model", "failure")),
             Map.entry("converter", Set.of("model", "bits", "failure")),
             Map.entry("bits", Set.of("failure", "limits")),

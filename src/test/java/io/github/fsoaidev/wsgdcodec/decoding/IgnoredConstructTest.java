@@ -21,6 +21,7 @@ import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticLevel;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
+import io.github.fsoaidev.wsgdcodec.testing.Message;
 import java.util.Collections;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

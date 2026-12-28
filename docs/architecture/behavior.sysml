@@ -59,7 +59,7 @@ package WsgdBehavior {
         then action openOperation { doc /* Note the initial position. Create the state of this call. */ }
         then action indexMap { doc /* Read the keys, check the indexes against the limits, and count the elements of each array. */ }
         then action computeKnownLengths { doc /* Compute the lengths that depend only on element counts, so that conditions can use them. */ }
-        then action selectMainType { doc /* Use the main type, or the one of the given direction. */ }
+        then action selectMainType { doc /* Use the main type, or the one of the given direction. If the header chooses its content, find the case whose own identifier is in the map: none or several is an error. */ }
         then action writeContent {
             doc /* From the start of the message, repeat for each field met. */
             first start;

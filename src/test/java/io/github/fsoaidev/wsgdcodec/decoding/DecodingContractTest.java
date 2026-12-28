@@ -30,6 +30,7 @@ import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostics;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.api.option.Limit;
+import io.github.fsoaidev.wsgdcodec.testing.Message;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;

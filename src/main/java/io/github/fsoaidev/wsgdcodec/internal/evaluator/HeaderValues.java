@@ -13,8 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.github.fsoaidev.wsgdcodec.internal.decoder;
+package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
@@ -24,7 +25,7 @@ import java.util.List;
 /**
  * Values of the header of one message, as the settings of the protocol file see them. Used by one thread.
  */
-final class HeaderValues implements ValueObserver {
+public final class HeaderValues implements ValueObserver {
 
     /** Values, in the order of the message. */
     private final List<Value> values = new ArrayList<>();
@@ -35,10 +36,10 @@ final class HeaderValues implements ValueObserver {
     /**
      * Creates an empty header.
      *
-     * @param limits counts the searches
+     * @param options limits of the application
      */
-    HeaderValues(LimitGuard limits) {
-        this.limits = limits;
+    public HeaderValues(CodecOptions options) {
+        this.limits = new LimitGuard(options);
     }
 
     /**
@@ -48,7 +49,7 @@ final class HeaderValues implements ValueObserver {
      * @param content the value, as {@link ValueObserver} gives it
      * @param bitOffset offset of its first bit
      */
-    record Value(String key, Object content, long bitOffset) {
+    public record Value(String key, Object content, long bitOffset) {
     }
 
     /**
@@ -69,14 +70,12 @@ final class HeaderValues implements ValueObserver {
      * @param reference the name
      * @return its value
      */
-    Value find(Expression.Reference reference) {
+    public Value find(Expression.Reference reference) {
         // An expression can hold any number of names.
         limits.countSteps(values.size());
         String name = nameOf(reference);
         for (Value value : values.reversed()) {
-            // The number that makes a key unique is not a part of the name.
-            String key = value.key().replaceAll("#\\d+", "");
-            if (key.equals(name) || key.endsWith("." + name)) {
+            if (isNamed(value.key(), name)) {
                 if (value.content() instanceof byte[]) {
                     // Raw data has no value in an expression (F-10).
                     break;
@@ -88,13 +87,26 @@ final class HeaderValues implements ValueObserver {
     }
 
     /**
+     * Tells whether a name designates a field.
+     *
+     * @param key key of the field
+     * @param name name that an expression uses, as {@link #nameOf} gives it
+     * @return true if the name is the full one, or the end of it
+     */
+    public static boolean isNamed(String key, String name) {
+        // The number that makes a key unique is not a part of the name.
+        String full = key.replaceAll("#\\d+", "");
+        return full.equals(name) || full.endsWith("." + name);
+    }
+
+    /**
      * Creates the failure of a value that cannot be used here.
      *
      * @param expression the value
      * @return the failure, to be thrown
      */
-    static CodecFailure unsupported(Expression expression) {
-        return ContentDecoder.because("a value that is neither a simple field of the header nor a plain one")
+    public static CodecFailure unsupported(Expression expression) {
+        return Unsupported.because("a value that is neither a simple field of the header nor a plain one")
                 .location(expression.location()).build();
     }
 
@@ -104,7 +116,7 @@ final class HeaderValues implements ValueObserver {
      * @param reference the name
      * @return the text
      */
-    private static String nameOf(Expression.Reference reference) {
+    public static String nameOf(Expression.Reference reference) {
         StringBuilder name = new StringBuilder();
         for (Expression.Segment segment : reference.segments()) {
             if (!name.isEmpty()) {

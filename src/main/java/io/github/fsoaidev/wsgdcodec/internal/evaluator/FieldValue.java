@@ -13,21 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.github.fsoaidev.wsgdcodec.internal.decoder;
+package io.github.fsoaidev.wsgdcodec.internal.evaluator;
+
+import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
 
 /**
- * Receives the values as the expressions see them (AMB-16).
+ * Value of a field made of bits.
+ *
+ * @param content the value for the map, with what must be said about it
+ * @param inExpressions the value that the expressions see (AMB-16): a {@code Long} or a {@code Double}
  */
-@FunctionalInterface
-interface ValueObserver {
-
-    /**
-     * Receives a value.
-     *
-     * @param key key of the field
-     * @param value a {@code Long} for an integer, a boolean or an enum, a {@code Double}, a {@code String}, or bytes;
-     *     never {@code null}, since a no-statement value is given as it is in the message
-     * @param bitOffset offset of its first bit
-     */
-    void accept(String key, Object value, long bitOffset);
+public record FieldValue(Converted content, Number inExpressions) {
 }

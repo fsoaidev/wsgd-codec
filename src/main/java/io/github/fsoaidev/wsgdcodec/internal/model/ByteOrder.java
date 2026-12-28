@@ -27,5 +27,18 @@ public enum ByteOrder {
     LITTLE_ENDIAN,
 
     /** The order of the machine that runs the library. */
-    AS_HOST
+    AS_HOST;
+
+    /**
+     * Gives the order as the JDK names it.
+     *
+     * @return the order
+     */
+    public java.nio.ByteOrder toJava() {
+        return switch (this) {
+            case BIG_ENDIAN -> java.nio.ByteOrder.BIG_ENDIAN;
+            case LITTLE_ENDIAN -> java.nio.ByteOrder.LITTLE_ENDIAN;
+            case AS_HOST -> java.nio.ByteOrder.nativeOrder();
+        };
+    }
 }

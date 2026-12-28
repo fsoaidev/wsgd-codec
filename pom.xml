@@ -569,6 +569,105 @@
             </build>
         </profile>
 
+        <!-- Publication on Maven Central: see CONTRIBUTING.md. The goal "package" needs no key. The goal "deploy" signs with
+             MAVEN_GPG_KEY and MAVEN_GPG_PASSPHRASE. It sends nothing with -DskipUpload=true. -->
+        <profile>
+            <id>publish</id>
+            <properties>
+                <!-- The release check did all this on the same commit. Here, less code runs beside the secrets. -->
+                <skipTests>true</skipTests>
+                <jacoco.skip>true</jacoco.skip>
+                <spotbugs.skip>true</spotbugs.skip>
+                <checkstyle.skip>true</checkstyle.skip>
+                <!-- Otherwise a trial would leave a false release in the local repository. -->
+                <maven.install.skip>true</maven.install.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.5.0</version>
+                        <configuration>
+                            <!-- Files that the tools of the build write for themselves. -->
+                            <excludes>
+                                <exclude>*.txt</exclude>
+                                <exclude>*.tokens</exclude>
+                                <exclude>**/*.interp</exclude>
+                            </excludes>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.12.0</version>
+                        <configuration>
+                            <!-- The exported packages only. The plugin would add the generated parsers, given as files. -->
+                            <excludePackageNames>io.github.fsoaidev.wsgdcodec.internal.*</excludePackageNames>
+                            <doclint>all</doclint>
+                            <additionalOptions>
+                                <additionalOption>-Xdoclint/package:-io.github.fsoaidev.wsgdcodec.internal.loader.generated</additionalOption>
+                            </additionalOptions>
+                            <failOnWarnings>true</failOnWarnings>
+                            <!-- No date, no site, no language of the machine: the archive is reproducible. -->
+                            <notimestamp>true</notimestamp>
+                            <locale>en</locale>
+                            <bottom>Copyright 2026 fsoaidev. Licensed under the Apache License, Version 2.0.</bottom>
+                            <detectLinks>false</detectLinks>
+                            <detectJavaApiLink>false</detectJavaApiLink>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadoc</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <configuration>
+                            <!-- Signs in Java: the key stays in the environment, and is never written to the disk. -->
+                            <signer>bc</signer>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>sign</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <deploymentName>${project.artifactId} ${project.version}</deploymentName>
+                            <!-- Stops once Maven Central has checked the bundle. A person publishes it. -->
+                            <autoPublish>false</autoPublish>
+                            <waitUntil>validated</waitUntil>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
         <!-- Fuzzing, one hour for each class of src/fuzz/java (ADR 0020). -->
         <profile>
             <id>fuzz</id>

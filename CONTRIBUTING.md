@@ -20,6 +20,7 @@ You need JDK 25. The Maven Wrapper downloads the right version of Maven.
 | `./mvnw license:format` | Adds missing licence headers |
 | `./mvnw clean verify -P release-check` | Adds the mutation score and the bill of materials |
 | `config/sysml/check-model.sh` | Checks the SysML model, on Linux |
+| `config/release/try-publication.sh` | Rehearses the publication on Linux, with a key made for the trial. Sends nothing |
 | `./mvnw clean test -P fuzz` | Fuzzing, one hour for each class of `src/fuzz/java` |
 
 On Windows, use `mvnw.cmd`.
@@ -71,3 +72,28 @@ whoever finds it: a user, a review, fuzzing or a release check.
   for example `feat(parser): parse enum definitions`.
 - Versions follow [Semantic Versioning](https://semver.org/). Tags have no `v`
   prefix.
+
+## Release
+
+For the project owner. A version published on Maven Central can never be changed nor
+removed ([ADR 0027](docs/adr/0027-publication.md)).
+
+1. Merge the pull request that sets the version in the POM, the date of the archives
+   and the changelog.
+2. Start the workflow `release-check` on `main`, and wait until every job succeeds.
+3. Tag this commit, and publish the release on GitHub. The workflow `release` attaches
+   the bill of materials.
+4. Start the workflow `publish` from `main`, with the tag. It refuses a tag that differs
+   from the version of the POM, a `SNAPSHOT` version, and a commit without a successful
+   `release-check`.
+5. Approve the job in the environment `maven-central`. It signs the files, sends them,
+   and waits until Maven Central has checked them.
+6. Look at the deployment on the [portal](https://central.sonatype.com/publishing/deployments),
+   then click on "Publish". If the workflow failed or if something is wrong, click on
+   "Drop" instead: nothing is public yet.
+7. Try the version from an empty project.
+
+The environment `maven-central` holds four secrets, `MAVEN_GPG_KEY`,
+`MAVEN_GPG_PASSPHRASE`, `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`, and one variable,
+`GPG_KEY_FINGERPRINT`. It needs the approval of the project owner, and accepts the
+branch `main` only.

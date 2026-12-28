@@ -145,12 +145,13 @@ class ModelContentTest {
                 """);
     }
 
-    /** A little endian order is accepted on whole bytes, on types without a fixed size, and as big endian elsewhere. */
+    /** Little endian is accepted on whole bytes, on types that can fit in one byte, and without a fixed size. */
     @Test
     void acceptsByteOrdersThatHaveAMeaning() {
         loadContent("""
                 uint24{byte_order=little_endian} a; string{byte_order=little_endian} b;
                 uint12{byte_order=big_endian} c; float64{byte_order=little_endian} d;
+                uint7{byte_order=little_endian} e; bool1{byte_order=little_endian} f;
                 """);
     }
 

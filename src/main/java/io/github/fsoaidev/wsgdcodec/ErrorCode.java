@@ -52,10 +52,10 @@ public enum ErrorCode {
     /** A limit was reached; see {@code WsgdException.limit()}. Used when loading, decoding or encoding. */
     LIMIT_EXCEEDED,
 
-    /** An excluded construct was reached. Used when decoding or encoding. */
+    /** A construct that is excluded, or not handled yet, was reached. Used when decoding or encoding. */
     UNSUPPORTED_CONSTRUCT,
 
-    /** Little endian on bits that do not form whole bytes. Used when loading, decoding or encoding. */
+    /** Little endian on several bytes that are not whole. Used when loading, decoding or encoding. */
     UNSUPPORTED_BYTE_ORDER,
 
     /** The description needs a direction. Used when decoding or encoding. */

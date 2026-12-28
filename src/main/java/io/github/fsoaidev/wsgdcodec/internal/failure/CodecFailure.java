@@ -119,6 +119,21 @@ public final class CodecFailure extends RuntimeException {
     }
 
     /**
+     * Adds what the place of its detection did not know.
+     *
+     * @param location place in the description, if any
+     * @param key key of the field, if any
+     * @param currentOffset offset to use if the failure has none
+     * @return a complete failure, with the same stack trace
+     */
+    public CodecFailure locatedAt(Optional<SourceLocation> location, Optional<String> key, long currentOffset) {
+        CodecFailure complete = because(code, getMessage()).limit(exceededLimit).location(location.orElse(null))
+                .key(key.orElse(null)).bitOffset(offset == null ? currentOffset : offset).causedBy(getCause());
+        complete.setStackTrace(getStackTrace());
+        return complete;
+    }
+
+    /**
      * Collects what is known about a failure. Used by one thread, for one failure.
      */
     public static final class Builder {

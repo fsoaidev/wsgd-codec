@@ -10,8 +10,10 @@ from one minor version to the next.
 
 - Check of the SysML model in continuous integration.
 - The bill of materials is attached to each release on GitHub.
-- Reading of bits, conversion of values, keys and limits of an operation, not yet
-  used by the API.
+- `decode` reads a message into a map: basic types, enums, bitfields, structures,
+  arrays of fixed size and aliases, with byte orders and no-statement values.
+- A `WARNING` at load for each construct that this version does not handle yet.
+  Decoding fails if it reaches one.
 
 ## [0.1.0] - 2026-12-27
 

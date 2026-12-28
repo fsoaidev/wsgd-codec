@@ -15,24 +15,32 @@
  */
 package io.github.fsoaidev.wsgdcodec;
 
+import io.github.fsoaidev.wsgdcodec.internal.decoder.MessageDecoder;
 import io.github.fsoaidev.wsgdcodec.internal.diagnostics.DiagnosticCollector;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.loader.DescriptionLoader;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
+import java.nio.ByteBuffer;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.SequencedMap;
 
 /**
  * A loaded description with its options.
  *
  * <p>Immutable: threads can share it. The files of the description are read once, by {@code load}.
  *
- * <p>This version checks descriptions. Decoding comes with version 0.2.0, and encoding with version 0.3.0.
+ * <p>This version loads descriptions and decodes messages. Encoding comes with version 0.3.0.
  */
 public final class WsgdCodec {
 
-    /** The description. */
-    private final Description description;
+    /** Names stated by the description. */
+    private final ProtocolInfo protocol;
+
+    /** Decodes the messages. */
+    private final MessageDecoder decoder;
 
     /** Diagnostics emitted while loading. */
     private final Diagnostics loadDiagnostics;
@@ -48,7 +56,8 @@ public final class WsgdCodec {
      * @param options options of the application
      */
     private WsgdCodec(Description description, Diagnostics loadDiagnostics, CodecOptions options) {
-        this.description = description;
+        this.protocol = description.protocol();
+        this.decoder = new MessageDecoder(description, options);
         this.loadDiagnostics = loadDiagnostics;
         this.options = options;
     }
@@ -112,12 +121,41 @@ public final class WsgdCodec {
     }
 
     /**
+     * Decodes one message, from the position of a buffer.
+     *
+     * <p>The limit is at or after the end of the message. After success, the position is at the end of the message.
+     * After a failure, it has not moved. Nothing else changes in the buffer, and its byte order has no effect.
+     *
+     * @param buffer holds the message
+     * @return the values and the diagnostics, never {@code null}
+     * @throws DecodeException if the message cannot be decoded, or if the description needs a direction
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public DecodeResult decode(ByteBuffer buffer) {
+        return decode(buffer, Optional.empty());
+    }
+
+    /**
+     * Decodes one message sent in the given direction. The direction has no effect if the description has a single
+     * main type. Otherwise same as {@link #decode(ByteBuffer)}.
+     *
+     * @param buffer holds the message
+     * @param direction side that sent the message
+     * @return the values and the diagnostics, never {@code null}
+     * @throws DecodeException if the message cannot be decoded
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public DecodeResult decode(ByteBuffer buffer, MessageDirection direction) {
+        return decode(buffer, Optional.of(direction));
+    }
+
+    /**
      * Names stated by the description.
      *
      * @return the names, empty for those that are not stated, never {@code null}
      */
     public ProtocolInfo protocol() {
-        return description.protocol();
+        return protocol;
     }
 
     /**
@@ -136,6 +174,28 @@ public final class WsgdCodec {
      */
     public CodecOptions options() {
         return options;
+    }
+
+    /**
+     * Decodes one message.
+     *
+     * @param buffer holds the message
+     * @param direction side that sent the message, if it is given
+     * @return the result
+     */
+    private DecodeResult decode(ByteBuffer buffer, Optional<MessageDirection> direction) {
+        DiagnosticCollector diagnostics = new DiagnosticCollector(options.limit(Limit.KEPT_DIAGNOSTICS));
+        try {
+            SequencedMap<String, Object> values = new LinkedHashMap<>();
+            int size = decoder.decode(buffer, direction, values, diagnostics::add);
+            DecodeResult result = new DecodeResult(values, diagnostics.snapshot());
+            buffer.position(buffer.position() + size);
+            return result;
+        } catch (CodecFailure failure) {
+            DecodeException exception = new DecodeException(details(failure, diagnostics.snapshot()));
+            exception.setStackTrace(failure.getStackTrace());
+            throw exception;
+        }
     }
 
     /**

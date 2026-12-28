@@ -38,25 +38,16 @@ public enum Limit {
      */
     TEXT_NESTING(200),
 
-    /**
-     * Nesting depth of structures and function calls in a message. No effect yet: messages are not
-     * processed in this version.
-     */
+    /** Nesting depth of structures, dimensions of arrays and function calls in a message. */
     MESSAGE_NESTING(64),
 
-    /**
-     * Iterations of all loops, and elements of all arrays, in one operation. No effect yet: messages are
-     * not processed in this version.
-     */
+    /** Iterations of all loops, and elements of all arrays, in one operation. */
     LOOP_ITERATIONS(1_000_000),
 
-    /** Evaluation steps in one operation. No effect yet: messages are not processed in this version. */
+    /** Fields, commands and evaluation steps processed in one operation. Long names count for several. */
     EVALUATION_STEPS(10_000_000),
 
-    /**
-     * Entries in one value map. A key counts for one entry for each 100 characters that it starts. No effect
-     * yet: messages are not processed in this version.
-     */
+    /** Entries in one value map. A key counts for one entry for each 100 characters that it starts. */
     MAP_ENTRIES(1_000_000),
 
     /**

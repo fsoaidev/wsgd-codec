@@ -63,6 +63,7 @@ Verified by the tests of FR-MAP-001, FR-MAP-003.
 | Case | Rule | Example of keys |
 |---|---|---|
 | Unnamed field | Adds no segment; its content takes the place of its parent | `speed` |
+| Unnamed single value | The key of its parent, which is empty for the main type | `parent`, or an empty key |
 | Unnamed array | Only the index of the element | `[0].x`, or `parent[0].x` |
 | Field in a loop | The name takes the index of the iteration, starting at 0 | `sample[0]`, `sample[1]` |
 | Structure in a loop | Same | `block[1].size` |

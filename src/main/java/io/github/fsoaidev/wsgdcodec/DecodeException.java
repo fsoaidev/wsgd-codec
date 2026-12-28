@@ -18,7 +18,7 @@ package io.github.fsoaidev.wsgdcodec;
 import java.io.Serial;
 
 /**
- * A message cannot be decoded. Not thrown yet: messages are not processed in this version.
+ * A message cannot be decoded.
  */
 public final class DecodeException extends WsgdException {
 

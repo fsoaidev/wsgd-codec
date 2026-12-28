@@ -28,6 +28,9 @@ public final class LimitGuard {
     /** Number of characters of a key that count for one entry of the map. */
     static final int KEY_CHARACTERS_PER_ENTRY = 100;
 
+    /** Number of characters copied that count for one step. */
+    static final int CHARACTERS_PER_STEP = 10;
+
     /** Highest values allowed. */
     private final CodecOptions options;
 
@@ -39,6 +42,9 @@ public final class LimitGuard {
 
     /** Structures that are being processed, one inside the other. */
     private long depth;
+
+    /** Statements processed, and names copied. */
+    private long steps;
 
     /**
      * Creates a guard for one operation.
@@ -71,7 +77,17 @@ public final class LimitGuard {
         iterations = add(iterations, count, Limit.LOOP_ITERATIONS);
     }
 
-    /** Enters a structure. */
+    /**
+     * Counts a step of the processing. Structures without data would otherwise do any amount of work on a short
+     * message, when each one holds several others.
+     *
+     * @param characters length of the name or of the key that this step copies, 0 if there is none
+     */
+    public void countStep(int characters) {
+        steps = add(steps, 1L + characters / CHARACTERS_PER_STEP, Limit.EVALUATION_STEPS);
+    }
+
+    /** Enters a structure, or a dimension of an array. */
     public void enterStructure() {
         depth = add(depth, 1, Limit.MESSAGE_NESTING);
     }

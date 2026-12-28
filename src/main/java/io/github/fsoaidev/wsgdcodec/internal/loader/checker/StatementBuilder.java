@@ -142,6 +142,9 @@ final class StatementBuilder {
      */
     private Optional<Statement> build(StatementContext syntax, Holder holder) {
         SourceLocation location = expressions.locate(syntax);
+        if (isForLater(syntax)) {
+            remarks.notYet("'" + syntax.getStart().getText() + "'", location);
+        }
         return switch (syntax) {
             case FieldStatementContext field -> {
                 reportHidden(field.HIDE(), location);
@@ -199,6 +202,23 @@ final class StatementBuilder {
                 remarks.ignored(syntax.getStart().getText(), location);
                 yield Optional.empty();
             }
+        };
+    }
+
+    /**
+     * Tells whether the operations do not handle a statement yet. The variables and {@code set} are reported where
+     * they are built, since a bitfield can hold them too. The commands that only stand in a loop or in a function are
+     * reported with it.
+     *
+     * @param syntax the statement
+     * @return true if an operation that reaches it fails
+     */
+    private static boolean isForLater(StatementContext syntax) {
+        return switch (syntax) {
+            case InlineSwitchContext _, InlineSwitchExprContext _, IfStatementContext _, WhileStatementContext _,
+                    DoStatementContext _, LoopStatementContext _, CallStatementContext _,
+                    DecoderStatementContext _, NamedPositionContext _, MovePositionContext _ -> true;
+            default -> false;
         };
     }
 
@@ -373,6 +393,7 @@ final class StatementBuilder {
      */
     private Statement variable(VarStatementContext syntax, SourceLocation location) {
         reportHidden(syntax.HIDE(), location);
+        remarks.notYet("'var'", location);
         FieldType.Named type = types.variable(syntax.typeUse());
         String name = syntax.word().getText();
         registry.declareField(name, expressions.locate(syntax.word()));
@@ -387,6 +408,7 @@ final class StatementBuilder {
      * @return the statement
      */
     private Statement assignment(SetStatementContext syntax, SourceLocation location) {
+        remarks.notYet("'set'", location);
         Expression.Reference target = expressions.reference(syntax.reference());
         return new Statement.Assignment(target, expressions.build(syntax.expression()), location);
     }

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: accepted. Version: 0.2.0.
+Status: accepted. Version: 0.3.0.
 
 The model is written in the textual notation of SysML v2. The `.sysml` files are
 the reference; this page helps to read them. In case of a difference, the model

@@ -3,9 +3,8 @@
 A Java library that decodes and encodes binary messages from descriptions in the
 Wireshark Generic Dissector (WSGD) format: `.wsgd` and `.fdesc` files.
 
-Status: version 0.2.0 decodes messages of a fixed structure. It does not encode
-yet: encoding comes with 0.3.0. Before 1.0.0, the API may change from one minor
-version to the next.
+Status: version 0.3.0 decodes and encodes messages of a fixed structure. Before
+1.0.0, the API may change from one minor version to the next.
 
 ## Example
 
@@ -131,32 +130,78 @@ Decoding is tolerant: check the diagnostics before you rely on a value. A messag
 that is too short, such as `01 05 00`, gives an error instead:
 `TRUNCATED_MESSAGE temperature: the message ends too early: 16 bits needed, 8 bits left`.
 
+### Encoding
+
+This code encodes a map with the same description:
+
+```java
+static List<String> encode(Path protocolFile, Map<String, ?> values) {
+    WsgdCodec codec = WsgdCodec.load(protocolFile);
+    ByteBuffer message = ByteBuffer.allocate(64);
+    List<String> lines = new ArrayList<>();
+    try {
+        EncodeResult result = codec.encode(values, message);
+        lines.add(HexFormat.ofDelimiter(" ").formatHex(message.array(), 0, result.writtenBytes()));
+        for (Diagnostic one : result.diagnostics().kept()) {
+            lines.add(one.level() + " " + one.code() + " " + one.key().orElse("") + ": " + one.text());
+        }
+    } catch (EncodeException e) {
+        lines.add(e.code() + " " + e.key().orElse("") + ": " + e.getMessage());
+    }
+    return lines;
+}
+```
+
+The keys and the types are those that decoding gives. Result for the map
+`{header.kind=climate, header.sensor=5, temperature=23.5}`:
+
+```text
+01 05 00 eb ff ff
+```
+
+This is the first message of the previous section, to the byte. The humidity is not in
+the map, so its no-statement value is written. A field without such a value is written
+as 0. A mistake in a key gives a warning, as in
+`{header.kind=climate, header.sensor=5, temprature=23.5}`:
+
+```text
+01 05 00 00 ff ff
+WARNING UNUSED_KEY temprature: the key 'temprature' matches no field of the message
+```
+
+The library never guesses which message to write. Without `header.kind`, the result is
+`IDENTIFIER_REQUIRED header.kind: the map does not give the message identifier`.
+
+If the description has a `MSG_TOTAL_LENGTH`, the length is computed: leave it out of the
+map.
+
 A loaded description never changes, and threads can share it. The contracts are
 in the [public API](docs/api/public-api.md).
 
-### What version 0.2.0 does not decode yet
+### What version 0.3.0 does not handle yet
 
 - Conditions, loops, variables, functions, position commands and decoders
 - Arrays and texts whose size depends on another field, or on the end of the
   message
 - Switches inside a structure: only the main type can be a switch
 
-Such a construct gives a `WARNING` when loading. Decoding a message that reaches
-it fails with the code `UNSUPPORTED_CONSTRUCT`: it never gives a wrong value.
+Such a construct gives a `WARNING` when loading. An operation that reaches it fails
+with the code `UNSUPPORTED_CONSTRUCT`: it never gives a wrong value or a wrong message.
 
 ## Installation
 
-JDK 25 is needed. The library is not on Maven Central yet. From a copy of this
-repository at the tag `0.2.0`, `./mvnw install` puts it in the local Maven
-repository. Then:
+JDK 25 is needed. The library is on Maven Central, from version 0.3.0:
 
 ```xml
 <dependency>
     <groupId>io.github.fsoaidev</groupId>
     <artifactId>wsgd-codec</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
 </dependency>
 ```
+
+With modules, add `requires io.github.fsoaidev.wsgdcodec;` to `module-info.java`. Each
+file is signed.
 
 ## Limits of use
 

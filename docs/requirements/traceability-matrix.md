@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Status: accepted. Version: 0.2.0.
+Status: accepted. Version: 0.3.0.
 
 One row for each of the 107 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
@@ -175,7 +175,7 @@ A dash means that no specific decision or threat applies.
 | Threats linked to at least one requirement | 28 of 28 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
-## 10. Codes tested after version 0.2.0
+## 10. Codes tested after version 0.3.0
 
 These codes can arise when loading or decoding, but need parts that come later.
 
@@ -187,7 +187,7 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 93 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 63 are verified in full, and 30 in part.
+to date with the code: 65 are verified in full, and 28 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -231,8 +231,8 @@ cites a requirement.
 | FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
 | FR-DEC-024 | `MainTypeDecodingTest` | Full | - |
 | FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Full | - |
-| FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
-| FR-ENC-002 | `ValueEncodingTest` | Full | - |
+| FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-004 | `RoundTripPropertyTest`, `TotalLengthEncodingTest` | Partial | Computed arrays and loops |
 | FR-ENC-005 | `TotalLengthEncodingTest` | Partial | Computed arrays and loops |
@@ -241,15 +241,15 @@ cites a requirement.
 | FR-ENC-008 | `NumberEncoderTest`, `ValueEncodingTest` | Partial | Transformation by an expression |
 | FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-010 | `ValueEncodingTest` | Partial | Bounds that must be calculated |
-| FR-ENC-011 | `EncodingContractTest`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
-| FR-ENC-012 | `EncodingContractTest` | Full | - |
-| FR-ENC-014 | `MainTypeEncodingTest` | Partial | Branches inside a content |
+| FR-ENC-011 | `EncodingContractTest`, `EncodingFuzz`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-012 | `EncodingContractTest`, `ReadmeExampleTest` | Full | - |
+| FR-ENC-014 | `EncodingFuzz`, `MainTypeEncodingTest`, `RoundTripFuzz` | Partial | Branches inside a content |
 | FR-ENC-015 | `BitWriterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-018 | `EncodingContractTest` | Partial | Internal frames, reading functions, and the code `NOT_ENCODABLE` |
-| FR-ENC-019 | `BitWriterTest`, `EncodingContractTest`, `TotalLengthEncodingTest` | Full | - |
-| FR-ENC-020 | `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
+| FR-ENC-019 | `BitWriterTest`, `EncodingContractTest`, `EncodingFuzz`, `TotalLengthEncodingTest` | Full | - |
+| FR-ENC-020 | `ReadmeExampleTest`, `RoundTripFuzz`, `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
 | FR-ENC-021 | `ValueEncodingTest` | Full | - |
-| FR-ENC-022 | `MainTypeEncodingTest` | Full | - |
+| FR-ENC-022 | `MainTypeEncodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `EncodingContractTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
 | FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `EncodingContractTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs |
@@ -261,15 +261,15 @@ cites a requirement.
 | FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Full | - |
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
-| QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `LoadingFuzz`, `SyntaxErrorTest` | Partial | Fuzzing of encoding, and the hours of fuzzing run before the release |
+| QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
 | QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |
 | QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
-| QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest` | Partial | Fuzzing of encoding |
+| QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz` | Full | - |
 | QR-SEC-002 | `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `IncludeTest`, `LimitGuardTest`, `MapValueTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, evaluation, texts and internal frames |
-| QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
+| QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `TransformationTest` | Partial | Arithmetic operators |
-| QR-SEC-006 | `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |
+| QR-SEC-006 | `DecodingContractTest`, `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |
 | QR-SEC-007 | `ArchitectureTest` | Full | - |
 | QR-SEC-008 | `DiagnosticTest`, `EncodingContractTest`, `EnumConverterTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Full | - |
 | QR-SEC-010 | `DecodingContractTest`, `DiagnosticCollectorTest` | Full | - |

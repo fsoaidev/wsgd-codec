@@ -6,21 +6,35 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+This version encodes messages, for the descriptions that version 0.2.0 decodes. It is
+the first one on Maven Central.
+
 ### Added
 
-- `WsgdCodec.encode` and `EncodeResult`: write a message from a map, for the
-  descriptions that decoding handles.
+- `WsgdCodec.encode` and `EncodeResult`: write a message from a map. The map must give
+  the identifier of the message. A missing value is written as its no-statement value,
+  or as 0. Nothing is cut or guessed: a value that a reader would not get back is
+  refused.
 - The total length of a message is computed when encoding, or checked when several
   fields give it. The diagnostic `LENGTH_MAY_BE_REQUIRED` announces it at load.
 - Error code `NO_MATCHING_CASE`.
+- Publication on Maven Central, with sources, Javadoc and signatures.
 - The Javadoc gives the types of the values and the form of the keys.
+- Encoding example in the README, run as a test.
+- Fuzzing of encoding and of round trips, with guard bytes around each message.
 
 ### Changed
 
 - `toString()` of an exception also gives the code, the key, the offset and the place,
   with names escaped. `getMessage()` stays the same.
+- `toString()` of a `DecodeResult` gives the number of values, no longer the values
+  themselves: they could reach a log by accident. Use `values()` to show them.
 - `SourceLocation.toString()` gives `file:line:column`, with the name of the file
   escaped.
+- A minor version may add components to the records: applications do not call their
+  constructors.
 
 ### Fixed
 
@@ -105,7 +119,8 @@ There is no usable code yet.
 
 - Requirements, architecture, decision records, threat model and public API.
 
-[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.3.0...HEAD
+[0.3.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.2...0.1.0
 [0.0.2]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.1...0.0.2

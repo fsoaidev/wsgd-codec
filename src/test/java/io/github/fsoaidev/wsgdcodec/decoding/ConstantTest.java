@@ -240,8 +240,7 @@ class ConstantTest {
      */
     @ParameterizedTest
     @ValueSource(strings = {"const uint8 A::a = to_integer(\"1\");", "const string A::a = shark::plugin_dir;",
-            "const uint8 A::z = to_integer(\"1\"); const uint8 A::a = A::z + 1;", "const uint8 A::a = system::bits;",
-            "const string A::a = \"C:\\data\";"})
+            "const uint8 A::z = to_integer(\"1\"); const uint8 A::a = A::z + 1;", "const uint8 A::a = system::bits;"})
     void announcesWhatItCannotCalculate(String constant) {
         String definitions = CONSTANTS + constant + " struct Other { uint8{q=A::a} a; }";
         WsgdCodec unused = Message.codec(definitions + " struct Body { uint8 a; }");
@@ -253,13 +252,14 @@ class ConstantTest {
         assertEquals(Optional.of("b.a"), error.key());
     }
 
-    /** An escape without meaning is announced where it is, whatever holds the text (AMB-24). */
+    /** A backslash is a plain character, and deserves no diagnostic (AMB-24). */
     @Test
-    void announcesUnknownEscapes() {
-        WsgdCodec codec = Message.codec("byte_order big_endian; struct Other { if (\"\\n\" == \"\\a\") { } }"
-                + " struct Body { }");
-        assertEquals(1, codec.loadDiagnostics().kept().stream()
-                .filter(one -> one.text().startsWith("an escape other than \\n,")).count());
+    void acceptsBackslashes() {
+        WsgdCodec codec = Message.codec("byte_order big_endian; const string A::a = \"C:\\dossier\\\";"
+                + " const uint8 A::b = A::a + \"\\n\" == \"C:\\dossier\\\\n\"; struct Body { uint8{max=A::b} a; }");
+        assertEquals("", Message.show(codec.loadDiagnostics()));
+        assertEquals("a=1", Message.decode(codec, "01"));
+        assertEquals("VALUE_OUT_OF_RANGE a@0", Message.show(codec.decode(Message.bytes("02")).diagnostics()));
     }
 
     /** The work of the loading is limited: the exact number of steps passes, and one less fails (QR-SEC-002). */

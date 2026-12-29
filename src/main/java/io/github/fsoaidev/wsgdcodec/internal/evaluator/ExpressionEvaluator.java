@@ -83,8 +83,7 @@ final class ExpressionEvaluator {
         return switch (expression) {
             case Expression.IntegerValue number -> (Object) number.value();
             case Expression.FloatValue number -> number.value();
-            case Expression.TextValue text -> counted(text.content().orElseThrow(() ->
-                    Unsupported.because("this escape in a text").location(text.location()).build()));
+            case Expression.TextValue text -> counted(text.content());
             case Expression.ConstantName name -> counted(constants.apply(name.name()).orElseThrow(() ->
                     Unsupported.because("the calculation of this constant").location(name.location()).build()));
             case Expression.Reference field -> counted(fields.apply(field));

@@ -173,7 +173,6 @@ class MainTypeDecodingTest {
     @CsvSource(delimiter = '|', textBlock = """
             Any(kind + 1) | case 1 : uint8 a;
             Any(rows[kind]) | case 1 : uint8 a;
-            Any("a\\a") | case "a" : uint8 a;
             Any(to_integer("1")) | case 1 : uint8 a;
             Any(Limits::later) | case 1 : uint8 a;
             Any(kind) | case Limits::later : uint8 a; case 1 : uint8 b;
@@ -216,7 +215,7 @@ class MainTypeDecodingTest {
     }
 
     /**
-     * Constants, texts with escapes and calculations choose a content too (FR-DSC-010).
+     * Constants, texts with backslashes and calculations choose a content too (FR-DSC-010).
      *
      * @param main value of the setting
      * @param cases the cases
@@ -224,7 +223,8 @@ class MainTypeDecodingTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             Any(Limits::one) | case 1 : uint8 a;
-            Any("\\n") | case "\\n" : uint8 a;
+            Any("\\n") | case "n" : uint8 b; case "\\n" : uint8 a;
+            Any("C:\\" + "#") # "note" | case "C:\\" : uint8 b; case "C:\\#" : uint8 a;
             Any("a" + "b") | case "ab" : uint8 a;
             Any(2 - Limits::one) | case 1 : uint8 a;
             Any(kind) | case Limits::one : uint8 a; case 1 : uint8 b;

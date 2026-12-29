@@ -85,6 +85,14 @@ class ExpressionEvaluatorTest {
             (-2) ** 63                   @ -9223372036854775808
             3 ** 39                      @ 4052555153018976267
             2 ** 3 ** 2                  @ 512
+            2 ** -1                      @ 0
+            (-2) ** -3                   @ 0
+            high ** low                  @ 0
+            1 ** -1                      @ 1
+            1 ** low                     @ 1
+            (-1) ** -1                   @ -1
+            (-1) ** -2                   @ 1
+            (-1) ** low                  @ 1
             2 ** 2 ** 3 / 2              @ 128
             2 * 3 ** 2                   @ 18
             -2 ** 2                      @ 4
@@ -131,8 +139,9 @@ class ExpressionEvaluatorTest {
             half + 1                     @ 1.5
             1 - half                     @ 0.5
             half ** 2                    @ 0.25
-            2 ** -1                      @ 0.5
-            (-2) ** -3                   @ -0.125
+            2.0 ** -1                    @ 0.5
+            2 ** -1.0                    @ 0.5
+            (-2.0) ** -3                 @ -0.125
             4 ** half                    @ 2.0
             2.0 ** 3                     @ 8.0
             -half                        @ -0.5
@@ -255,16 +264,13 @@ class ExpressionEvaluatorTest {
             "b" > "a"                    @ 1
             "a" >= "b"                   @ 0
             "\uFF5E" < "\uD83D\uDE00"    @ 1
-            "\\"\\\\"                    @ "\\
+            "C:\\temp"                    @ C:\\temp
+            "C:\\dossier\\" + "\\n"         @ C:\\dossier\\\\n
+            "\\\\" == "\\" + "\\"           @ 1
+            "\\t" == "t"                  @ 0
             """)
     void handlesTexts(String text, String expected) {
         assertEquals(expected, evaluate(text).toString());
-    }
-
-    /** The three escapes that have no visible form. */
-    @Test
-    void replacesEscapes() {
-        assertEquals("\n\r\t.", evaluate("\"\\n\\r\\t.\""));
     }
 
     /**
@@ -329,7 +335,6 @@ class ExpressionEvaluatorTest {
             word ** 2                    @ EVALUATION_FAILED   @ 9
             1 + to_integer(1)            @ UNSUPPORTED_CONSTRUCT @ 5
             1 + system::bits             @ UNSUPPORTED_CONSTRUCT @ 5
-            1 && "\\a"                   @ UNSUPPORTED_CONSTRUCT @ 6
             """)
     void refusesWhatHasNoResult(String text, ErrorCode code, int column) {
         CodecFailure failure = assertThrows(CodecFailure.class, () -> evaluate(text));

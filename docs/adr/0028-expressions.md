@@ -36,8 +36,9 @@ seen at once. The rules are given below.
 - Good: a wrong condition cannot come from an overflow or from a mix of kinds
 - Bad: a description that relies on a silent conversion is refused by the operation that
   reaches it
-- Bad: some rules may differ from WSGD. They are compared with it when that becomes
-  possible (QR-COM-001)
+- Good: compared with WSGD on 2026-12-29, most calculations give the same result. The
+  rules were changed where WSGD showed a clear one, and the differences that stay are on
+  purpose. All of them are listed below (QR-COM-001)
 
 ### Confirmation
 
@@ -86,7 +87,7 @@ value (AMB-16).
 | `/` on integers | Rounds toward 0 | `-7 / 2` is `-3` |
 | `%` | Integers only. Takes the sign of the left operand | `-7 % 2` is `-1` |
 | An integer with a float | The integer becomes a float | `3.0 / 4` is `0.75` |
-| `**` | Groups from the right (AMB-27). Two integers give an exact integer; a negative exponent gives a float | `2 ** 3 ** 2` is `512`; `2 ** -1` is `0.5` |
+| `**` | Groups from the right (AMB-27). Two integers give an exact integer. With a negative exponent, it is rounded toward 0, as for `/` | `2 ** 3 ** 2` is `512`; `2 ** -1` is `0`; `2.0 ** -1` is `0.5` |
 | `<<` | Integers only. A multiplication by a power of two: beyond 64 bits, `ARITHMETIC_OVERFLOW` | `-1 << 3` is `-8` |
 | `>>` | Integers only. Keeps the sign | `-8 >> 1` is `-4` |
 | `&` `^` <code>&#124;</code> `~` | Integers only, on 64 bits | `~0` is `-1` |
@@ -98,14 +99,14 @@ value (AMB-16).
 `n != 0 && 10 / n > 2` never divides by zero.
 
 **What has no result** gives `EVALUATION_FAILED`: a division or a remainder by 0, on
-integers as on floats; a shift by less than 0 or by more than 63; an operand of the wrong
+integers as on floats; 0 with a negative exponent; a shift by less than 0 or by more than 63; an operand of the wrong
 kind; a number compared with a text; a result that is infinite or not a number, while the
 operands are finite; a name that has no value at this point; an index outside the array.
 A field can itself hold an infinite value or NaN: these follow IEEE 754.
 
-**Texts.** Five escapes have a meaning (AMB-24): `\n`, `\r`, `\t`, `\\` and `\"`. A text
-with another one gives a `WARNING` at load, and an error when it is reached. A text
-is limited by `TEXT_LENGTH`.
+**Texts.** A backslash is a plain character, and the first quote always ends the text
+(AMB-24). So `"\t"` has two characters, `"C:\temp\"` is complete, and a text cannot hold a
+quote. A text is limited by `TEXT_LENGTH`.
 
 **Work.** Each value and each operator counts for one step of `EVALUATION_STEPS`; a text
 counts for its length too. An expression uses the stack only as deep as its text is
@@ -135,4 +136,36 @@ nested, which `TEXT_NESTING` limits.
 - Global data follow the same rules, are not in the map, and start again with each reading
   of the message: once to read the header, once for the content.
 
-Project owner decision: points validated on 2026-12-29 for version 0.4.0.
+**Comparison with WSGD.** The project owner ran 56 calculations, and texts, on 2026-12-29:
+plugin built for Wireshark 5.0.0, used with Wireshark 5.0.1. 45 calculations give the
+same result. Priorities, and the way operators are grouped, are confirmed (AMB-27).
+
+Two rules of this decision were changed to follow what was observed:
+
+| Case | Before | Now, as WSGD |
+|---|---|---|
+| Two integers with a negative exponent | A float: `2 ** -1` was `0.5` | An integer: `2 ** -1` is `0` |
+| A backslash in a text | Started an escape | Is a plain character |
+
+These differences stay, since a wrong value in silence is worse than an error:
+
+| Case | WSGD | Library |
+|---|---|---|
+| `+` or `**` beyond 64 bits | Wrong value | `ARITHMETIC_OVERFLOW` |
+| Shift outside 0 to 63 | Wrong value | `EVALUATION_FAILED` |
+| `1.0 / 0` | `inf` | `EVALUATION_FAILED` |
+| Integer divided by 0, or its remainder | `tshark` stops abnormally | `EVALUATION_FAILED` |
+
+WSGD refuses these, and the library accepts them. A description made for WSGD does not
+hold them, so its meaning does not change:
+
+- the operators `~` and `!`
+- a `? :` inside another one without parentheses
+- an integer given to a float variable
+- `3.0` given to an integer variable
+
+Not compared, and chosen to agree with the rest: `1 ** -1`, `(-1) ** -1`, `0 ** -1`, a
+negative exponent with a float, and the backslashes of a `.wsgd` file.
+
+Project owner decision: points validated on 2026-12-29 for version 0.4.0, then changed the
+same day after this comparison.

@@ -291,7 +291,7 @@ public final class ConstantCalculator {
         return switch (value) {
             case Long number -> new Expression.IntegerValue(number, location);
             case Double number -> new Expression.FloatValue(number, location);
-            default -> new Expression.TextValue(Optional.of((String) value), location);
+            default -> new Expression.TextValue((String) value, location);
         };
     }
 
@@ -305,7 +305,7 @@ public final class ConstantCalculator {
         return switch (expression) {
             case Expression.IntegerValue number -> Optional.of(number.value());
             case Expression.FloatValue number -> Optional.of(number.value());
-            case Expression.TextValue text -> text.content().map(Object.class::cast);
+            case Expression.TextValue text -> Optional.of(text.content());
             default -> Optional.empty();
         };
     }

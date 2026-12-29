@@ -27,7 +27,8 @@ walk a model in memory, or generate code?
 
 Chosen option: "Interpret an immutable model", because safety and simplicity
 matter more than speed here. The model can be prepared at load, with names
-resolved and constants computed, which removes most of the cost.
+resolved and constants computed, which removes most of the cost. Constants are computed
+just after the loading, in a step of their own: see [ADR 0029](0029-constants-at-load.md).
 
 ### Consequences
 

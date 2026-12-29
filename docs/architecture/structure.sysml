@@ -32,7 +32,7 @@ package WsgdStructure {
         doc /* Chooses the message from the map, then writes the buffer, for each field of the walk. */
     }
     part def ExpressionEvaluator {
-        doc /* Walks a content, for decoding as for encoding. Evaluates expressions and functions; keeps variables for one operation. */
+        doc /* Walks a content, for decoding as for encoding. Evaluates expressions and functions; keeps variables for one operation. Calculates the constants once, after the loading. */
         port environment : EnvironmentPort;
     }
     part def LengthSolver {
@@ -112,7 +112,7 @@ package WsgdStructure {
            api.optionTypes, and three types of api that depend on nothing: the error codes, the direction
            and the protocol names. These parts and spi never use api nor an internal component.
            Only the API uses the public exceptions. */
-        dependency from api to spi, model, loader, decoder, encoder, failure, diagnostics;
+        dependency from api to spi, model, loader, evaluator, decoder, encoder, failure, diagnostics;
         dependency from loader to spi, model, lengthSolver, failure, diagnostics, limits;
         dependency from decoder to model, evaluator, lengthSolver, converter, keys, bits, failure, diagnostics, limits;
         dependency from encoder to model, evaluator, lengthSolver, converter, keys, bits, failure, diagnostics, limits;

@@ -64,6 +64,9 @@ package WsgdAllocation {
     satisfy decoding.reportDiscardedBits by project.codec.decoder;
     satisfy decoding.checkHeaderLength by project.codec.decoder;
     satisfy decoding.resolveAliases by project.codec.loader.checker;
+    satisfy decoding.refuseImpossibleResults by project.codec.evaluator;
+    satisfy decoding.checkAssignedValues by project.codec.evaluator;
+    satisfy decoding.checkAssignedValues by project.codec.converter;
 
     /* Encoding */
     satisfy encoding.encodeMessage by project.codec.encoder;
@@ -93,6 +96,8 @@ package WsgdAllocation {
     satisfy encoding.reportInvalidDefaults by project.codec.encoder;
     satisfy encoding.reportInvalidDefaults by project.codec.diagnostics;
     satisfy encoding.requireMessageIdentifier by project.codec.encoder;
+    satisfy encoding.encodeLoops by project.codec.encoder;
+    satisfy encoding.encodeLoops by project.codec.evaluator;
 
     /* Diagnostics and errors */
     satisfy reporting.describeDiagnostics by project.codec.diagnostics;

@@ -49,7 +49,7 @@ flowchart TB
     failure["FailureSignal"]
     limits["LimitGuard"]
   end
-  api --> loader & decoder & encoder
+  api --> loader & evaluator & decoder & encoder
   loader --> solver & model
   decoder & encoder & evaluator & solver & converter --> model
   decoder --> evaluator & solver
@@ -124,9 +124,9 @@ Today, only the total length is computed: its fields are reserved, then filled.
    known before writing.
 2. A length in bytes is known only once the data is written. Its place is
    reserved, then filled.
-3. At the end, each condition that used a length is evaluated again. If the
-   result changes, encoding fails, because the message would not decode the same
-   way.
+3. A condition that uses the total length uses the value of the map. At the end, if
+   the content has another length, encoding fails, because the message would not decode
+   the same way ([ADR 0030](../adr/0030-content-chosen-by-written-values.md)).
 
 ## 6. Decisions behind the model
 
@@ -136,4 +136,7 @@ Today, only the total length is computed: its fields are reserved, then filled.
 | The decoder and the encoder walk the description at run time | [ADR 0011](../adr/0011-interpret-descriptions.md) |
 | Keys, inside `KeyBuilder` | [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
 | Default value, step `chooseValue` | [ADR 0016](../adr/0016-default-value-zero.md) |
+| Expressions, inside `ExpressionEvaluator` | [ADR 0028](../adr/0028-expressions.md) |
+| Constants, between the loader and the engine | [ADR 0029](../adr/0029-constants-at-load.md) |
+| Conditions and loops when encoding | [ADR 0030](../adr/0030-content-chosen-by-written-values.md) |
 | Inversion of expressions, inside `LengthSolver` | [ADR 0018](../adr/0018-invertible-length-expressions.md) |

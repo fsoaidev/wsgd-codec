@@ -2,7 +2,7 @@
 
 Status: accepted. Version: 0.3.0.
 
-One row for each of the 107 requirements: the components that satisfy it, the
+One row for each of the 110 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
 [allocation.sysml](../architecture/allocation.sysml), decisions from
 [docs/adr](../adr/README.md), and threats from the
@@ -29,13 +29,13 @@ A dash means that no specific decision or threat applies.
 | FR-DSC-001 | loadDescription | Must | `loader` | 0001, 0010 | - | U, E |
 | FR-DSC-002 | parseEveryConstruct | Must | `loader.parser` | 0005, 0010 | - | U, F |
 | FR-DSC-003 | locateSyntaxErrors | Must | `loader.parser` | 0010 | - | U, F |
-| FR-DSC-004 | checkDefinitions | Must | `loader.checker` | 0010, 0011 | - | U |
+| FR-DSC-004 | checkDefinitions | Must | `loader.checker` | 0010, 0011, 0028 | - | U |
 | FR-DSC-005 | reportSkippedConstructs | Must | `loader.checker`, `diagnostics` | 0005 | TH-26 | U, E |
 | FR-DSC-006 | deferUnsupportedConstructs | Must | `loader.checker`, `evaluator`, `decoder`, `encoder` | 0005 | - | U |
 | FR-DSC-007 | refuseIncludeCycles | Must | `loader.reader` | - | TH-05 | U |
 | FR-DSC-008 | ignoreHide | Must | `loader.checker` | 0005 | - | U |
 | FR-DSC-009 | exposeProtocolNames | Could | `api` | - | - | U |
-| FR-DSC-010 | checkNoStatementValues | Must | `loader.checker` | 0017 | - | U |
+| FR-DSC-010 | checkNoStatementValues | Must | `loader.checker` | 0017, 0029 | - | U |
 
 ## 3. Value map
 
@@ -68,8 +68,8 @@ A dash means that no specific decision or threat applies.
 | FR-DEC-012 | decodeArrays | Must | `decoder` | 0002 | - | U, P |
 | FR-DEC-013 | decodeSelectedContent | Must | `decoder` | 0011 | - | U, P |
 | FR-DEC-014 | decodeLoops | Should | `decoder` | 0011, 0015 | - | U, P |
-| FR-DEC-015 | evaluateExpressions | Must | `evaluator` | 0010, 0011 | - | U, P, F |
-| FR-DEC-016 | keepGlobalDataPerMessage | Should | `evaluator` | 0014 | - | U |
+| FR-DEC-015 | evaluateExpressions | Must | `evaluator` | 0010, 0011, 0028 | - | U, P, F |
+| FR-DEC-016 | keepGlobalDataPerMessage | Should | `evaluator` | 0014, 0028 | - | U |
 | FR-DEC-017 | moveWithinMessage | Should | `bits` | - | TH-12 | U, P, F |
 | FR-DEC-018 | returnSubProtocolBytes | Should | `decoder` | 0005, 0012 | - | U |
 | FR-DEC-019 | readThroughDecoders | Could | `decoder`, `bits` | 0011 | - | U, F |
@@ -79,6 +79,8 @@ A dash means that no specific decision or threat applies.
 | FR-DEC-023 | reportDiscardedBits | Should | `decoder` | - | - | U, P |
 | FR-DEC-024 | checkHeaderLength | Should | `decoder` | - | - | U |
 | FR-DEC-025 | resolveAliases | Must | `loader.checker` | 0017 | - | U |
+| FR-DEC-026 | refuseImpossibleResults | Must | `evaluator` | 0028, 0029 | TH-11 | U, P, F |
+| FR-DEC-027 | checkAssignedValues | Must | `evaluator`, `converter` | 0028 | TH-11 | U, P |
 
 ## 5. Encoding
 
@@ -96,8 +98,8 @@ A dash means that no specific decision or threat applies.
 | FR-ENC-010 | refuseOutOfRange | Must | `converter` | 0016 | - | U, P |
 | FR-ENC-011 | refuseWrongTypes | Must | `converter` | 0012 | TH-18 | U, P, F |
 | FR-ENC-012 | reportUnusedKeys | Must | `encoder`, `diagnostics` | - | - | U |
-| FR-ENC-013 | recomputeVariables | Must | `encoder`, `evaluator` | 0002 | - | U, P |
-| FR-ENC-014 | selectWrittenBranches | Must | `encoder` | 0003, 0018 | - | U, P |
+| FR-ENC-013 | recomputeVariables | Must | `encoder`, `evaluator` | 0002, 0030 | - | U, P |
+| FR-ENC-014 | selectWrittenBranches | Must | `encoder` | 0003, 0018, 0030 | - | U, P |
 | FR-ENC-015 | writeZeroPadding | Must | `bits` | - | TH-23 | U, P |
 | FR-ENC-016 | countElementsFromKeys | Must | `keys`, `encoder` | 0002 | - | U, P |
 | FR-ENC-017 | refuseConflictingWrites | Should | `bits` | - | - | U |
@@ -106,6 +108,7 @@ A dash means that no specific decision or threat applies.
 | FR-ENC-020 | roundTrip | Must | `encoder`, `decoder` | 0004, 0009 | - | P, E |
 | FR-ENC-021 | reportInvalidDefaults | Must | `encoder`, `diagnostics` | 0016 | - | U |
 | FR-ENC-022 | requireMessageIdentifier | Must | `encoder` | 0016 | - | U |
+| FR-ENC-023 | encodeLoops | Should | `encoder`, `evaluator` | 0030 | TH-06 | U, P, F |
 
 ## 6. Diagnostics and errors
 
@@ -144,7 +147,7 @@ A dash means that no specific decision or threat applies.
 | QR-SEC-002 | enforceLimits | Must | `limits` | 0011 | TH-01, TH-02, TH-03, TH-06, TH-07, TH-08, TH-14, TH-17 | U, F |
 | QR-SEC-003 | checkBeforeAllocation | Must | `limits`, `bits` | - | TH-13, TH-17 | U, F |
 | QR-SEC-004 | confineIncludes | Must | `loader.reader` | - | TH-04 | U, F |
-| QR-SEC-005 | exactArithmetic | Must | `evaluator` | 0012 | TH-11 | U, P, F |
+| QR-SEC-005 | exactArithmetic | Must | `evaluator` | 0012, 0028 | TH-11 | U, P, F |
 | QR-SEC-006 | noContentInTexts | Must | `diagnostics` | 0013 | TH-21 | U, F |
 | QR-SEC-007 | noOtherAccess | Must | `build` | 0001, 0021 | TH-25 | R |
 | QR-SEC-008 | escapeNamesInTexts | Must | `failure`, `diagnostics` | 0023 | TH-22 | U, F |
@@ -168,10 +171,10 @@ A dash means that no specific decision or threat applies.
 
 | Check | Result |
 |---|---|
-| Requirements with at least one component | 107 of 107 |
-| Requirements with at least one planned test | 107 of 107 |
-| Requirements with an acceptance criterion | 107 of 107 |
-| Decisions linked to at least one requirement | 27 of 27 |
+| Requirements with at least one component | 110 of 110 |
+| Requirements with at least one planned test | 110 of 110 |
+| Requirements with an acceptance criterion | 110 of 110 |
+| Decisions linked to at least one requirement | 30 of 30 |
 | Threats linked to at least one requirement | 28 of 28 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
@@ -181,7 +184,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 | Code | Waits for | Planned version |
 |---|---|---|
-| `EVALUATION_FAILED`, `INVALID_FORMAT` | Evaluation of expressions | 0.4.0 |
+| `EVALUATION_FAILED` | Evaluation of expressions | 0.4.0 |
+| `INVALID_FORMAT` | The function `print` | 0.7.0 |
 | `ARITHMETIC_OVERFLOW` | Tested for numbers written in the text and for transformations; for results, evaluation of expressions | 0.4.0 |
 
 ## 11. State of the requirements

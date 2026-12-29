@@ -14,6 +14,7 @@ package WsgdBehavior {
         then action classifyConstructs { doc /* Emit INFO or WARNING for the constructs marked Skip or Fail in the construct matrix. */ }
         then action analyseLengths { doc /* Find the length fields, what they measure, and whether their expression can be inverted. */ }
         then action freezeDescription { doc /* Build the immutable description. */ }
+        then action calculateConstants { doc /* Evaluate the constants and the specifications once. Put the results in the place of the expressions. Refuse a value that is wrong. */ }
         then done;
     }
 

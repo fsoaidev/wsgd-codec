@@ -58,7 +58,7 @@ flowchart LR
 
 | ID | Boundary | Rule |
 |---|---|---|
-| TB-1 | Description text | Checked completely at load; nothing is run at load |
+| TB-1 | Description text | Checked completely at load. Only the expressions without any field are calculated then, within the limits (ADR 0029) |
 | TB-2 | Buffer | Every read is checked against the message end |
 | TB-3 | Map | Every key and value is checked before it is written |
 | TB-4 | Environment | Closed unless the caller allows a name |

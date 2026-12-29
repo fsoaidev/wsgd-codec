@@ -178,12 +178,11 @@ map.
 A loaded description never changes, and threads can share it. The contracts are
 in the [public API](docs/api/public-api.md).
 
-### What version 0.3.0 does not handle yet
+### What the next version does not handle yet
 
-- Conditions, loops, variables, functions, position commands and decoders
+- Loops, functions, position commands and decoders
 - Arrays and texts whose size depends on another field, or on the end of the
   message
-- Switches inside a structure: only the main type can be a switch
 
 Such a construct gives a `WARNING` when loading. An operation that reaches it fails
 with the code `UNSUPPORTED_CONSTRUCT`: it never gives a wrong value or a wrong message.

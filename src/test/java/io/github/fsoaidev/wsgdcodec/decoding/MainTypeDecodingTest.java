@@ -171,8 +171,6 @@ class MainTypeDecodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            Any(kind + 1) | case 1 : uint8 a;
-            Any(rows[kind]) | case 1 : uint8 a;
             Any(to_integer("1")) | case 1 : uint8 a;
             Any(Limits::later) | case 1 : uint8 a;
             Any(kind) | case Limits::later : uint8 a; case 1 : uint8 b;
@@ -210,7 +208,7 @@ class MainTypeDecodingTest {
         WsgdCodec codec = codec("Any(" + field + ")", "", "byte_order big_endian;"
                 + " struct Header { uint8 kind; raw(1) data; string(1) word; } switch Any { " + cases + " }");
         DecodeException error = assertThrows(DecodeException.class, () -> codec.decode(Message.bytes("01 02 41")));
-        assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT, error.code());
+        assertEquals(ErrorCode.EVALUATION_FAILED, error.code());
         assertTrue(error.location().isPresent());
     }
 
@@ -228,6 +226,7 @@ class MainTypeDecodingTest {
             Any("a" + "b") | case "ab" : uint8 a;
             Any(2 - Limits::one) | case 1 : uint8 a;
             Any(kind) | case Limits::one : uint8 a; case 1 : uint8 b;
+            Any(kind + 1) | case 1 : uint8 b; case 2 : uint8 a;
             """)
     void choosesWithConstants(String main, String cases) {
         WsgdCodec codec = codec(main, "", "byte_order big_endian; const uint8 Limits::one = 1;"
@@ -246,13 +245,23 @@ class MainTypeDecodingTest {
                 """), "01"));
     }
 
-    /** A switch on conditions is not handled yet. */
-    @Test
-    void refusesConditions() {
-        WsgdCodec codec = codec("Any", "", "byte_order big_endian; struct Header { uint8 kind; }"
-                + " switch_expr Any { case (kind == 1) : uint8 a; }");
-        assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT,
-                assertThrows(DecodeException.class, () -> codec.decode(Message.bytes("01"))).code());
+    /**
+     * Conditions on the header can choose the content too: the first one that holds wins.
+     *
+     * @param message the bytes
+     * @param expected the values and the diagnostics
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            01 | `a=1 | `
+            02 | `b=2 | `
+            0a | `c=10 | `
+            09 | ` | NO_MATCHING_CASE@0, REMAINING_BYTES@0`
+            """)
+    void choosesByConditions(String message, String expected) {
+        assertEquals(expected, Message.show(codec("Any", "", "byte_order big_endian; struct Header { uint8 kind; }"
+                + " switch_expr Any { case (kind == 1) : uint8 a; case (kind < 5) : uint8 b;"
+                + " case (kind == 10) : uint8 c; }").decode(Message.bytes(message))));
     }
 
     /** Each direction has its switch, on the same field. */
@@ -380,7 +389,7 @@ class MainTypeDecodingTest {
     /** Data of Wireshark is refused when decoding needs it. */
     @Test
     void refusesDataOfWireshark() {
-        for (String setting : new String[] {"pinfo.fd.pkt_len", "global.size", "this_msg"}) {
+        for (String setting : new String[] {"pinfo.fd.pkt_len", "this_msg"}) {
             WsgdCodec codec = codec("Header",
                     "GLOBAL_DATA_TYPE Shared\nMSG_TOTAL_LENGTH " + setting + "\n",
                     GREENHOUSE + "struct Shared { var uint8 size = 2; }");

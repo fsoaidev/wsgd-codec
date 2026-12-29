@@ -38,7 +38,7 @@ public enum Limit {
      */
     TEXT_NESTING(200),
 
-    /** Nesting depth of structures, dimensions of arrays and function calls in a message. */
+    /** Nesting depth of structures, branches, dimensions of arrays and function calls in a message. */
     MESSAGE_NESTING(64),
 
     /** Iterations of all loops, and elements of all arrays, in one operation. */

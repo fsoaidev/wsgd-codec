@@ -18,10 +18,11 @@ package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
 
 /**
- * Value of a field made of bits.
+ * Value of a field or of a variable.
  *
  * @param content the value for the map, with what must be said about it
- * @param inExpressions the value that the expressions see (AMB-16): a {@code Long} or a {@code Double}
+ * @param inExpressions the value that the expressions see (AMB-16): a {@code Long}, a {@code Double}, a
+ *     {@code String}, or bytes
  */
-public record FieldValue(Converted content, Number inExpressions) {
+public record FieldValue(Converted content, Object inExpressions) {
 }

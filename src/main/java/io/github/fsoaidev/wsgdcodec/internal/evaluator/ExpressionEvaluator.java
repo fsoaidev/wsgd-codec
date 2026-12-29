@@ -23,6 +23,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Operator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -31,13 +32,16 @@ import java.util.function.Function;
  * <p>Each value and each operator counts for one step. The stack is used only as deep as the parentheses of the text
  * are nested, which a limit bounds when the text is read (QR-SEC-002).
  */
-final class ExpressionEvaluator {
+public final class ExpressionEvaluator {
+
+    /** Number of characters of a name that count for one more step. */
+    private static final int CHARACTERS_PER_STEP = 10;
 
     /** Gives the values of the constants, and of the members of enums. */
     private final Function<String, Optional<Object>> constants;
 
     /** Gives the values of the fields and of the variables. */
-    private final Function<Expression.Reference, Object> fields;
+    private final BiFunction<Expression.Reference, String, Object> fields;
 
     /** Counts the work. */
     private final LimitGuard limits;
@@ -46,12 +50,13 @@ final class ExpressionEvaluator {
      * Prepares calculations.
      *
      * @param constants gives the value of a full name with {@code ::}, or nothing if it has none
-     * @param fields gives the value of a field or of a variable, or fails
+     * @param fields gives the value of a field or of a variable, from its name as it is written, and from the same
+     *     with its indexes calculated; or fails
      * @param limits counts the work
      */
     ExpressionEvaluator(
-            Function<String, Optional<Object>> constants, Function<Expression.Reference, Object> fields,
-            LimitGuard limits) {
+            Function<String, Optional<Object>> constants,
+            BiFunction<Expression.Reference, String, Object> fields, LimitGuard limits) {
         this.constants = constants;
         this.fields = fields;
         this.limits = limits;
@@ -86,7 +91,7 @@ final class ExpressionEvaluator {
             case Expression.TextValue text -> counted(text.content());
             case Expression.ConstantName name -> counted(constants.apply(name.name()).orElseThrow(() ->
                     Unsupported.because("the calculation of this constant").location(name.location()).build()));
-            case Expression.Reference field -> counted(fields.apply(field));
+            case Expression.Reference field -> counted(fields.apply(field, nameOf(field)));
             case Expression.Call call ->
                     throw Unsupported.because("a function").location(call.location()).build();
             case Expression.Signed _, Expression.Chain _, Expression.Conditional _ ->
@@ -102,6 +107,28 @@ final class ExpressionEvaluator {
      */
     boolean holds(Expression condition) {
         return Operations.isTrue(evaluate(condition), condition.location());
+    }
+
+    /**
+     * Writes a name, with its indexes calculated.
+     *
+     * @param reference the name
+     * @return the same name, as the keys write it
+     */
+    String nameOf(Expression.Reference reference) {
+        StringBuilder name = new StringBuilder();
+        for (Expression.Segment segment : reference.segments()) {
+            FieldNames.append(name, segment.name());
+            for (Expression index : segment.indexes()) {
+                if (!(PlainValues.comparable(evaluate(index)) instanceof Long number) || number < 0) {
+                    throw Operations.noResult("an index must be an integer, not negative", index.location());
+                }
+                name.append('[').append(number.longValue()).append(']');
+            }
+        }
+        // The value itself counts for one step.
+        limits.countSteps(name.length() / CHARACTERS_PER_STEP);
+        return name.toString();
     }
 
     /**

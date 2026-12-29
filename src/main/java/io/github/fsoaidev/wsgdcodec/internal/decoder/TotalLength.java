@@ -16,30 +16,32 @@
 package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.HeaderValues;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Calculates the length of one message from its header: a sum of fields and numbers (FR-DEC-006). Used once.
  */
 final class TotalLength {
 
-    /** Values of the header. */
-    private final HeaderValues header;
+    /** Finds the values of the header. */
+    private final Function<Expression.Reference, Seen> header;
 
     /** First field used, which a failure names. */
-    private Optional<HeaderValues.Value> field = Optional.empty();
+    private Optional<Seen> field = Optional.empty();
 
     /**
      * Prepares the calculation.
      *
-     * @param header values of the header
+     * @param header finds the values of the header
      */
-    TotalLength(HeaderValues header) {
+    TotalLength(Function<Expression.Reference, Seen> header) {
         this.header = header;
     }
 
@@ -52,7 +54,7 @@ final class TotalLength {
      * @return the length in bytes
      */
     int calculate(Expression expression, long headerSize, int available) {
-        LengthSum sum = LengthSum.of(expression).orElseThrow(() -> HeaderValues.unsupported(expression));
+        LengthSum sum = LengthSum.of(expression).orElseThrow(() -> FieldNames.unsupported(expression));
         long length;
         try {
             length = sum.calculate(this::value);
@@ -73,7 +75,7 @@ final class TotalLength {
      * @return its value
      */
     private long value(Expression.Reference reference) {
-        HeaderValues.Value found = header.find(reference);
+        Seen found = header.apply(reference);
         if (field.isEmpty()) {
             field = Optional.of(found);
         }

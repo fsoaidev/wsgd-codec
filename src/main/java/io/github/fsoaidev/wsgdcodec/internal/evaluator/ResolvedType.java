@@ -42,7 +42,7 @@ public record ResolvedType(
     private static final String LINE_TYPE = "string_nl";
 
     /** No specification at all. */
-    private static final Specifications NONE = new Specifications(Optional.empty(), Optional.empty(),
+    static final Specifications NONE = new Specifications(Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), List.of(), Optional.empty(), Optional.empty());
 
     /**

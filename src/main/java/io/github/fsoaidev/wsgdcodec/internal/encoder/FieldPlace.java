@@ -26,12 +26,29 @@ import java.util.Optional;
  * <p>A text without a fixed size moves what follows. So the place is a list of texts to go through, then a number of
  * bits.
  *
- * @param texts what precedes the last of these texts, and this text: the bits before each one, then its end mark
- * @param unitStart number of bits between the last of these texts and the value, or the bitfield that holds it
+ * <p>A condition moves what follows too, by a number of bits that only a message tells. It is in the same list, with
+ * its place in the description. So two equal places are the same one in any message, even if nobody can tell where:
+ * the same statements, from the first byte, lead to both.
+ *
+ * @param texts what precedes the last of these texts or conditions, and itself: the bits before each one, then its
+ *     mark
+ * @param unitStart number of bits between the last of them and the value, or the bitfield that holds it
  * @param unitBits size of this bitfield, or of the value itself; 0 for a text or raw data
  * @param shift number of bits of this bitfield that are lower than the value
  */
 record FieldPlace(String texts, long unitStart, int unitBits, int shift) {
+
+    /** Mark of a condition. */
+    static final char CONDITION = '?';
+
+    /**
+     * Tells whether the place depends on a condition.
+     *
+     * @return true if only a message tells where it is
+     */
+    boolean isConditional() {
+        return texts.indexOf(CONDITION) >= 0;
+    }
 
     /**
      * Tells whether this place comes after another one.

@@ -32,6 +32,11 @@ public final class KeyBuilder {
     /** Path of the current field. */
     private final StringBuilder path;
 
+    /**
+     * Name of the current field in the expressions: its path, without the numbers of the repeated names.
+     */
+    private final StringBuilder name;
+
     /** Places from the root to the current one, which is the first. */
     private final Deque<Place> places;
 
@@ -41,8 +46,9 @@ public final class KeyBuilder {
     /** Creates a builder placed at the root of the message. */
     public KeyBuilder() {
         path = new StringBuilder();
+        name = new StringBuilder();
         places = new ArrayDeque<>();
-        places.push(new Place(0, new HashMap<>()));
+        places.push(new Place(0, 0, new HashMap<>()));
         repeated = new HashMap<>();
     }
 
@@ -50,20 +56,24 @@ public final class KeyBuilder {
      * Goes to a named field of the current structure. A name met again at the same place is followed by {@code #2},
      * then {@code #3}, and so on: {@code point.x}, then {@code point#2.x}.
      *
-     * @param name its name
+     * @param field its name
      * @return the mark of the current place
      */
-    public int enterField(String name) {
+    public int enterField(String field) {
         int mark = path.length();
         if (mark > 0) {
             path.append('.');
         }
-        path.append(name);
-        int count = places.element().names().merge(name, 1, Integer::sum);
+        path.append(field);
+        if (!name.isEmpty()) {
+            name.append('.');
+        }
+        name.append(field);
+        int count = places.element().names().merge(field, 1, Integer::sum);
         if (count > 1) {
             path.append('#').append(count);
         }
-        places.push(new Place(path.length(), new HashMap<>()));
+        places.push(new Place(path.length(), name.length(), new HashMap<>()));
         return mark;
     }
 
@@ -76,7 +86,8 @@ public final class KeyBuilder {
     public int enterElement(long index) {
         int mark = path.length();
         path.append('[').append(index).append(']');
-        places.push(new Place(path.length(), new HashMap<>()));
+        name.append('[').append(index).append(']');
+        places.push(new Place(path.length(), name.length(), new HashMap<>()));
         return mark;
     }
 
@@ -90,6 +101,7 @@ public final class KeyBuilder {
         while (places.element().length() > mark) {
             places.pop();
         }
+        name.setLength(places.element().nameLength());
     }
 
     /**
@@ -99,6 +111,15 @@ public final class KeyBuilder {
      */
     public String path() {
         return path.toString();
+    }
+
+    /**
+     * Name of the current field, as the expressions write it in full.
+     *
+     * @return the name
+     */
+    public String name() {
+        return name.toString();
     }
 
     /**
@@ -122,7 +143,8 @@ public final class KeyBuilder {
      * Place in the message.
      *
      * @param length length of its path
+     * @param nameLength length of its name in the expressions
      * @param names number of times that each name was met there
      */
-    private record Place(int length, Map<String, Integer> names) {}
+    private record Place(int length, int nameLength, Map<String, Integer> names) {}
 }

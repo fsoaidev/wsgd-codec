@@ -19,13 +19,10 @@ import io.github.fsoaidev.wsgdcodec.api.MessageDirection;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.HeaderValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
-import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.nio.ByteBuffer;
@@ -67,19 +64,19 @@ public final class MessageDecoder {
             Consumer<Diagnostic> diagnostics) {
         MainType main = description.mainType(direction);
         MessageLayout layout = description.layout();
-        HeaderValues found = new HeaderValues(description.options());
-        long headerBits = readHeader(buffer, found, diagnostics);
+        ContentDecoder header = new ContentDecoder(description, buffer, new HashMap<>(), _ -> { });
+        long headerBits = readHeader(header, buffer, diagnostics);
         checkHeaderLength(headerBits, diagnostics);
         // Without a stated length, the message ends at the limit (FR-DEC-006).
         int size = layout.totalLength().isEmpty() ? buffer.remaining()
-                : new TotalLength(found).calculate(layout.totalLength().get(),
+                : new TotalLength(header::find).calculate(layout.totalLength().get(),
                         Math.ceilDiv(headerBits, Byte.SIZE), buffer.remaining());
         ContentDecoder content = new ContentDecoder(
-                description, buffer.slice(buffer.position(), size), values, (_, _, _) -> { }, diagnostics);
-        if (main.table().isEmpty()) {
+                description, buffer.slice(buffer.position(), size), values, diagnostics);
+        if (main.selection().isEmpty()) {
             content.decode(main.type());
         } else {
-            content.decode(main.type(), choose(main, found));
+            content.decode(main.type(), header.choose(main.selection().get()));
         }
         return size;
     }
@@ -88,17 +85,17 @@ public final class MessageDecoder {
      * Reads the header alone. Its values and its diagnostics come with the main type, which starts from the same
      * byte. If this reading fails, there is no main type, so it is done again to give them.
      *
+     * @param header decodes it
      * @param buffer holds the message
-     * @param found receives the values of the header
      * @param diagnostics receives the diagnostics, only if the reading fails
      * @return the size of the header in bits
      */
-    private long readHeader(ByteBuffer buffer, HeaderValues found, Consumer<Diagnostic> diagnostics) {
+    private long readHeader(
+            ContentDecoder header, ByteBuffer buffer, Consumer<Diagnostic> diagnostics) {
         try {
-            return new ContentDecoder(description, buffer, new HashMap<>(), found, _ -> { })
-                    .decodeHeader(description.header());
+            return header.decodeHeader(description.header());
         } catch (CodecFailure _) {
-            return new ContentDecoder(description, buffer, new HashMap<>(), found, diagnostics)
+            return new ContentDecoder(description, buffer, new HashMap<>(), diagnostics)
                     .decodeHeader(description.header());
         }
     }
@@ -120,21 +117,5 @@ public final class MessageDecoder {
                     description.header().definition().map(TypeDefinition::location), Optional.empty(),
                     OptionalLong.of(headerBits)));
         }
-    }
-
-    /**
-     * Chooses the content of the message.
-     *
-     * @param main a switch on a value
-     * @param found values of the header
-     * @return the case, or empty if no case matches
-     */
-    private Optional<SwitchTable.Choice> choose(MainType main, HeaderValues found) {
-        // The loader refuses a switch on a value that receives none.
-        Expression selector = main.selector().orElseThrow();
-        Object value = selector instanceof Expression.Reference field
-                ? found.find(field).content()
-                : description.plainValues().find(selector).orElseThrow(() -> HeaderValues.unsupported(selector));
-        return main.table().orElseThrow().find(value);
     }
 }

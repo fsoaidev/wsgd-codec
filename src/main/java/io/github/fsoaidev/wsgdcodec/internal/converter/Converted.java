@@ -37,7 +37,7 @@ public record Converted(Object value, List<DiagnosticCode> remarks) {
      * @param value the value
      * @return the result
      */
-    static Converted of(Object value) {
+    public static Converted of(Object value) {
         return new Converted(value, List.of());
     }
 }

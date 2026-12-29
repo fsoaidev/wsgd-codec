@@ -102,7 +102,7 @@ measurement in version 0.8.0.
 | Size of one description file | 1 MiB | Memory use at load |
 | Number of included files | 100 | Memory use at load |
 | Nesting depth of the description text, expressions and enums that expand one another included | 200 | Stack exhaustion in the parser; search time |
-| Nesting depth of structures, dimensions of arrays and function calls in a message | 64 | Endless recursion |
+| Nesting depth of structures, branches, dimensions of arrays and function calls in a message | 64 | Endless recursion |
 | Iterations of all loops, and elements of all arrays, in one operation | 1,000,000 | Endless loops, huge arrays of empty elements |
 | Fields, commands and evaluation steps processed in one operation. A name, or the key of a diagnostic, counts for one more step for each 10 characters. A range compared, and a header value searched, count too | 10,000,000 | Costly calculations, structures without data that hold several others, very long names |
 | Entries in one value map. A key counts for one entry for each 100 characters that it starts | 1,000,000 | Memory use, very large indexes, very long names |

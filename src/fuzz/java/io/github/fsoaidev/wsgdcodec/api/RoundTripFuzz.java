@@ -59,7 +59,7 @@ class RoundTripFuzz {
         MessageDirection direction = data.pickValue(MessageDirection.values());
         int size = 64 - data.consumeInt(0, 64);
         byte[] message = Arrays.copyOf(data.consumeBytes(size), size);
-        WsgdCodec codec = Descriptions.load(data, options).orElse(null);
+        WsgdCodec codec = Descriptions.loadPlain(data, options).orElse(null);
         if (codec == null) {
             return;
         }

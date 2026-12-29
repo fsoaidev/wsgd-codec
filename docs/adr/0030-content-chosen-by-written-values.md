@@ -69,7 +69,9 @@ The expressions use the value of the map.
 | The length that the content has at the end | It is kept |
 | Another length | `BRANCH_CHANGED_BY_LENGTH` |
 
-If no expression uses it, nothing changes: the length is computed (ADR 0003).
+If no expression uses it, nothing changes: the length is computed (ADR 0003). The same
+holds when only variables use it, and no branch depends on them: they are not written, so
+the bytes stay the same.
 
 **`loop_size_bytes` and `loop_size_bits`.** Version 0.4.0 encodes such a loop when its size
 is constant, or uses fields that the map gives. Iterations go on until the size is
@@ -87,9 +89,21 @@ reached, as when decoding.
 Version 0.5.0 computes the size from the iterations. What version 0.4.0 accepts keeps the
 same result.
 
-**Header.** The encoder finds the identifier and the total length in the description,
-before any message exists. If a condition, a switch or a loop comes before one of them in
-the header, their place is unknown, and encoding fails with `UNSUPPORTED_CONSTRUCT`.
-Decoding is not concerned.
+**Header.** The key of the identifier comes from the description, never from the order of
+the map: the encoder follows the header and each content statement by statement, and takes
+the field of the content that the same statements lead to. A condition before it moves its
+bits, but not its key.
 
-Project owner decision: points validated on 2026-12-29 for version 0.4.0.
+| Header | Encoding |
+|---|---|
+| The identifier comes after a condition, or inside one | The map gives it, with its usual key |
+| Several fields have its name, and none is inside a condition | The last one is the identifier, as for a reader |
+| Several fields have its name, and one is inside a condition | `UNSUPPORTED_CONSTRUCT` |
+| The content does not use the header type, and has conditions of its own | `UNSUPPORTED_CONSTRUCT` |
+| The total length comes after a condition | `UNSUPPORTED_CONSTRUCT`, in version 0.4.0 |
+
+Once the message is written, the encoder reads its header again. If a reader would choose
+another content, or could not choose, encoding fails with `IDENTIFIER_REQUIRED`.
+
+Project owner decision: points validated on 2026-12-29 for version 0.4.0. The rule for the
+identifier was changed the same day, on a proposal of the project owner.

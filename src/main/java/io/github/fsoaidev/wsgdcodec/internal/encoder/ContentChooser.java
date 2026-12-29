@@ -16,9 +16,10 @@
 package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.HeaderValues;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
@@ -26,11 +27,13 @@ import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -56,19 +59,19 @@ final class ContentChooser {
      * What encoding needs to know of a description.
      *
      * @param headerBits smallest size of the header in bits
-     * @param identifier field of the header that chooses the content, if the header does
-     * @param entries fields of the cases that give this identifier
+     * @param identifiers fields of the header that choose the content, by the name that the description uses
+     * @param entries fields of the cases that give these identifiers
      */
-    private record Findings(long headerBits, Optional<FieldPlace.Field> identifier, List<Entry> entries) {
+    private record Findings(long headerBits, SequencedMap<String, FieldPlace.Field> identifiers, List<Entry> entries) {
     }
 
     /**
-     * Field that gives the identifier.
+     * Fields that give the identifiers.
      *
-     * @param field the field
-     * @param ranks ranks of the cases that hold it
+     * @param fields the fields, in the order of the identifiers; usually one
+     * @param ranks ranks of the cases that hold them
      */
-    private record Entry(FieldPlace.Field field, Set<Integer> ranks) {
+    private record Entry(List<FieldPlace.Field> fields, Set<Integer> ranks) {
     }
 
     /**
@@ -86,20 +89,29 @@ final class ContentChooser {
      * Chooses the content of a message.
      *
      * @param values values by key
-     * @return the case, or empty if the main type is not a switch on a value
+     * @return the case, or empty if the main type is not a switch
      */
     Optional<SwitchTable.Choice> choose(Map<String, Object> values) {
-        if (main.table().isEmpty()) {
+        if (main.selection().isEmpty()) {
             return Optional.empty();
         }
-        // The loader refuses a switch on a value that receives none.
-        Expression selector = main.selector().orElseThrow();
-        if (selector instanceof Expression.Reference) {
-            return Optional.of(chooseByIdentifier(main.table().get(), values));
+        Selection selection = main.selection().get();
+        if (!selection.names().isEmpty()) {
+            return Optional.of(chooseByIdentifier(selection, values));
         }
-        Object value = description.plainValues().find(selector)
-                .orElseThrow(() -> HeaderValues.unsupported(selector));
-        return Optional.of(main.table().get().find(value).orElseThrow(() -> noMatchingCase(null)));
+        return Optional.of(choose(selection, Map.of()).orElseThrow(() -> noMatchingCase(null)));
+    }
+
+    /**
+     * Chooses a case as a reader does, once it knows the header.
+     *
+     * @param selection the choice
+     * @param identifiers values of the header that the choice needs, by their names
+     * @return the case, or empty if no case matches
+     */
+    private Optional<SwitchTable.Choice> choose(Selection selection, Map<String, Object> identifiers) {
+        return selection.choose(
+                description.evaluator((_, name) -> identifiers.get(name), new LimitGuard(description.options())));
     }
 
     /**
@@ -114,25 +126,25 @@ final class ContentChooser {
     /**
      * Chooses the case whose own identifier is in the map.
      *
-     * @param table the cases
+     * @param selection the choice
      * @param values values by key
      * @return the case
      */
-    private SwitchTable.Choice chooseByIdentifier(SwitchTable table, Map<String, Object> values) {
+    private SwitchTable.Choice chooseByIdentifier(Selection selection, Map<String, Object> values) {
         Findings known = findings();
         Map<Integer, SwitchTable.Choice> chosen = new LinkedHashMap<>();
         List<CodecFailure> failures = new ArrayList<>();
         for (Entry entry : known.entries()) {
-            String key = entry.field().key();
-            Object value = values.get(key);
-            if (value != null) {
+            // A failure names the first identifier, usually the only one.
+            String key = entry.fields().getFirst().key();
+            if (entry.fields().stream().allMatch(field -> values.get(field.key()) != null)) {
                 try {
-                    Object identifier = identifier(entry.field(), known.identifier().orElseThrow(), value);
-                    SwitchTable.Choice choice = table.find(identifier).orElseThrow(() -> noMatchingCase(key));
+                    SwitchTable.Choice choice = choose(selection, identifiers(entry, known, values))
+                            .orElseThrow(() -> noMatchingCase(key));
                     if (entry.ranks().contains(choice.rank())) {
                         chosen.put(choice.rank(), choice);
                     } else {
-                        failures.add(notGiven(known, choice));
+                        failures.add(notGiven(known, choice, values));
                     }
                 } catch (CodecFailure failure) {
                     // The same key can be another field in another case: this is a failure only if no case suits.
@@ -147,7 +159,7 @@ final class ContentChooser {
                     "the map gives the identifiers of several messages").build();
         }
         if (chosen.isEmpty()) {
-            throw failures.isEmpty() ? noIdentifier(known, table) : failures.getFirst();
+            throw failures.isEmpty() ? noIdentifier(known, selection, values) : failures.getFirst();
         }
         return chosen.values().iterator().next();
     }
@@ -156,26 +168,31 @@ final class ContentChooser {
      * Creates the failure of a map that gives no identifier at all.
      *
      * @param known what was found in the description
-     * @param table the cases
+     * @param selection the choice
+     * @param values values by key
      * @return the failure, to be thrown. It names the first key that could give the identifier
      */
-    private CodecFailure noIdentifier(Findings known, SwitchTable table) {
-        if (table.choices().isEmpty()) {
+    private CodecFailure noIdentifier(Findings known, Selection selection, Map<String, Object> values) {
+        List<SwitchTable.Choice> choices = selection.choices();
+        if (choices.isEmpty()) {
             return noMatchingCase(null);
         }
         return known.entries().isEmpty()
-                ? notGiven(known, table.choices().getFirst()) : required(known.entries().getFirst());
+                ? notGiven(known, choices.getFirst(), values) : required(known.entries().getFirst(), values);
     }
 
     /**
      * Creates the failure of a missing identifier (FR-ENC-022).
      *
-     * @param entry field that gives it
-     * @return the failure, to be thrown
+     * @param entry fields that give it
+     * @param values values by key
+     * @return the failure, to be thrown. It names the first one that is missing
      */
-    private static CodecFailure required(Entry entry) {
+    private static CodecFailure required(Entry entry, Map<String, Object> values) {
+        String missing = entry.fields().stream().map(FieldPlace.Field::key).filter(key -> values.get(key) == null)
+                .findFirst().orElse(entry.fields().getFirst().key());
         return CodecFailure.because(ErrorCode.IDENTIFIER_REQUIRED, "the map does not give the message identifier")
-                .key(entry.field().key()).build();
+                .key(missing).build();
     }
 
     /**
@@ -183,12 +200,13 @@ final class ContentChooser {
      *
      * @param known what was found in the description
      * @param choice the case
+     * @param values values by key
      * @return the failure, to be thrown
      */
-    private CodecFailure notGiven(Findings known, SwitchTable.Choice choice) {
+    private CodecFailure notGiven(Findings known, SwitchTable.Choice choice, Map<String, Object> values) {
         for (Entry entry : known.entries()) {
             if (entry.ranks().contains(choice.rank())) {
-                return required(entry);
+                return required(entry, values);
             }
         }
         // A construct that is not supported may hide the identifier: its own failure tells more.
@@ -212,6 +230,25 @@ final class ContentChooser {
         return CodecFailure.because(ErrorCode.NO_MATCHING_CASE,
                         "no case of the switch matches the message identifier, and there is no default")
                 .key(key).location(main.type().definition().orElseThrow().location()).build();
+    }
+
+    /**
+     * Gives the identifiers that a reader of the header would get.
+     *
+     * @param entry fields of the case
+     * @param known what was found in the description
+     * @param values values by key
+     * @return the identifiers, by the names that the description uses
+     */
+    private Map<String, Object> identifiers(Entry entry, Findings known, Map<String, Object> values) {
+        Map<String, Object> identifiers = new HashMap<>();
+        int index = 0;
+        for (Map.Entry<String, FieldPlace.Field> one : known.identifiers().entrySet()) {
+            FieldPlace.Field field = entry.fields().get(index);
+            identifiers.put(one.getKey(), identifier(field, one.getValue(), values.get(field.key())));
+            index++;
+        }
+        return identifiers;
     }
 
     /**
@@ -248,71 +285,85 @@ final class ContentChooser {
     }
 
     /**
-     * Searches the identifier in the header, then in each case.
+     * Searches the identifiers in the header, then in each case.
      *
      * @return the findings
      */
     private Findings search() {
-        Optional<Expression.Reference> selector = main.table().flatMap(_ -> main.selector())
-                .filter(Expression.Reference.class::isInstance).map(Expression.Reference.class::cast);
-        Optional<String> name = selector.map(HeaderValues::nameOf);
-        Predicate<FieldPlace.Field> isNamed =
-                field -> name.isPresent() && HeaderValues.isNamed(field.key(), name.get());
-        FieldFinder header = new FieldFinder(description, List.of(isNamed), List.of());
+        SequencedMap<String, Expression.Reference> names = new LinkedHashMap<>();
+        main.selection().ifPresent(one -> one.names().forEach(name -> names.put(FieldNames.nameOf(name), name)));
+        List<Predicate<FieldPlace.Field>> wanted = new ArrayList<>();
+        for (String name : names.keySet()) {
+            wanted.add(field -> FieldNames.isNamed(field.key(), name));
+        }
+        FieldFinder header = new FieldFinder(description, wanted, List.of());
         try {
             header.walker().walk(description.header());
         } catch (CodecFailure failure) {
             throw failure.locatedAt(header.walker().location(), Optional.of(header.walker().path())
                     .filter(path -> !path.isEmpty()), header.smallestSize());
         }
-        if (selector.isEmpty()) {
-            return new Findings(header.smallestSize(), Optional.empty(), List.of());
+        SequencedMap<String, FieldPlace.Field> identifiers = new LinkedHashMap<>();
+        for (Map.Entry<String, Expression.Reference> name : names.entrySet()) {
+            // Raw data has no value in an expression (F-10).
+            identifiers.put(name.getKey(), header.found(identifiers.size()).filter(field -> field.type().basic()
+                            .map(BasicType::kind).filter(BasicType.Kind.BYTES::equals).isEmpty())
+                    .orElseThrow(() -> FieldNames.unsupported(name.getValue())));
         }
-        // Raw data has no value in an expression (F-10).
-        FieldPlace.Field identifier = header.found(0).filter(field -> field.type().basic().map(BasicType::kind)
-                        .filter(BasicType.Kind.BYTES::equals).isEmpty())
-                .orElseThrow(() -> HeaderValues.unsupported(selector.get()));
-        return new Findings(header.smallestSize(), Optional.of(identifier), entries(identifier));
+        return new Findings(header.smallestSize(), identifiers, entries(List.copyOf(identifiers.values())));
     }
 
     /**
-     * Searches the identifier in each case.
+     * Searches the identifiers in each case.
      *
-     * @param identifier field of the header
-     * @return the fields found, each with its cases
+     * @param identifiers fields of the header
+     * @return the fields found, each group with its cases
      */
-    private List<Entry> entries(FieldPlace.Field identifier) {
+    private List<Entry> entries(List<FieldPlace.Field> identifiers) {
         List<Entry> entries = new ArrayList<>();
+        if (identifiers.isEmpty()) {
+            return entries;
+        }
+        List<Predicate<FieldPlace.Field>> wanted = new ArrayList<>();
+        for (FieldPlace.Field identifier : identifiers) {
+            wanted.add(identifier::isSameAs);
+        }
+        List<FieldPlace> places = identifiers.stream().map(FieldPlace.Field::place).toList();
         // The search in one case has its own limits. This guard limits the sum of all of them (QR-SEC-002).
         LimitGuard total = new LimitGuard(description.options());
-        for (SwitchTable.Choice choice : main.table().orElseThrow().choices()) {
-            FieldFinder finder =
-                    new FieldFinder(description, List.of(identifier::isSameAs), List.of(identifier.place()));
+        for (SwitchTable.Choice choice : main.selection().orElseThrow().choices()) {
+            FieldFinder finder = new FieldFinder(description, wanted, places);
             try {
                 finder.walker().walk(main.type(), choice.content());
             } catch (CodecFailure _) {
                 // Only a message that uses this case fails: it will meet the same construct (FR-DSC-006).
             }
             total.countSteps(finder.walker().work() + entries.size());
-            finder.found(0).ifPresent(field -> add(entries, field, choice.rank()));
+            List<FieldPlace.Field> fields = new ArrayList<>();
+            for (int index = 0; index < identifiers.size(); index++) {
+                finder.found(index).ifPresent(fields::add);
+            }
+            if (fields.size() == identifiers.size()) {
+                add(entries, fields, choice.rank());
+            }
         }
         return List.copyOf(entries);
     }
 
     /**
-     * Adds a field, or a case to a field already known.
+     * Adds fields, or a case to fields already known.
      *
      * @param entries the fields
-     * @param field the field
+     * @param fields the fields of the case
      * @param rank rank of the case
      */
-    private static void add(List<Entry> entries, FieldPlace.Field field, int rank) {
+    private static void add(List<Entry> entries, List<FieldPlace.Field> fields, int rank) {
         for (Entry entry : entries) {
-            if (entry.field().equals(field)) {
+            if (entry.fields().equals(fields)) {
                 entry.ranks().add(rank);
                 return;
             }
         }
-        entries.add(new Entry(field, new HashSet<>(Set.of(rank))));
+        entries.add(new Entry(fields, new HashSet<>(Set.of(rank))));
     }
 }

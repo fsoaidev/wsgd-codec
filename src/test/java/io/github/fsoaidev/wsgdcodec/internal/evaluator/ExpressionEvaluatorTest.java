@@ -405,7 +405,7 @@ class ExpressionEvaluatorTest {
     @Test
     void asksForFieldsFromLeftToRight() {
         List<String> asked = new ArrayList<>();
-        new ExpressionEvaluator(_ -> Optional.empty(), field -> {
+        new ExpressionEvaluator(_ -> Optional.empty(), (field, _) -> {
             asked.add(field.segments().getLast().name());
             return 1L;
         }, new LimitGuard(CodecOptions.defaults())).evaluate(Expressions.parse("zero + seven * half ** low"));
@@ -430,7 +430,8 @@ class ExpressionEvaluatorTest {
      * @return its value
      */
     private static Object evaluate(String text, CodecOptions options) {
-        return new ExpressionEvaluator(_ -> Optional.empty(), ExpressionEvaluatorTest::field, new LimitGuard(options))
+        return new ExpressionEvaluator(
+                _ -> Optional.empty(), (field, _) -> field(field), new LimitGuard(options))
                 .evaluate(Expressions.parse(text));
     }
 

@@ -19,21 +19,36 @@ import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.bits.BitReader;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.ValueReader;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.OptionalLong;
+import java.util.Optional;
 
 /**
  * Checks that a reader finds a whole header in a message that was just written. A reader starts with the header, even
- * if the main type does not hold it: a text of the header could then have no end (FR-ENC-014). Used once.
+ * if the main type does not hold it: a text of the header could then have no end. The reader must also find the
+ * identifier of this very message (FR-ENC-014). Used once.
  */
 final class HeaderCheck implements FieldHandler {
 
     /** Reads the message. */
     private final BitReader reader;
+
+    /** Reads the values outside the bitfields. */
+    private final ValueReader fields;
+
+    /** What the messages of the description share. */
+    private final PreparedDescription description;
+
+    /** Bits of the current bitfield that no member has taken yet. */
+    private long unit;
 
     /** Finds the fields of the header. */
     private final ContentWalker walker;
@@ -49,12 +64,19 @@ final class HeaderCheck implements FieldHandler {
      */
     HeaderCheck(PreparedDescription description, ByteBuffer message) {
         this.reader = BitReader.of(message);
+        this.description = description;
+        this.fields = new ValueReader(description, reader);
         this.walker = new ContentWalker(description, this);
         this.header = description.header();
     }
 
-    /** Reads the header, and fails if the message does not hold all of it. */
-    void run() {
+    /**
+     * Reads the header, and fails if the message does not hold all of it, or if it designates another message.
+     *
+     * @param selection how a reader chooses the content, if there is a choice
+     * @param written the content that was written, if there is a choice
+     */
+    void run(Optional<Selection> selection, Optional<SwitchTable.Choice> written) {
         try {
             walker.walk(header);
         } catch (CodecFailure failure) {
@@ -64,27 +86,51 @@ final class HeaderCheck implements FieldHandler {
             throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT,
                     "the message does not hold a whole header, so nobody could read it").build();
         }
+        if (selection.isPresent()
+                && !rank(choose(selection.get())).equals(rank(written))) {
+            throw CodecFailure.because(ErrorCode.IDENTIFIER_REQUIRED,
+                    "a reader of the header would not find the identifier of this message").build();
+        }
     }
 
     /**
-     * Goes after a value.
+     * Chooses the content as a reader does.
+     *
+     * @param selection the choice
+     * @return the content, or empty if the header does not hold the identifier, or if no case matches
+     */
+    private Optional<SwitchTable.Choice> choose(Selection selection) {
+        try {
+            return selection.choose(walker.evaluator());
+        } catch (CodecFailure failure) {
+            if (failure.code() != ErrorCode.EVALUATION_FAILED) {
+                throw failure;
+            }
+            // The identifier is under a condition that does not hold.
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Gives the rank of a content, enough to compare it.
+     *
+     * @param choice the content, if there is one
+     * @return its rank, or empty
+     */
+    private static Optional<Integer> rank(Optional<SwitchTable.Choice> choice) {
+        return choice.map(SwitchTable.Choice::rank);
+    }
+
+    /**
+     * Reads a value, for the conditions that follow.
      *
      * @param type its type
      * @param order order of its bytes
+     * @return the value
      */
     @Override
-    public void value(ResolvedType type, ByteOrder order) {
-        if (type.isMadeOfBits()) {
-            reader.read(type.bits(), order);
-            return;
-        }
-        OptionalLong size = ValueWriter.size(type);
-        if (size.isPresent()) {
-            reader.readBytes(size.getAsLong());
-        } else {
-            reader.readBytes(reader.countBytesBefore(0, type.endsAtLine() ? '\n' : 0));
-            reader.skip(Byte.SIZE);
-        }
+    public Seen value(ResolvedType type, ByteOrder order) {
+        return new Seen("", fields.read(type, order).inExpressions(), 0);
     }
 
     /**
@@ -98,29 +144,51 @@ final class HeaderCheck implements FieldHandler {
     }
 
     /**
-     * Goes after a bitfield.
+     * Reads a bitfield.
      *
      * @param bits its size
      * @param order order of its bytes
      */
     @Override
     public void openBitfield(int bits, ByteOrder order) {
-        reader.read(bits, order);
+        unit = reader.read(bits, order);
     }
 
     /**
-     * Has no effect: the bitfield is already read.
+     * Reads a member of the current bitfield.
      *
      * @param type its type
+     * @return the value
      */
     @Override
-    public void member(ResolvedType type) {
-        // Nothing to read.
+    public Seen member(ResolvedType type) {
+        int size = type.bits();
+        long bits = unit & (1L << size) - 1;
+        unit >>>= size;
+        return new Seen("", description.value(type, bits).inExpressions(), 0);
     }
 
     /** Has no effect: the bitfield is already read. */
     @Override
     public void closeBitfield() {
+        // Nothing to read.
+    }
+
+    /**
+     * Gives no key to a variable: there is no map.
+     *
+     * @param type its type
+     * @param value its value
+     * @return nothing of use
+     */
+    @Override
+    public Seen variable(ResolvedType type, FieldValue value) {
+        return new Seen("", null, 0);
+    }
+
+    /** Has no effect: the content reports its own switches. */
+    @Override
+    public void noMatchingCase() {
         // Nothing to read.
     }
 

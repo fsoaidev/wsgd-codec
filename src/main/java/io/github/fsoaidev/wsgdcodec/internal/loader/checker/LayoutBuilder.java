@@ -278,12 +278,9 @@ final class LayoutBuilder {
             case SWITCH -> {
                 context.registry().use(argument.isPresent() || shape.hasArgument()
                     ? Registry.Use.SWITCH_WITH_VALUE : Registry.Use.SWITCH_WITHOUT_VALUE, shape.root(), value.start());
-                reportLaterCases(shape.root());
             }
             default -> throw Problems.invalid("the main type must be a struct, a bitfield or a switch", value.start());
         }
-        argument.filter(one -> !isSimple(one)).ifPresent(one -> context.remarks().notYet(
-                "a value of the main type that must be calculated", one.location()));
         return new MainType(name, argument);
     }
 
@@ -318,41 +315,5 @@ final class LayoutBuilder {
             }
         }
         return name.toString();
-    }
-
-    /**
-     * Reports the cases of the main type whose value must be calculated.
-     *
-     * @param name name of the switch
-     */
-    private void reportLaterCases(String name) {
-        if (context.registry().findType(name).orElse(null) instanceof TypeDefinition.Switch one && one.onValue()) {
-            for (Statement.Case choice : one.cases()) {
-                choice.label().filter(label -> !isSimple(label)).ifPresent(label -> context.remarks().notYet(
-                        "a case whose value must be calculated", label.location()));
-            }
-        }
-    }
-
-    /**
-     * Tells whether the indexes of a name are plain numbers.
-     *
-     * @param field the name
-     * @return true if they are, or if there is none
-     */
-    private static boolean hasPlainIndexes(Expression.Reference field) {
-        return field.segments().stream().flatMap(one -> one.indexes().stream())
-                .allMatch(Expression.IntegerValue.class::isInstance);
-    }
-
-    /**
-     * Tells whether a value needs no calculation when a message is processed.
-     *
-     * @param value the value
-     * @return true for a field, and for an expression without any field: it is calculated just after the loading
-     */
-    private static boolean isSimple(Expression value) {
-        return value instanceof Expression.Reference field
-                ? hasPlainIndexes(field) : NamesInside.of(value).references().isEmpty();
     }
 }

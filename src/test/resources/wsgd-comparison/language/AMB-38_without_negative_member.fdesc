@@ -1,0 +1,17 @@
+# Message: 01 fe
+
+struct Header { uint8 kind; }
+
+enum8 Color { red 1 green 2 }
+
+struct Content
+{
+  Header v_header;
+  Color v_color;
+  var int64 v_number = v_color + 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

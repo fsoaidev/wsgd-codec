@@ -1,0 +1,8 @@
+# Message: 01 07
+
+struct Header { uint8 kind; }
+
+struct From_content { Header v_header; uint8 v_from; }
+struct To_content { Header v_header; uint8 v_to; }
+switch From_message { case 1 : From_content ""; }
+switch To_message { case 1 : To_content ""; }

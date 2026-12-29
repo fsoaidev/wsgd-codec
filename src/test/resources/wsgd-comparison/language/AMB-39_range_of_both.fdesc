@@ -1,0 +1,16 @@
+# Message: 01 14
+
+struct Header { uint8 kind; }
+
+alias Small uint8{max=10};
+
+struct Content
+{
+  Header v_header;
+  Small{max=50} v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

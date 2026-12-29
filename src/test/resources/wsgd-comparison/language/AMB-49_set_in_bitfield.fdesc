@@ -1,0 +1,24 @@
+# Message: 01 21 05
+
+struct Header { uint8 kind; }
+
+bitfield8 Bits
+{
+  uint4 v_low;
+  var uint8 v_twice = v_low * 2;
+  set v_twice = 9;
+  uint4 v_high;
+}
+
+struct Content
+{
+  Header v_header;
+  Bits v_bits;
+  var int64 v_seen = v_twice;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

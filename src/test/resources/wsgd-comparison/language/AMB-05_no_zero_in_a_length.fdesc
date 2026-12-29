@@ -1,0 +1,14 @@
+# Message: 01 04 41 42 01 04 43 44
+
+struct Header { uint8 kind; uint8 size; }
+
+struct Content
+{
+  Header v_header;
+  string v_text;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

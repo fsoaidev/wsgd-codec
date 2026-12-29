@@ -1,0 +1,17 @@
+# Message: 01 fe
+
+struct Header { uint8 kind; }
+
+enum8 Level { unknown -1 low 0 high 1 }
+
+struct Content
+{
+  Header v_header;
+  Level v_level;
+  var int64 v_number = v_level + 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

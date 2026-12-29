@@ -1,0 +1,254 @@
+suite;case;ambiguity;message;library;wsgd;decision
+language;AMB-01_sent_by_parent_value;AMB-01;01 07;v_from 7;v_from 7;same
+language;AMB-01_sent_to_parent_value;AMB-01;01 07;v_to 7;v_to 7;same
+language;AMB-02_values;AMB-02;01 41 c8 c8;v_char 65, v_schar -56, v_uchar 200;v_char 65, v_schar -56, v_uchar 200;follow
+language;AMB-02_char_as_number;AMB-02;01 41;v_sum 66;v_sum 66;follow
+language;AMB-02_char_as_text;AMB-02;01 41;error;error;follow
+language;AMB-03_two;AMB-03;01 02;"true, with a warning; v_true 1";"v_flag 2, with an error; v_true 1";same
+language;AMB-03_two_as_number;AMB-03;01 02;"v_flag 2, with an error; v_number 2";"v_flag 2, with an error; v_number 2";follow
+language;AMB-04_big_12_bits;AMB-04;01 12 34;v_a 291, v_b 4;v_a 291, v_b 4;same
+language;AMB-04_little_12_bits;AMB-04;01 12 34;error;"v_a 8961, more than 12 bits can hold; v_b 4";safer
+language;AMB-04_little_inside_one_byte;AMB-04;01 12;v_a 1, v_b 2;v_a 1, v_b 2;same
+language;AMB-04_little_not_aligned;AMB-04;01 12 34 56;v_a 1, v_b 17699, v_c 6;v_a 1, v_b 17699, v_c 6;follow
+language;AMB-04_big_not_aligned;AMB-04;01 12 34 56;v_a 1, v_b 9029, v_c 6;v_a 1, v_b 9029, v_c 6;same
+language;AMB-04_little_24_bits;AMB-04;01 01 02 03;197121;197121;same
+language;AMB-04_text_not_aligned;AMB-04;01 14 15;v_a 1, v_text A, v_c 5;v_a 1, v_text A, v_c 5;follow
+language;AMB-05_no_zero;AMB-05;01 41 42;AB;AB;follow
+language;AMB-05_sized_no_zero;AMB-05;01 41 42 05;v_text AB, v_next 5;v_text AB, v_next 5;same
+language;AMB-05_sized_early_zero;AMB-05;01 41 00 42 05;v_text A, v_next 5;v_text A, v_next 5;same
+language;AMB-05_latin1_byte;AMB-05;01 41 e9;v_text A and e acute (ISO-8859-1, unless the caller sets another charset);A and a byte that is not valid UTF-8;same
+language;AMB-05_utf8_bytes;AMB-05;01 41 c3 a9;two characters after A (ISO-8859-1, unless the caller sets another charset);A and e acute;same
+language;AMB-06_line_ends;AMB-06;01 41 0a 42 0d 0a 43 00 05;A, B, C, v_next 5;A, B, C, v_next 5;same
+language;AMB-06_sized;AMB-06;01 41 0a 42 43 05;v_text A, v_next 5;v_text empty, v_next 5: the text is lost;safer
+language;AMB-06_sized_full;AMB-06;01 41 42 05;v_text AB, v_next 5;v_text AB, v_next 5;same
+language;AMB-07_enum;AMB-07;01 02;accepted, without effect: green;accepted, without effect: green;follow
+language;AMB-07_alias;AMB-07;01 ff;No_Statement;No_Statement;same
+language;AMB-07_bitfield_member;AMB-07;01 1f;one member No_Statement;v_low No_Statement, v_high 1;same
+language;AMB-08_fits_after;AMB-08;01 0a;20, without an error;20, without an error;same
+language;AMB-08_fits_before;AMB-08;01 0a;20, with an error;20, with an error;same
+language;AMB-09_short_display;AMB-09;01 0a;accepted;refused at load;wider
+language;AMB-10_no_order;AMB-10;01 01 02;513;513;follow
+language;AMB-11_xor_and;AMB-11;01;0;0;follow
+language;AMB-11_or_xor;AMB-11;01;3;3;same
+language;AMB-11_or_and_logical;AMB-11;01;0;0;follow
+language;AMB-11_minus_chain;AMB-11;01;3;3;same
+language;AMB-11_shift_left_plus;AMB-11;01;8;8;same
+language;AMB-11_shift_right_plus;AMB-11;01;2;2;same
+language;AMB-11_compare_chain;AMB-11;01;1;1;same
+language;AMB-11_equal_before_and;AMB-11;01;0;0;same
+language;AMB-11_power_times;AMB-11;01;16;16;same
+language;AMB-11_sign_plus;AMB-11;01;3;3;same
+language;AMB-11_divide_times;AMB-11;01;20;20;same
+language;AMB-11_minus_power;AMB-11;01;6;6;same
+language;AMB-11_condition_plus;AMB-11;01;2;2;same
+language;AMB-11_shift_compare;AMB-11;01;2;2;follow
+language;AMB-12_first;AMB-12;01 0a 0b 0c;10;10;same
+language;AMB-12_last;AMB-12;01 0a 0b 0c;12;12;same
+language;AMB-12_outside;AMB-12;01 0a 0b 0c;error;error;same
+language;AMB-12_no_index;AMB-12;01 0a 0b 0c;12, the last one read;error;wider
+language;AMB-13_whole_text;AMB-13;01 51 55 4a 44 05;v_text ABC, v_next 5;v_text ABC, v_next 5;same
+language;AMB-13_switch_back;AMB-13;01 51 55 4a 44 05;v_text ABC, v_next 5;v_text ABC, v_next 5;same
+language;AMB-13_rest_of_decoded;AMB-13;01 51 55 4a 44 05;v_first 65, v_next 66;v_first 65, v_next 66: the next decoded byte;same
+language;AMB-14_without_length;AMB-14;01 05 06 07;v_a 5, with a warning;"v_a 5; the rest is read as another message";same
+language;AMB-14_with_length;AMB-14;01 05 05 06 07;v_a 5, with a warning;"v_a 5, with an error; the next message starts after the length";same
+language;AMB-15_no_case;AMB-15;01 05 06;v_next 6, with a warning;error shown, then v_next 6;same
+language;AMB-17_utf8_text;AMB-17;01 c3 a9;v_equal 1;v_equal 1;follow
+language;AMB-18_nested_include;AMB-18;01 05;v_sub 5;v_sub 5;follow
+language;AMB-19_after_struct;AMB-19;01 05;accepted;refused at load;wider
+language;AMB-19_after_if;AMB-19;01 05 06;accepted;refused at load;wider
+language;AMB-19_after_loop;AMB-19;01 05 06;accepted;refused at load;wider
+language;AMB-19_after_inline_switch;AMB-19;01 01 05 06;accepted;refused at load;wider
+language;AMB-20_if_without_braces;AMB-20;01 05 06;refused at load;refused at load;same
+language;AMB-20_else_if;AMB-20;01 02 05;v_two 5;refused at load;wider
+language;AMB-20_loop_without_braces;AMB-20;01 05 06 07;refused at load;refused at load;same
+language;AMB-21_hexadecimal;AMB-21;01 10;v_level high (16);high (16);same
+language;AMB-21_plus_sign;AMB-21;01 02;high (2);high (2);follow
+language;AMB-21_calculated;AMB-21;01 02;refused at load;refused at load;same
+language;AMB-22_range_first;AMB-22;01 0a;20;20;same
+language;AMB-22_display_first;AMB-22;01 0a;accepted;20, shown in hexadecimal;same
+language;AMB-22_no_statement_last;AMB-22;01 ff;No_Statement;No_Statement;same
+language;AMB-23_colon_in_display;AMB-23;01 0a;display 10:00;shown as 10:00;same
+language;AMB-23_colon_then_range;AMB-23;01 0a;the range is part of the display text, and is not checked;the range is part of the display text, and is not checked;follow
+language;AMB-24_escaped_quote_in_settings;AMB-24;01 05;accepted;accepted;follow
+language;AMB-25_name_note;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_warning;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_error;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_fatal;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_output;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_print;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_position;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_default;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_case;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_set;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_var;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_decoder;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_loop_size_bytes;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_this;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_byte_order;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_red;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-26_unknown_setting;AMB-26;01 05;refused at load;refused at load;same
+language;AMB-27_one_power_minus;AMB-27;01;1;1;same
+language;AMB-27_minus_one_power_minus;AMB-27;01;-1;-1;same
+language;AMB-27_float_power_minus;AMB-27;01;0.5;0.5;same
+language;AMB-27_zero_power_minus;AMB-27;01;error;-9223372036854775808;safer
+language;AMB-28_shared_case;AMB-28;01 01 05 06;v_next 5: the empty case reads nothing;v_next 5: the empty case reads nothing;same
+language;AMB-29_included_twice;AMB-29;01 05;refused at load;refused at load;same
+language;AMB-30_outside_the_types;AMB-30;01 01 00;v_a 256;refused at load;wider
+language;AMB-30_in_the_protocol_file;AMB-30;01 01 00;v_a 256;refused at load;wider
+language;AMB-30_one_field;AMB-30;01 01 00 01 00 01 00;v_a 256, v_b 1, v_c 1;v_a 256, v_b 1, v_c 1;same
+language;AMB-30_after_the_command;AMB-30;01 01 00 01 00;v_before 1, v_after 256;v_before 1, v_after 256;same
+language;AMB-30_after_the_type;AMB-30;01 01 00 01 00;v_in 256, v_after 256;v_in 256, v_after 256;same
+language;AMB-30_inside_if;AMB-30;01 01 00 01 00;v_in 256, v_after 256;v_in 256, v_after 256;same
+language;AMB-30_next_message;AMB-30;01 06 01 00 01 00 01 06 01 00 01 00;v_before 1, v_after 256 in both messages;v_before 1, v_after 256 in both messages;same
+language;AMB-30_header_to_main_type;AMB-30;01 01 00;256: the order of the header still applies;256: the order of the header still applies;follow
+language;AMB-30_header_read_again;AMB-30;01 01 00;v_a 256;256;same
+language;AMB-30_two_global_orders;AMB-30;01 01 00 01 00;refused at load;refused at load;same
+language;AMB-31_quantum_on_enum;AMB-31;01 01;refused at load;loaded, then an internal error of the display;same
+language;AMB-31_range_on_enum;AMB-31;01 02;green, with an error: the range is checked;green, with an error: the range is checked;follow
+language;AMB-31_range_on_text;AMB-31;01 41;refused at load;error;same
+language;AMB-31_quantum_on_boolean;AMB-31;01 01;refused at load;loaded, then an internal error of the display;same
+language;AMB-32_field_in_q;AMB-32;01 02 0a;refused at load;refused at load;same
+language;AMB-32_field_in_o;AMB-32;01 02 0a;refused at load;refused at load;same
+language;AMB-32_field_in_max;AMB-32;01 02 0a;refused at load;refused at load;same
+language;AMB-32_field_in_ns;AMB-32;01 02 02;refused at load;refused at load;same
+language;AMB-33_defined_after;AMB-33;01;refused at load;refused at load;same
+language;AMB-33_defined_before;AMB-33;01;3;3;same
+language;AMB-34_alias_of_array;AMB-34;01 01 02 03;accepted: 1, 2, 3;accepted: 1, 2, 3;follow
+language;AMB-35_raw_star;AMB-35;01 04 05 06;2 bytes;2 bytes;same
+language;AMB-35_raw_star_without_length;AMB-35;01 05 06;2 bytes;2 bytes;same
+language;AMB-35_text_star;AMB-35;01 04 41 42;refused at load;refused at load;same
+language;AMB-35_subproto_star;AMB-35;01 04 05 06;2 bytes;accepted, 2 bytes given to the other dissector;same
+language;AMB-35_insproto_star;AMB-35;01 04 05 06;2 bytes;accepted, 2 bytes given to the other dissector;same
+language;AMB-36_main_type_twice;AMB-36;01 05;refused at load;refused at load;same
+language;AMB-37_struct_in_itself;AMB-37;01 01 01 00;three nodes;three nodes;same
+language;AMB-38_negative_member;AMB-38;01 ff;unknown, v_number -1;unknown (-1), v_number -1;same
+language;AMB-38_negative_not_a_member;AMB-38;01 fe;v_number -2;v_number -2, with an error;same
+language;AMB-38_without_negative_member;AMB-38;01 fe;v_number 254;v_number 254, with an error;same
+language;AMB-39_quantum_of_both;AMB-39;01 0a;30;refused at load;wider
+language;AMB-39_range_of_both;AMB-39;01 14;20, with an error for the range of the alias;20, with an error for the range of the alias;follow
+language;AMB-40_on_a_struct;AMB-40;01 01 00 01 00;v_in 256, v_after 1;v_in 256, v_after 1;same
+language;AMB-40_on_an_array;AMB-40;01 01 00 02 00 01 00;256, 512, v_after 1;256, 512, v_after 1;same
+language;AMB-41_number_with_text_case;AMB-41;01 01 05 06;v_one 5;refused at load;wider
+language;AMB-41_text_with_number_case;AMB-41;01 31 05 06;error;error;same
+language;AMB-41_float_with_number_case;AMB-41;01 3f 80 00 00 05 06;v_one 5;error;wider
+language;AMB-42_shorter_than_header;AMB-42;01 01 05;error;error;same
+language;AMB-42_longer_than_data;AMB-42;01 14 05;error;no field is shown;safer
+language;AMB-42_shorter_than_content;AMB-42;01 03 05 06;error at v_b;v_a 5, then an error at v_b;same
+language;AMB-44_text_alone;AMB-44;01;error;refused at load;same
+language;AMB-44_text_with_and;AMB-44;01;error;refused at load;same
+language;AMB-44_float_alone;AMB-44;01;1;refused at load;wider
+language;AMB-45_text_not_equal;AMB-45;01;1;1;same
+language;AMB-45_text_at_least;AMB-45;01;1;1;same
+language;AMB-47_quantum;AMB-47;01;v_n 10;v_n 10;same
+language;AMB-47_quantum_read_again;AMB-47;01;v_seen 10;v_seen 10;same
+language;AMB-47_set_with_quantum;AMB-47;01;v_seen 7;v_n shown as 10, v_seen 7;same
+language;AMB-47_set_on_field;AMB-47;01 05;v_f 10, v_seen 7;v_f 10, v_seen 7;same
+language;AMB-47_range;AMB-47;01;v_n 5, with an error;v_n 5, with an error;same
+language;AMB-47_set_too_large;AMB-47;01;v_n shown as 5, v_seen 300;v_n shown as 5, v_seen 300;follow
+language;AMB-47_array;AMB-47;01;5, 5;5, 5;same
+language;AMB-48_twice;AMB-48;01;accepted, v_seen 2;accepted, v_seen 2;follow
+language;AMB-48_field_then_variable;AMB-48;01 05;accepted, v_seen 2;accepted, v_seen 2;follow
+language;AMB-48_inside_if;AMB-48;01;v_seen 2;v_seen 2;same
+language;AMB-48_inside_struct;AMB-48;01 05;v_seen 2;v_seen 2;same
+language;AMB-48_inside_loop;AMB-48;01 05 06;v_seen 7;v_seen 7;same
+language;AMB-49_var_in_bitfield;AMB-49;01 21 05;v_low 1, v_twice 2, v_high 2, v_next 5;v_low 1, v_twice 2, v_high 2, v_next 5;same
+language;AMB-49_set_in_bitfield;AMB-49;01 21 05;v_twice shown as 2, v_seen 9, v_next 5;v_twice shown as 2, v_seen 9, v_next 5;follow
+language;AMB-50_last_iteration_too_long;AMB-50;01 00 01 00 02 05;1, 2, v_next 5, with a warning;1, 2, v_next 5;same
+language;AMB-51_two_messages;AMB-51;01 02 01 02;v_seen 1 in both messages;v_seen 1, then 2;scope
+language;AMB-51_header_then_content;AMB-51;01 02;v_seen 1;v_seen 1;same
+language;AMB-52_without_index;AMB-52;01 0a 0b 0c;refused at load;error;same
+language;AMB-52_with_index;AMB-52;01 0a 0b 0c;9;9;same
+language;AMB-02_char_above_127;AMB-02;01 c8;-56: a signed number;-56: a signed number;follow
+language;AMB-05_no_zero_in_a_length;AMB-05;01 04 41 42 01 04 43 44;AB, then CD;AB, then CD;follow
+language;AMB-05_length_of_a_text;AMB-05;01 41 c3 a9;v_length 3, v_written 2: bytes are counted;v_length 3, v_written 2: bytes are counted;follow
+language;AMB-06_sized_line_end;AMB-06;01 41 0a 42 43 05;v_length 1, v_same 1, v_next 5;v_length 0, v_same 0, v_next 5: the text is lost;safer
+language;AMB-11_condition_or;AMB-11;01;0;0;same
+language;AMB-11_condition_after_colon;AMB-11;01;2;2;same
+language;AMB-11_condition_after_or;AMB-11;01;2;2;same
+language;AMB-18_only_in_the_root;AMB-18;01 05;refused at load;refused at load;follow
+language;AMB-18_path_from_the_root;AMB-18;01 05;refused at load;refused at load;follow
+language;AMB-18_only_beside;AMB-18;01 05;v_sub 5;v_sub 5;follow
+language;AMB-25_name_if;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_while;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_switch;AMB-25;01 05 06;refused at load;refused at load;same
+language;AMB-25_name_struct;AMB-25;01 05 06;refused at load;refused at load;same
+language;AMB-25_name_uint8;AMB-25;01 05 06;accepted;accepted;same
+language;AMB-25_name_hide;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_break;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_else;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-25_name_global;AMB-25;01 05 06;accepted;accepted;follow
+language;AMB-39_range_wider_in_alias;AMB-39;01 14;20, without an error: the range of the alias applies;20, without an error: the range of the alias applies;follow
+language;AMB-39_two_ranges_of_a_field;AMB-39;01 02 0f 05;an error on v_c only;an error on v_c only;same
+language;AMB-47_set_text_in_number;AMB-47;01;v_n shown as 5, v_seen a;v_n shown as 5, v_seen a;follow
+language;AMB-47_set_float_in_number;AMB-47;01;v_n shown as 5, v_seen 2.5;v_n shown as 5, v_seen 2.5;follow
+language;AMB-11_pairs_1;AMB-11;01;the values written in the file;the values written in the file;follow
+language;AMB-11_pairs_2;AMB-11;01;the values written in the file;the values written in the file;follow
+language;AMB-11_pairs_3;AMB-11;01;the values written in the file;the values written in the file;follow
+language;AMB-11_pairs_4;AMB-11;01;the values written in the file;the values written in the file;follow
+language;AMB-11_pairs_5;AMB-11;01;the values written in the file;the values written in the file;follow
+language;AMB-11_pairs_6;AMB-11;01;the values written in the file;the values written in the file;follow
+language;AMB-11_pairs_7;AMB-11;01;the values written in the file;the values written in the file;follow
+calculations;AMB-43_div_pos;AMB-43;01 f9 02 07 01 02 ff 2f 00;3;3;same
+calculations;AMB-43_div_neg;AMB-43;01 f9 02 07 01 02 ff 2f 00;-3;-3;same
+calculations;AMB-43_div_neg_right;AMB-43;01 f9 02 07 01 02 ff 2f 00;-3;-3;same
+calculations;AMB-43_div_float;AMB-43;01 f9 02 07 01 02 ff 2f 00;3.5;3.5;same
+calculations;AMB-43_mod_neg;AMB-43;01 f9 02 07 01 02 ff 2f 00;-1;-1;same
+calculations;AMB-43_mod_neg_right;AMB-43;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-11_mix_order;AMB-11;01 f9 02 07 01 02 ff 2f 00;6;6;same
+calculations;AMB-43_unsigned_minus;AMB-43;01 f9 02 07 01 02 ff 2f 00;-1;-1;same
+calculations;AMB-43_add_32bits;AMB-43;01 f9 02 07 01 02 ff 2f 00;2147483648;2147483648;same
+calculations;AMB-43_mul_32bits;AMB-43;01 f9 02 07 01 02 ff 2f 00;10000000000;10000000000;same
+calculations;AMB-11_priority;AMB-11;01 f9 02 07 01 02 ff 2f 00;14;14;same
+calculations;AMB-11_priority_and;AMB-11;01 f9 02 07 01 02 ff 2f 00;0;0;same
+calculations;AMB-44_int_equals_float;AMB-44;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-43_float_sum;AMB-43;01 f9 02 07 01 02 ff 2f 00;0;0;same
+calculations;AMB-43_signed_less;AMB-43;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-44_compare_as_number;AMB-44;01 f9 02 07 01 02 ff 2f 00;2;2;same
+calculations;AMB-43_shift_right_neg;AMB-43;01 f9 02 07 01 02 ff 2f 00;-4;-4;same
+calculations;AMB-43_and_neg;AMB-43;01 f9 02 07 01 02 ff 2f 00;249;249;same
+calculations;AMB-43_enum_as_number;AMB-43;01 f9 02 07 01 02 ff 2f 00;2;2;same
+calculations;AMB-16_no_statement;AMB-16;01 f9 02 07 01 02 ff 2f 00;255;255;same
+calculations;AMB-43_quantum;AMB-43;01 f9 02 07 01 02 ff 2f 00;47;47;same
+calculations;AMB-11_ternary_nested;AMB-11;01 f9 02 07 01 02 ff 2f 00;1;refused at load;wider
+calculations;AMB-27_pow_simple;AMB-27;01 f9 02 07 01 02 ff 2f 00;8;8;same
+calculations;AMB-27_pow_chain;AMB-27;01 f9 02 07 01 02 ff 2f 00;512;512;same
+calculations;AMB-27_pow_sign;AMB-27;01 f9 02 07 01 02 ff 2f 00;4;4;same
+calculations;AMB-27_pow_negative;AMB-27;01 f9 02 07 01 02 ff 2f 00;0;0;follow
+calculations;AMB-11_pow_priority;AMB-11;01 f9 02 07 01 02 ff 2f 00;18;18;same
+calculations;AMB-43_shl;AMB-43;01 f9 02 07 01 02 ff 2f 00;8;8;same
+calculations;AMB-43_shl_neg;AMB-43;01 f9 02 07 01 02 ff 2f 00;-8;-8;same
+calculations;AMB-43_shl_40;AMB-43;01 f9 02 07 01 02 ff 2f 00;1099511627776;1099511627776;same
+calculations;AMB-11_shl_priority;AMB-11;01 f9 02 07 01 02 ff 2f 00;8;8;same
+calculations;AMB-43_bit_or;AMB-43;01 f9 02 07 01 02 ff 2f 00;7;7;same
+calculations;AMB-43_bit_xor;AMB-43;01 f9 02 07 01 02 ff 2f 00;4;4;same
+calculations;AMB-11_bit_not;AMB-11;01 f9 02 07 01 02 ff 2f 00;-1;refused at load;wider
+calculations;AMB-11_logical_not;AMB-11;01 f9 02 07 01 02 ff 2f 00;0;refused at load;wider
+calculations;AMB-45_less;AMB-45;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-45_equal;AMB-45;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-43_add_64bits;AMB-43;01 f9 02 07 01 02 ff 2f 00;error;-9223372036854775808;safer
+calculations;AMB-11_ternary_parens;AMB-11;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-44_literal_int_in_int64;AMB-44;01 f9 02 07 01 02 ff 2f 00;3;3;same
+calculations;AMB-44_literal_int_in_float64;AMB-44;01 f9 02 07 01 02 ff 2f 00;accepted if the value fits;error;wider
+calculations;AMB-44_literal_float_whole_in_int64;AMB-44;01 f9 02 07 01 02 ff 2f 00;accepted if the value fits;error;wider
+calculations;AMB-44_literal_float_whole_in_float64;AMB-44;01 f9 02 07 01 02 ff 2f 00;3;3;same
+calculations;AMB-44_literal_float_in_int64;AMB-44;01 f9 02 07 01 02 ff 2f 00;error;error;same
+calculations;AMB-44_literal_float_in_float64;AMB-44;01 f9 02 07 01 02 ff 2f 00;2.5;2.5;same
+calculations;AMB-44_cmp_plain;AMB-44;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-44_and_plain;AMB-44;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-44_mod_float;AMB-44;01 f9 02 07 01 02 ff 2f 00;error;error;same
+calculations;AMB-44_text_vs_number;AMB-44;01 f9 02 07 01 02 ff 2f 00;error;error;same
+calculations;AMB-45_text_plus_number;AMB-45;01 f9 02 07 01 02 ff 2f 00;error;error;same
+calculations;AMB-43_shift_64;AMB-43;01 f9 02 07 01 02 ff 2f 00;error;1;safer
+calculations;AMB-43_shift_minus;AMB-43;01 f9 02 07 01 02 ff 2f 00;error;-9223372036854775808;safer
+calculations;AMB-43_pow_overflow;AMB-43;01 f9 02 07 01 02 ff 2f 00;error;-9223372036854775808;safer
+calculations;AMB-11_or_priority;AMB-11;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-46_and_stops;AMB-46;01 f9 02 07 01 02 ff 2f 00;0;0;same
+calculations;AMB-46_or_stops;AMB-46;01 f9 02 07 01 02 ff 2f 00;1;1;same
+calculations;AMB-43_float_div_zero;AMB-43;01 f9 02 07 01 02 ff 2f 00;error;inf;safer
+calculations;AMB-43_mod_zero;AMB-43;01 f9 02 07 01 02 ff 2f 00;error;tshark crashes;safer
+calculations;AMB-43_div_zero;AMB-43;01 f9 02 07 01 02 ff 2f 00;error;tshark crashes;safer
+calculations;AMB-45_join;AMB-45;01 f9 02 07 01 02 ff 2f 00;ab;ab;same
+calculations;AMB-47_too_large;AMB-47;01 f9 02 07 01 02 ff 2f 00;error;error;same
+calculations;AMB-24_tab_is_two_characters;AMB-24;01 f9 02 07 01 02 ff 2f 00;0;0;follow
+calculations;AMB-24_two_backslashes;AMB-24;01 f9 02 07 01 02 ff 2f 00;1;1;follow
+calculations;AMB-24_backslash_at_the_end;AMB-24;01 f9 02 07 01 02 ff 2f 00;a\;a\;follow

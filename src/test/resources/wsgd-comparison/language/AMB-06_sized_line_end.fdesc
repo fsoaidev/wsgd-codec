@@ -1,0 +1,17 @@
+# Message: 01 41 0a 42 43 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  string_nl(4) v_text;
+  var int64 v_length = string.length(v_text);
+  var int64 v_same = (v_text == "A") ? 1 : 0;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

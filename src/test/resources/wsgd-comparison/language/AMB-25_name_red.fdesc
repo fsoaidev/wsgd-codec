@@ -1,0 +1,17 @@
+# Message: 01 05 06
+
+struct Header { uint8 kind; }
+
+enum8 Color { red 1 green 2 }
+
+struct Content
+{
+  Header v_header;
+  uint8 red;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,14 @@
+# Message: 01 0a
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8{d=at %d:max=5} v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

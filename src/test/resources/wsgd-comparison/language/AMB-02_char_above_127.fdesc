@@ -1,0 +1,15 @@
+# Message: 01 c8
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  char v_char;
+  var int64 v_number = v_char + 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

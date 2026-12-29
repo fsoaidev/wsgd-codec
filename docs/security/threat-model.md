@@ -152,7 +152,7 @@ TB-3, already in the model. First publication on Maven Central. No new threat.
 | TH-23 | Treated: the bits that nothing sets are 0. Tested under fuzzing with two buffers that hold other bytes |
 | TH-15, TH-24 | Treated for encoding too: fuzzing, and tests with parallel encoding |
 | TH-21, TH-22 | Treated for encoding: a text gives types, sizes and escaped names, and never a value |
-| TH-27, TH-28 | Treated by the workflow `publish`, whose checks are tried in each release check. The first real sending remains to be done |
+| TH-27, TH-28 | Treated by the workflow `publish`, whose checks are tried in each release check. Version 0.3.0 was sent with it |
 | Others | As in version 0.2.0 |
 
 Findings of this version:

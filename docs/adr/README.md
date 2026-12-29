@@ -31,7 +31,7 @@ replaces it.
 | [0024](0024-dependency-licences.md) | Check the licences of the dependencies in each build | accepted |  |
 | [0025](0025-model-check.md) | Check the SysML model with the pilot implementation | accepted |  |
 | [0026](0026-public-packages.md) | Split the public types into api and spi packages | accepted | D31 |
-| [0027](0027-publication.md) | Publish signed versions on Maven Central by hand, from a checked tag | accepted | D27 |
+| [0027](0027-publication.md) | Publish signed versions on Maven Central by hand, from a checked tag | accepted | D27, D33 |
 
 `Dn` are the decisions of the project owner, cited as sources by the
 [requirements](../requirements/functional-requirements.md).

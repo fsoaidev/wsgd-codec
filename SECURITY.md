@@ -16,7 +16,8 @@ published. This is a personal project: there is no guaranteed delay.
 
 ## Supported versions
 
-Only the latest version receives corrections.
+Only the latest version receives corrections. After version 0.3.0, the versions before
+1.0.0 are on GitHub only: the [README](README.md) tells how to install them.
 
 ## Scope
 

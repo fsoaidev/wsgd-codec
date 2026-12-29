@@ -62,7 +62,7 @@ class ExpressionPropertyTest {
         PropertyRunner.forAll(random -> sample(random, 4), sample -> {
             Object actual;
             try {
-                actual = new ExpressionEvaluator(_ -> Optional.empty(), _ -> 0L,
+                actual = new ExpressionEvaluator(_ -> Optional.empty(), (_, _) -> 0L,
                         new LimitGuard(CodecOptions.defaults())).evaluate(Expressions.parse(sample.text()));
             } catch (CodecFailure failure) {
                 actual = failure.code();

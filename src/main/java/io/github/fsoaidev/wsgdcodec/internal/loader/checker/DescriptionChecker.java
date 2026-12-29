@@ -22,6 +22,7 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.generated.WsgdFileParser.Set
 import io.github.fsoaidev.wsgdcodec.internal.loader.parser.DescriptionParser;
 import io.github.fsoaidev.wsgdcodec.internal.loader.parser.SourceText;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
+import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -84,8 +85,10 @@ public final class DescriptionChecker {
             context.remarks().add(DiagnosticCode.BYTE_ORDER_NOT_STATED,
                     "no byte order is stated outside the types: big endian is assumed", protocolFile.start());
         }
-        Description description = context.registry().toDescription(layout.protocol(), layout.build());
+        MessageLayout message = layout.build();
+        Description description = context.registry().toDescription(layout.protocol(), message);
         context.registry().checkUses();
+        ScopeChecker.check(message, context.registry());
         return description;
     }
 }

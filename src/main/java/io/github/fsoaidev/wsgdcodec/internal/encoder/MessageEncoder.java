@@ -97,6 +97,6 @@ public final class MessageEncoder {
         long headerBits = chooser.headerBits();
         Optional<LengthPlan> length = (isTo ? toLength : fromLength).find(choice);
         return new ContentEncoder(description, buffer, given, length, diagnostics)
-                .encode(main.type(), choice, headerBits);
+                .encode(main, choice, headerBits);
     }
 }

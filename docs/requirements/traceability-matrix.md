@@ -188,8 +188,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 97 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 70 are verified in full, and 27 in part.
+State of the 100 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 77 are verified in full, and 23 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -199,7 +199,7 @@ cites a requirement.
 | FR-DSC-001 | `IncludeTest`, `ModelContentTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-002 | `ConstructSyntaxTest`, `MatrixLoadingTest`, `ModelContentTest` | Full | - |
 | FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
-| FR-DSC-004 | `DescriptionFaultsTest` | Partial | A field that exists, but cannot be reached from the place that names it |
+| FR-DSC-004 | `ConditionTest`, `DescriptionFaultsTest` | Full | - |
 | FR-DSC-005 | `IgnoredConstructTest`, `MatrixLoadingTest` | Full | - |
 | FR-DSC-006 | `ConstantTest`, `EncodingContractTest`, `MainTypeDecodingTest`, `MainTypeEncodingTest`, `MatrixLoadingTest`, `RefusedMessageTest` | Full | - |
 | FR-DSC-007 | `IncludeTest` | Full | - |
@@ -210,8 +210,9 @@ cites a requirement.
 | FR-MAP-002 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-003 | `KeyBuilderTest`, `StructureDecodingTest` | Partial | Loops |
 | FR-MAP-004 | `BasicTypeDecodingTest` | Full | - |
-| FR-MAP-005 | `MainTypeDecodingTest` | Partial | Branches of `if` |
+| FR-MAP-005 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
 | FR-MAP-006 | `StructureDecodingTest` | Full | - |
+| FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map |
 | FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei` |
 | FR-DEC-001 | `DecodingContractTest`, `ReadmeExampleTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
@@ -225,8 +226,9 @@ cites a requirement.
 | FR-DEC-010 | `EnumConverterTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-011 | `StructureDecodingTest` | Full | - |
 | FR-DEC-012 | `StructureDecodingTest` | Partial | Sizes that are computed or open |
-| FR-DEC-013 | `MainTypeDecodingTest` | Partial | `if`, `switch_expr`, and switches inside other types |
-| FR-DEC-015 | `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Variables, `set`, names of fields and functions |
+| FR-DEC-013 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
+| FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions |
+| FR-DEC-016 | `ConditionTest` | Full | - |
 | FR-DEC-018 | `BasicTypeDecodingTest` | Full | - |
 | FR-DEC-020 | `BitReaderTest`, `DecodingContractTest` | Full | - |
 | FR-DEC-021 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
@@ -234,8 +236,8 @@ cites a requirement.
 | FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
 | FR-DEC-024 | `MainTypeDecodingTest` | Full | - |
 | FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Full | - |
-| FR-DEC-026 | `ConstantTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Expressions that use the fields of a message |
-| FR-DEC-027 | `ConstantTest` | Partial | Variables |
+| FR-DEC-026 | `ConditionTest`, `ConstantTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Full | - |
+| FR-DEC-027 | `ConditionTest`, `ConstantTest` | Full | - |
 | FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
@@ -248,7 +250,8 @@ cites a requirement.
 | FR-ENC-010 | `ConstantTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-011 | `EncodingContractTest`, `EncodingFuzz`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-012 | `EncodingContractTest`, `ReadmeExampleTest` | Full | - |
-| FR-ENC-014 | `EncodingFuzz`, `MainTypeEncodingTest`, `RoundTripFuzz` | Partial | Branches inside a content |
+| FR-ENC-013 | `ConditionTest` | Full | - |
+| FR-ENC-014 | `ConditionTest`, `EncodingFuzz`, `MainTypeEncodingTest`, `RoundTripFuzz` | Partial | Computed lengths other than the total length |
 | FR-ENC-015 | `BitWriterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-018 | `EncodingContractTest` | Partial | Internal frames, reading functions, and the code `NOT_ENCODABLE` |
 | FR-ENC-019 | `BitWriterTest`, `EncodingContractTest`, `EncodingFuzz`, `TotalLengthEncodingTest` | Full | - |
@@ -270,11 +273,11 @@ cites a requirement.
 | QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |
 | QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz` | Full | - |
-| QR-SEC-002 | `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `MapValueTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, functions and internal frames |
+| QR-SEC-002 | `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `MapValueTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Loops, functions and internal frames |
 | QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest`, `TransformationTest` | Full | - |
-| QR-SEC-006 | `DecodingContractTest`, `ExpressionEvaluatorTest`, `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |
+| QR-SEC-006 | `ConditionTest`, `DecodingContractTest`, `ExpressionEvaluatorTest`, `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |
 | QR-SEC-007 | `ArchitectureTest` | Full | - |
 | QR-SEC-008 | `DiagnosticTest`, `EncodingContractTest`, `EnumConverterTest`, `LoadingFuzz`, `SafeTextTest`, `SyntaxErrorTest` | Full | - |
 | QR-SEC-010 | `DecodingContractTest`, `DiagnosticCollectorTest` | Full | - |

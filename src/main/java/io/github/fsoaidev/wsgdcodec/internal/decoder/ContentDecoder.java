@@ -19,18 +19,18 @@ import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.internal.bits.BitReader;
 import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
-import io.github.fsoaidev.wsgdcodec.internal.converter.TextConverter;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Ranges;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.ValueObserver;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.ValueReader;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
-import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -64,14 +64,14 @@ final class ContentDecoder implements FieldHandler {
     /** Receives the values. */
     private final Map<String, Object> values;
 
-    /** Receives the values as the expressions see them. */
-    private final ValueObserver observer;
-
     /** Receives the diagnostics. */
     private final Consumer<Diagnostic> diagnostics;
 
     /** Finds the fields. */
     private final ContentWalker walker;
+
+    /** Reads the values outside the bitfields. */
+    private final ValueReader fields;
 
     /** Offset of the first bit of the current bitfield. */
     private long unitStart;
@@ -85,18 +85,17 @@ final class ContentDecoder implements FieldHandler {
      * @param description what the messages of the description share
      * @param buffer holds the message, from its position to its limit; never changed
      * @param values receives the values, in the order of the message
-     * @param observer receives them as the expressions see them
      * @param diagnostics receives the diagnostics
      */
     ContentDecoder(
-            PreparedDescription description, ByteBuffer buffer, Map<String, Object> values, ValueObserver observer,
+            PreparedDescription description, ByteBuffer buffer, Map<String, Object> values,
             Consumer<Diagnostic> diagnostics) {
         this.description = description;
         this.reader = BitReader.of(buffer);
         this.values = values;
-        this.observer = observer;
         this.diagnostics = diagnostics;
         this.walker = new ContentWalker(description, this);
+        this.fields = new ValueReader(description, reader);
     }
 
     /**
@@ -108,6 +107,26 @@ final class ContentDecoder implements FieldHandler {
     long decodeHeader(ResolvedType type) {
         process(() -> walker.walk(type));
         return reader.position();
+    }
+
+    /**
+     * Finds a value met so far, for a setting of the protocol file.
+     *
+     * @param reference the name
+     * @return the value
+     */
+    Seen find(Expression.Reference reference) {
+        return walker.find(reference);
+    }
+
+    /**
+     * Chooses the content of the message, once the header is decoded.
+     *
+     * @param selection the choice
+     * @return the case, or empty if no case matches
+     */
+    Optional<SwitchTable.Choice> choose(Selection selection) {
+        return selection.choose(walker.evaluator());
     }
 
     /**
@@ -134,8 +153,7 @@ final class ContentDecoder implements FieldHandler {
                 walker.walk(mainType, choice.get().content());
             } else {
                 walker.start(mainType);
-                report(DiagnosticCode.NO_MATCHING_CASE, "no case of the switch matches, and there is no default",
-                        "", 0);
+                noMatchingCase();
             }
             checkEnd();
         });
@@ -150,7 +168,8 @@ final class ContentDecoder implements FieldHandler {
         try {
             work.run();
         } catch (CodecFailure failure) {
-            throw failure.locatedAt(walker.location(), known(walker.path()), reader.position());
+            throw failure.locatedAt(
+                    failure.location().or(walker::location), known(walker.path()), reader.position());
         }
     }
 
@@ -172,24 +191,12 @@ final class ContentDecoder implements FieldHandler {
      *
      * @param type its type
      * @param order order of its bytes
+     * @return the value
      */
     @Override
-    public void value(ResolvedType type, ByteOrder order) {
+    public Seen value(ResolvedType type, ByteOrder order) {
         long start = reader.position();
-        if (type.isMadeOfBits()) {
-            storeBits(type, reader.read(type.bits(), order), start);
-            return;
-        }
-        BasicType.Kind kind = type.basic().orElseThrow().kind();
-        Converted value;
-        if (kind == BasicType.Kind.CHARACTER) {
-            value = description.texts().text(reader.readBytes(1));
-        } else if (kind == BasicType.Kind.TEXT) {
-            value = text(type);
-        } else {
-            value = new Converted(reader.readBytes(PlainValues.size(type.argument().orElseThrow())), List.of());
-        }
-        store(value, value.value(), start);
+        return store(type, fields.read(type, order), start);
     }
 
     /**
@@ -221,13 +228,38 @@ final class ContentDecoder implements FieldHandler {
      * Reads a member of the current bitfield.
      *
      * @param type its type
+     * @return the value
      */
     @Override
-    public void member(ResolvedType type) {
+    public Seen member(ResolvedType type) {
         int size = type.bits();
         long bits = unit & (1L << size) - 1;
         unit >>>= size;
-        storeBits(type, bits, unitStart);
+        return store(type, description.value(type, bits), unitStart);
+    }
+
+    /**
+     * Puts a variable in the map.
+     *
+     * @param type its type
+     * @param value its value
+     * @return its key and its place
+     */
+    @Override
+    public Seen variable(ResolvedType type, FieldValue value) {
+        return store(type, value, reader.position());
+    }
+
+    /**
+     * Changes a variable in the map.
+     *
+     * @param key its key
+     * @param value its new value
+     */
+    @Override
+    public void changeVariable(String key, FieldValue value) {
+        values.put(key, value.content().value());
+        reportRemarks(value.content(), key, reader.position());
     }
 
     /** Reports the bits of the current bitfield that have no member. */
@@ -245,56 +277,45 @@ final class ContentDecoder implements FieldHandler {
                 reader.position());
     }
 
-    /**
-     * Reads a text (F-07 to F-09).
-     *
-     * @param type its type
-     * @return the text
-     */
-    private Converted text(ResolvedType type) {
-        boolean endsAtLine = type.endsAtLine();
-        if (type.argument().isPresent()) {
-            return description.texts().fixedSizeText(
-                    reader.readBytes(PlainValues.size(type.argument().get())), endsAtLine);
-        }
-        byte[] bytes = reader.readBytes(reader.countBytesBefore(0, endsAtLine ? '\n' : 0));
-        boolean endsWithLine = !reader.skip(Byte.SIZE);
-        return description.texts().text(endsWithLine ? TextConverter.withoutCarriageReturn(bytes) : bytes);
+    /** Reports a switch that has no case for its value (AMB-15). */
+    @Override
+    public void noMatchingCase() {
+        report(DiagnosticCode.NO_MATCHING_CASE, "no case of the switch matches, and there is no default",
+                walker.path(), reader.position());
     }
 
     /**
-     * Stores a value made of bits, and reports it if it is outside its ranges (FR-DEC-009).
+     * Puts a value in the map, and reports what must be said about it: if it is a number, that it is outside its
+     * ranges (FR-DEC-009).
      *
      * @param type its type
-     * @param bits its bits, as an unsigned number
+     * @param value the value
      * @param start offset of its first bit, or of the first bit of its bitfield
+     * @return the value, as the expressions see it
      */
-    private void storeBits(ResolvedType type, long bits, long start) {
-        FieldValue value = description.value(type, bits);
-        String key = store(value.content(), value.inExpressions(), start);
+    private Seen store(ResolvedType type, FieldValue value, long start) {
+        String key = walker.newKey(values.keySet());
+        values.put(key, value.content().value());
+        reportRemarks(value.content(), key, start);
         List<Specifications.Range> ranges = type.specifications().ranges();
-        if (value.content().value() != null && type.basic().filter(BasicType::isNumber).isPresent()
-                && Ranges.exclude(value.inExpressions(), ranges, walker::countSteps)) {
+        if (!ranges.isEmpty() && value.content().value() != null
+                && Ranges.exclude((Number) value.inExpressions(), ranges, walker::countSteps)) {
             report(DiagnosticCode.VALUE_OUT_OF_RANGE, "the value is outside " + Ranges.show(ranges), key, start);
         }
+        return new Seen(key, value.inExpressions(), start);
     }
 
     /**
-     * Puts a value in the map, and reports what must be said about it.
+     * Reports what must be said about a value.
      *
      * @param value the value
-     * @param inExpressions the value that the expressions see
+     * @param key its key
      * @param start offset of its first bit
-     * @return its key
      */
-    private String store(Converted value, Object inExpressions, long start) {
-        String key = walker.newKey(values.keySet());
-        values.put(key, value.value());
-        observer.accept(key, inExpressions, start);
+    private void reportRemarks(Converted value, String key, long start) {
         for (DiagnosticCode code : value.remarks()) {
             report(code, EXPLANATIONS.get(code), key, start);
         }
-        return key;
     }
 
     /**

@@ -45,14 +45,17 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TextSt
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ValueCaseContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.VarStatementContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.WhileStatementContext;
+import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.WordContext;
 import io.github.fsoaidev.wsgdcodec.internal.model.ByteOrder;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 /**
@@ -127,10 +130,32 @@ final class StatementBuilder {
      */
     private List<Statement> build(List<StatementContext> syntax, Holder holder) {
         List<Statement> statements = new ArrayList<>();
+        Set<String> names = new HashSet<>();
         for (StatementContext one : syntax) {
+            refuseRepeated(one, names);
             build(one, holder).ifPresent(statements::add);
         }
         return statements;
+    }
+
+    /**
+     * Refuses a variable whose name already exists in the same sequence of statements (AMB-48). Two fields can share
+     * a name.
+     *
+     * @param syntax a statement
+     * @param names names met so far in the sequence; receives the one of this statement
+     */
+    private void refuseRepeated(StatementContext syntax, Set<String> names) {
+        WordContext word = switch (syntax) {
+            case FieldStatementContext field -> field.fieldName().word();
+            case InlineStructContext struct -> struct.fieldName().word();
+            case InlineBitfieldContext bitfield -> bitfield.fieldName().word();
+            case VarStatementContext variable -> variable.word();
+            default -> null;
+        };
+        if (word != null && !names.add(word.getText()) && syntax instanceof VarStatementContext) {
+            throw Problems.duplicate("variable", word.getText(), expressions.locate(word));
+        }
     }
 
     /**
@@ -206,17 +231,15 @@ final class StatementBuilder {
     }
 
     /**
-     * Tells whether the operations do not handle a statement yet. The variables and {@code set} are reported where
-     * they are built, since a bitfield can hold them too. The commands that only stand in a loop or in a function are
-     * reported with it.
+     * Tells whether the operations do not handle a statement yet. The commands that only stand in a loop or in a
+     * function are reported with it.
      *
      * @param syntax the statement
      * @return true if an operation that reaches it fails
      */
     private static boolean isForLater(StatementContext syntax) {
         return switch (syntax) {
-            case InlineSwitchContext _, InlineSwitchExprContext _, IfStatementContext _, WhileStatementContext _,
-                    DoStatementContext _, LoopStatementContext _, CallStatementContext _,
+            case WhileStatementContext _, DoStatementContext _, LoopStatementContext _, CallStatementContext _,
                     DecoderStatementContext _, NamedPositionContext _, MovePositionContext _ -> true;
             default -> false;
         };
@@ -232,8 +255,10 @@ final class StatementBuilder {
     List<Statement> members(BlockContext block, int bits) {
         List<Statement> members = new ArrayList<>();
         int used = 0;
+        Set<String> names = new HashSet<>();
         for (StatementContext syntax : block.statement()) {
             SourceLocation location = expressions.locate(syntax);
+            refuseRepeated(syntax, names);
             switch (syntax) {
                 case FieldStatementContext field -> {
                     reportHidden(field.HIDE(), location);
@@ -393,7 +418,6 @@ final class StatementBuilder {
      */
     private Statement variable(VarStatementContext syntax, SourceLocation location) {
         reportHidden(syntax.HIDE(), location);
-        remarks.notYet("'var'", location);
         FieldType.Named type = types.variable(syntax.typeUse());
         String name = syntax.word().getText();
         registry.declareField(name, expressions.locate(syntax.word()));
@@ -408,7 +432,6 @@ final class StatementBuilder {
      * @return the statement
      */
     private Statement assignment(SetStatementContext syntax, SourceLocation location) {
-        remarks.notYet("'set'", location);
         Expression.Reference target = expressions.reference(syntax.reference());
         return new Statement.Assignment(target, expressions.build(syntax.expression()), location);
     }

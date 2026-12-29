@@ -15,19 +15,22 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.HeaderValues;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
@@ -87,30 +90,36 @@ final class LengthFinder {
      * @return the plan
      */
     private LengthPlan search(Expression expression, Optional<SwitchTable.Choice> choice) {
-        LengthSum sum = LengthSum.of(expression).orElseThrow(() -> HeaderValues.unsupported(expression));
+        LengthSum sum = LengthSum.of(expression).orElseThrow(() -> FieldNames.unsupported(expression));
         Map<String, Long> factors = factors(sum);
         List<String> names = List.copyOf(factors.keySet());
         if (names.isEmpty()) {
             return new LengthPlan(expression, sum, Map.of(), List.of());
         }
-        Optional<String> selector = main.table().flatMap(_ -> main.selector())
-                .filter(Expression.Reference.class::isInstance).map(Expression.Reference.class::cast)
-                .map(HeaderValues::nameOf);
+        List<String> identifiers = main.selection().map(Selection::names).orElse(List.of()).stream()
+                .map(FieldNames::nameOf).toList();
         List<Predicate<FieldPlace.Field>> wanted = new ArrayList<>();
         for (String name : names) {
-            wanted.add(field -> HeaderValues.isNamed(field.key(), name));
+            wanted.add(field -> FieldNames.isNamed(field.key(), name));
         }
-        wanted.add(field -> selector.isPresent() && HeaderValues.isNamed(field.key(), selector.get()));
+        for (String name : identifiers) {
+            wanted.add(field -> FieldNames.isNamed(field.key(), name));
+        }
         FieldFinder header = new FieldFinder(description, wanted, List.of());
         header.walker().walk(description.header());
-        Optional<FieldPlace.Field> identifier = header.found(names.size());
+        Set<FieldPlace.Field> chosenBy = new HashSet<>();
+        for (int index = names.size(); index < wanted.size(); index++) {
+            header.found(index).ifPresent(chosenBy::add);
+        }
 
         List<FieldPlace.Field> distinct = new ArrayList<>();
         Map<String, Integer> ranks = new LinkedHashMap<>();
         Map<Integer, Long> total = new LinkedHashMap<>();
         for (int index = 0; index < names.size(); index++) {
-            FieldPlace.Field field = header.found(index).filter(one -> one.type().isMadeOfBits())
-                    .orElseThrow(() -> HeaderValues.unsupported(expression));
+            // A length after a condition is refused by this version (ADR 0030).
+            FieldPlace.Field field = header.found(index)
+                    .filter(one -> one.type().isMadeOfBits() && !one.place().isConditional())
+                    .orElseThrow(() -> FieldNames.unsupported(expression));
             if (!distinct.contains(field)) {
                 distinct.add(field);
             }
@@ -126,7 +135,7 @@ final class LengthFinder {
                     content.found(rank).orElseThrow(() -> Unsupported.because(
                             "a message whose content does not hold the total length as the header does")
                             .location(main.type().definition().orElseThrow().location()).build()),
-                    field, total.get(rank), identifier.equals(Optional.of(field))));
+                    field, total.get(rank), chosenBy.contains(field)));
         }
         return new LengthPlan(expression, sum, ranks, fields);
     }
@@ -141,7 +150,7 @@ final class LengthFinder {
         Map<String, Long> factors = new LinkedHashMap<>();
         for (LengthSum.Term term : sum.terms()) {
             if (term.operand() instanceof Expression.Reference field) {
-                factors.merge(HeaderValues.nameOf(field), term.isSubtracted() ? -1L : 1L, Long::sum);
+                factors.merge(FieldNames.nameOf(field), term.isSubtracted() ? -1L : 1L, Long::sum);
             }
         }
         return factors;

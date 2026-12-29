@@ -16,18 +16,18 @@
 package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
 /**
- * Receives the values as the expressions see them (AMB-16).
+ * Value that is not certain yet: the total length, while a message is written, or what is calculated from it
+ * (ADR 0030).
  */
-@FunctionalInterface
-public interface ValueObserver {
+public interface Pending {
 
     /**
-     * Receives a value.
+     * Gives the value supposed. Fails if there is none.
      *
-     * @param key key of the field
-     * @param value a {@code Long} for an integer, a boolean or an enum, a {@code Double}, a {@code String}, or bytes;
-     *     never {@code null}, since a no-statement value is given as it is in the message
-     * @param bitOffset offset of its first bit
+     * @return the value, as the expressions see it
      */
-    void accept(String key, Object value, long bitOffset);
+    Object suppose();
+
+    /** Notes that the content of the message depends on this value: it must be right in the end. */
+    void rely();
 }

@@ -111,7 +111,7 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
         // Only the bits of the field: a negative number has others.
         FieldValue read = description.value(type, bits & -1L >>> Long.SIZE - type.bits());
         // A no-statement value has no range (FR-ENC-003).
-        return read.content().value() != null && Ranges.exclude(read.inExpressions(), ranges, counter);
+        return read.content().value() != null && Ranges.exclude((Number) read.inExpressions(), ranges, counter);
     }
 
     /**
@@ -150,6 +150,26 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
             case TEXT -> size.isEmpty() ? texts.endedText(value, type.endsAtLine())
                     : texts.sizedText(value, size.getAsLong(), type.endsAtLine());
             default -> MapValue.bytes(value, size.orElseThrow());
+        };
+    }
+
+    /**
+     * Gives the value that a reader of the message gets, for the expressions.
+     *
+     * @param type its type
+     * @param value value of the map, or {@code null}
+     * @param bits bits written, for a value that is made of bits
+     * @return the value
+     */
+    Object seen(ResolvedType type, Object value, long bits) {
+        if (type.isMadeOfBits()) {
+            return description.value(type, bits & -1L >>> Long.SIZE - type.bits()).inExpressions();
+        }
+        return switch (type.basic().orElseThrow().kind()) {
+            // Written as they are, or refused: see bytes. A missing letter is a zero byte.
+            case CHARACTER -> value == null ? "\0" : value;
+            case TEXT -> value == null ? "" : value;
+            default -> new byte[0];
         };
     }
 

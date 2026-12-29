@@ -247,7 +247,6 @@ final class TypeBuilder {
             throw Problems.invalid("this type needs a size", location);
         }
         if (shape.category() == TypeShape.Category.SWITCH) {
-            remarks.notYet("a switch inside another type", location);
             registry.use(given ? Registry.Use.SWITCH_WITH_VALUE : Registry.Use.SWITCH_WITHOUT_VALUE,
                     shape.root(), location);
         }

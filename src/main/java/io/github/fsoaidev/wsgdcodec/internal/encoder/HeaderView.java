@@ -33,7 +33,7 @@ record HeaderView(PreparedDescription description) {
      * @param bits bits of the field of the content; those above its size have no effect
      * @return a {@code Long} or a {@code Double}
      */
-    Number read(FieldPlace.Field content, FieldPlace.Field header, long bits) {
+    Object read(FieldPlace.Field content, FieldPlace.Field header, long bits) {
         return description.value(header.type(), convert(content, header, bits)).inExpressions();
     }
 

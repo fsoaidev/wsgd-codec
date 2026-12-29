@@ -15,10 +15,15 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -70,6 +75,21 @@ final class FieldFinder implements FieldHandler {
     /** Number of bits that the members of the current bitfield have used. */
     private int usedBits;
 
+    /** Place that no field has: that of a variable. */
+    private static final FieldPlace NO_PLACE = new FieldPlace("", -1, 0, 0);
+
+    /** True once a condition was met: nothing is sure to be there any more. */
+    private boolean isConditional;
+
+    /** Number of conditions whose contents are being searched. */
+    private int openBranches;
+
+    /** Ranks of the fields wanted that were met. */
+    private final Set<Integer> met = new HashSet<>();
+
+    /** Ranks of those that were met inside a condition. */
+    private final Set<Integer> metInBranch = new HashSet<>();
+
     /** Last field met for each one wanted. */
     private final Map<Integer, FieldPlace.Field> found = new HashMap<>();
 
@@ -120,14 +140,15 @@ final class FieldFinder implements FieldHandler {
      *
      * @param type its type
      * @param order order of its bytes
+     * @return nothing
      */
     @Override
-    public void value(ResolvedType type, ByteOrder order) {
+    public Seen value(ResolvedType type, ByteOrder order) {
         int size = type.isMadeOfBits() ? type.bits() : 0;
         compare(type, order, new FieldPlace(texts.toString(), bits, size, 0));
         if (size > 0) {
             advance(size);
-            return;
+            return null;
         }
         OptionalLong bytes = ValueWriter.size(type);
         if (bytes.isPresent()) {
@@ -136,6 +157,7 @@ final class FieldFinder implements FieldHandler {
             texts.append(bits).append(type.endsAtLine() ? 'n' : 'z');
             bits = 0;
         }
+        return null;
     }
 
     /**
@@ -150,12 +172,99 @@ final class FieldFinder implements FieldHandler {
         walker.countCopy(texts.length());
         FieldPlace.Field field = new FieldPlace.Field(walker.newKey(keys), type, order, place);
         keys.add(field.key());
+        compare(field, true);
+    }
+
+    /**
+     * Compares a field with those wanted. It hides those that precede it: a reader would take it instead of them.
+     *
+     * <p>If a condition decides whether one of several fields is there, only a message tells which one a reader takes,
+     * and which key it has: none is kept.
+     *
+     * @param field the field
+     * @param isPlaced true if it is in the message, false for a variable
+     */
+    private void compare(FieldPlace.Field field, boolean isPlaced) {
         walker.countSteps(wanted.size());
         for (int index = 0; index < wanted.size(); index++) {
             if (wanted.get(index).test(field)) {
-                found.put(index, field);
+                boolean isFirst = met.add(index);
+                if (openBranches > 0) {
+                    metInBranch.add(index);
+                }
+                if (isPlaced && (isFirst || !metInBranch.contains(index))) {
+                    found.put(index, field);
+                } else {
+                    found.remove(index);
+                }
             }
         }
+    }
+
+    /**
+     * Compares a variable with the fields wanted. It takes no bit of the message.
+     *
+     * @param type its type
+     * @param value not used: there is no message
+     * @return nothing
+     */
+    @Override
+    public Seen variable(ResolvedType type, FieldValue value) {
+        String key = walker.newKey(keys);
+        keys.add(key);
+        compare(new FieldPlace.Field(key, type, ByteOrder.BIG_ENDIAN, NO_PLACE), false);
+        return null;
+    }
+
+    /**
+     * Compares the target of {@code set} with the fields wanted: the value in the message is not the one that a
+     * reader uses.
+     *
+     * @param target its name
+     */
+    @Override
+    public void loseValue(Expression.Reference target) {
+        if (!last.isEmpty()) {
+            // The fields are wanted for their bits, which do not change.
+            return;
+        }
+        String name = target.segments().getLast().name();
+        walker.countSteps(wanted.size());
+        for (FieldPlace.Field field : List.copyOf(found.values())) {
+            String key = field.key();
+            if (FieldNames.isNamed(key.replaceAll("\\[\\d+]", ""), name)) {
+                found.values().remove(field);
+            }
+        }
+    }
+
+    /**
+     * Goes after a condition: from here on, the places depend on it.
+     *
+     * @param place statement of the condition
+     */
+    @Override
+    public void openBranches(Optional<SourceLocation> place) {
+        texts.append(bits).append(FieldPlace.CONDITION).append(place);
+        bits = 0;
+        isConditional = true;
+        openBranches++;
+    }
+
+    /** Notes the end of the contents of a condition. */
+    @Override
+    public void closeBranches() {
+        openBranches--;
+    }
+
+    /**
+     * Tells that there is no message.
+     *
+     * @return false
+     */
+    @Override
+    public boolean hasMessage() {
+        return false;
     }
 
     /**
@@ -165,7 +274,8 @@ final class FieldFinder implements FieldHandler {
      */
     private void advance(long count) {
         bits += count;
-        fixedBits += count;
+        // Beyond a condition, nothing is sure to be there.
+        fixedBits += isConditional ? 0 : count;
     }
 
     /**
@@ -195,11 +305,13 @@ final class FieldFinder implements FieldHandler {
      * Compares a member of a bitfield with the fields wanted.
      *
      * @param type its type
+     * @return nothing
      */
     @Override
-    public void member(ResolvedType type) {
+    public Seen member(ResolvedType type) {
         compare(type, unitOrder, new FieldPlace(texts.toString(), bits, unitBits, usedBits));
         usedBits += type.bits();
+        return null;
     }
 
     /** Goes after a bitfield. */
@@ -211,6 +323,12 @@ final class FieldFinder implements FieldHandler {
     /** Has no effect: there is no message yet. */
     @Override
     public void reportedProblem() {
+        // Nothing to find here.
+    }
+
+    /** Has no effect: there is no message yet. */
+    @Override
+    public void noMatchingCase() {
         // Nothing to find here.
     }
 

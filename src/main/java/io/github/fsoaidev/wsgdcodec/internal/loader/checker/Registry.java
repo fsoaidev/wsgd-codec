@@ -70,6 +70,9 @@ final class Registry {
     /** First use of each name. */
     private final Map<Use, Map<String, SourceLocation>> uses = new EnumMap<>(Use.class);
 
+    /** Names used by the expressions: the last part of each one, with the largest number of parts. */
+    private final Map<String, Integer> usedNames = new LinkedHashMap<>();
+
     /** Byte order stated outside the types, or {@code null}. */
     private ByteOrder byteOrder;
 
@@ -224,6 +227,16 @@ final class Registry {
             throw Problems.invalid(Problems.quoted(name) + " cannot be the name of a field", location);
         }
         fields.add(name);
+    }
+
+    /**
+     * Records the name of a field that an expression uses.
+     *
+     * @param last last part of the name
+     * @param parts number of parts
+     */
+    void useName(String last, int parts) {
+        usedNames.merge(last, parts, Math::max);
     }
 
     /**
@@ -383,6 +396,7 @@ final class Registry {
      * @return the description, which later changes of this registry do not affect
      */
     Description toDescription(ProtocolInfo protocol, MessageLayout message) {
-        return new Description(protocol, message, Optional.ofNullable(byteOrder), types, functions, constants);
+        return new Description(protocol, message, Optional.ofNullable(byteOrder), types, functions, constants,
+                usedNames);
     }
 }

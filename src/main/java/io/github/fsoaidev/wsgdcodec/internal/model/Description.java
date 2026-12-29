@@ -30,6 +30,8 @@ import java.util.Optional;
  * @param types types defined by the description, by name
  * @param functions functions defined by the description, by name
  * @param constants constants defined by the description, by name
+ * @param usedNames names of fields that the expressions use: the last part of each name, with the largest number of
+ *     parts
  */
 public record Description(
         ProtocolInfo protocol,
@@ -37,7 +39,8 @@ public record Description(
         Optional<ByteOrder> byteOrder,
         Map<String, TypeDefinition> types,
         Map<String, FunctionDefinition> functions,
-        Map<String, ConstantDefinition> constants) {
+        Map<String, ConstantDefinition> constants,
+        Map<String, Integer> usedNames) {
 
     /** Copies the maps. */
     public Description {
@@ -46,5 +49,6 @@ public record Description(
         types = Collections.unmodifiableMap(new LinkedHashMap<>(types));
         functions = Collections.unmodifiableMap(new LinkedHashMap<>(functions));
         constants = Collections.unmodifiableMap(new LinkedHashMap<>(constants));
+        usedNames = Collections.unmodifiableMap(new LinkedHashMap<>(usedNames));
     }
 }

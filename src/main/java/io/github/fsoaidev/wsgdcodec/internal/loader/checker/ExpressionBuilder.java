@@ -236,7 +236,7 @@ final class ExpressionBuilder {
             case NestedValueContext nested -> build(nested.expression());
             case ConstantValueContext constant -> constant(constant.scopedName());
             case ReferenceValueContext name when name.arguments() == null -> reference(name.reference());
-            case ReferenceValueContext name -> call(name.reference(), name.arguments());
+            case ReferenceValueContext name -> calculated(call(name.reference(), name.arguments()));
             default -> throw new IllegalStateException("the grammar has another form of value");
         };
     }
@@ -303,6 +303,9 @@ final class ExpressionBuilder {
         } else if (name.startsWith(BuiltIns.FOLDER_PREFIX)) {
             remarks.unsupported(BuiltIns.FOLDER_PREFIX, location);
         }
+        if (BuiltIns.isConstant(name) && !name.startsWith(BuiltIns.FOLDER_PREFIX)) {
+            remarks.notYet("'" + name + "'", location);
+        }
         registry.use(Registry.Use.CONSTANT, name, location);
         return new Expression.ConstantName(name, location);
     }
@@ -334,6 +337,7 @@ final class ExpressionBuilder {
             segments.stream().skip(known).forEach(segment ->
                     registry.use(Registry.Use.FIELD, segment.name(), location));
         }
+        registry.useName(segments.getLast().name(), segments.size());
         return new Expression.Reference(segments, location);
     }
 
@@ -387,6 +391,20 @@ final class ExpressionBuilder {
             registry.use(Registry.Use.FUNCTION, function, location);
         }
         return new Expression.Call(function, arguments, location);
+    }
+
+    /**
+     * Reports a function whose result is needed: a later version calculates it. The names that {@code getenv} cannot
+     * read are already reported.
+     *
+     * @param call the call
+     * @return the same call
+     */
+    private Expression.Call calculated(Expression.Call call) {
+        if (!"getenv".equals(call.function()) || isAllowedEnvironmentName(call.arguments())) {
+            remarks.notYet("a function", call.location());
+        }
+        return call;
     }
 
     /**

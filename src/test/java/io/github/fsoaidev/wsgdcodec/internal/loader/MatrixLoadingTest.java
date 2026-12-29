@@ -179,8 +179,7 @@ class MatrixLoadingTest {
                     .definitions("""
                     struct Shared { var uint8 seen = 0; }
                     struct User { set global.seen = 1; }
-                    """)
-                    .later(2),
+                    """),
             new Row("W-18")
                     .settings("""
                     MSG_HEADER_TYPE Header
@@ -242,8 +241,7 @@ class MatrixLoadingTest {
                     bitfield16 Flags { uint3 low; uint2 unused; Mode mode; bool1 last; var uint8 twice = low * 2;
                     set twice = twice + 1; }
                     """)
-                    .content("Flags flags; bitfield8 { uint4 a; uint4 b; } nibbles;")
-                    .later(2),
+                    .content("Flags flags; bitfield8 { uint4 a; uint4 b; } nibbles;"),
             new Row("F-23").content("Point corner; struct { Point a; struct { int8 z; } deep; } both;"),
             new Row("F-24")
                     .definitions("struct Pair print (\"%d,%d\", a, b) { int8 a; int8 b; }")
@@ -261,17 +259,17 @@ class MatrixLoadingTest {
                     case "" : string text; default : spare nothing; }
                     """)
                     .content("""
-                    By_weather(sky) ""; By_weather("fixed") named; switch(count) { case 1 : int8 a; default : int8
-                    b; }
-                    """)
-                    .later(3),
+                    Weather sky; By_weather(sky) ""; By_weather("fixed") named; switch(count) { case 1 : int8 a;
+                    default : int8 b; }
+                    """),
             new Row("F-29")
                     .definitions("""
                     struct Outside { int8 a; }
                     switch_expr By_rule { case (a > 10) : int8 x; default : int8 y; }
                     """)
-                    .content("By_rule chosen; switch_expr { case (count == 1) : int8 z; default : int8 w; }")
-                    .later(3),
+                    .content("""
+                    int8 a; By_rule chosen; switch_expr { case (count == 1) : int8 z; default : int8 w; }
+                    """),
             new Row("F-30").content("Point \"\";"),
             new Row("F-31")
                     .definitions("""
@@ -282,33 +280,29 @@ class MatrixLoadingTest {
                     switch Some { case 1 : int8 c; }
                     enum8 Kind { one 1 }
                     """)
-                    .content("Outside outside;")
-                    .later(1),
+                    .content("Outside outside;"),
             new Row("F-32")
                     .content("""
                     if ((count + 20 < 572) && kind || !size) { int8 a; } else if (count == 0) { } else { int8 b; }
-                    """)
-                    .later(1),
+                    """),
             new Row("F-33")
                     .content("""
                     while (count % 20 < 2**3) { int8 a; } do { int8 b; } while (to_string(b) + "20" != print("%d",
                     5));
                     """)
-                    .later(2),
+                    .later(4),
             new Row("F-34").content("loop_size_bytes count + 20 { int8 a; } loop_size_bits 12 { bool1 b; }")
                     .later(2),
             new Row("F-35").content("while (1) { if (count) { continue; } break; }")
-                    .later(2),
+                    .later(1),
             new Row("F-36"),
             new Row("F-37").content("byte_order little_endian; uint16 a;"),
             new Row("F-38").content("byte_order as_host; uint16{byte_order=as_host} a;").expect(MACHINE_DEPENDENT, 2),
             new Row("F-39")
                     .content("""
                     var string text = "ready"; var float32[2] pair = 1.5; var Weather sky = Weather::rain;
-                    """)
-                    .later(3),
-            new Row("F-40").content("set count = 0xa * 3 + 3; set header.size = (count & 0xc) >> 2;")
-                    .later(2),
+                    """),
+            new Row("F-40").content("set count = 0xa * 3 + 3; set header.size = (count & 0xc) >> 2;"),
             new Row("F-41")
                     .definitions("""
                     const uint16 Station::count = 12;
@@ -318,22 +312,19 @@ class MatrixLoadingTest {
                     const string Station::name = string.replace_all("a-b", "-", " ");
                     """)
                     .content("uint8[Station::count] a;")
-                    .later(1),
+                    .later(2),
             new Row("F-42")
                     .content("var string s = system::os; if (system::bits == 64) { } set s = system::osbits;")
                     .expect(MACHINE_DEPENDENT, 3)
                     .later(3),
-            new Row("F-43").content("var string s = shark::plugin_dir;").expect(UNSUPPORTED_CONSTRUCT, 1)
-                    .later(1),
+            new Row("F-43").content("var string s = shark::plugin_dir;").expect(UNSUPPORTED_CONSTRUCT, 1),
             new Row("F-44")
                     .content("""
                     var int64 r = count ** 2 * 3 / 4 % 5 + 6 - 7 << 1 >> 2; var bool8 t = r < 1 && r <= 2 || r > 3
                     && r >= 4 || r == 5 && r != 6; var int32 u = ~r & 1 ^ 2 | !r; var float64 w = .5 + 2. + 1e-3 +
                     0X1F;
-                    """)
-                    .later(4),
-            new Row("F-45").content("Point[3] days; if (y != days.x) { } var int8 z = days[2].y + header.kind;")
-                    .later(2),
+                    """),
+            new Row("F-45").content("Point[3] days; if (y != days.x) { } var int8 z = days[2].y + header.kind;"),
             new Row("F-46")
                     .definitions("""
                     function string shorten (in string text, in_out int8 n = 0, out any rest = "") { return text; }
@@ -343,27 +334,25 @@ class MatrixLoadingTest {
                     .later(2),
             new Row("F-47")
                     .content("var uint8 previous = 0; set previous = this_msg; if (previous == nil) { }")
-                    .expect(UNSUPPORTED_CONSTRUCT, 2)
-                    .later(3),
+                    .expect(UNSUPPORTED_CONSTRUCT, 2),
             new Row("F-48").content("var string s = print(\"%d%%\", count) + print(\"x\");")
-                    .later(1),
+                    .later(2),
             new Row("F-49").content("var int8 n = to_integer(\"12\", 16) + to_float(to_numeric(to_string(3)));")
-                    .later(1),
+                    .later(4),
             new Row("F-50")
                     .content("""
                     var string s = "x"; var int64 n = string.length(s) + string.find(s, "x"); var string t =
                     string.substr(s, 1, string::npos) + string.erase(s, 2) + string.insert(s, 0, "y") +
                     string.replace(s, 0, 1, "z") + string.replace_all(s, "a", "b");
                     """)
-                    .later(3),
+                    .later(8),
             new Row("F-51")
                     .content("""
                     var string d = date.get_string_from_days(2000, 12); var string e =
                     date.get_string_from_seconds(2000, 24*60*60);
                     """)
                     .later(2),
-            new Row("F-52").content("var string home = getenv(\"GREENHOUSE\");").expect(UNSUPPORTED_CONSTRUCT, 1)
-                    .later(1),
+            new Row("F-52").content("var string home = getenv(\"GREENHOUSE\");").expect(UNSUPPORTED_CONSTRUCT, 1),
             new Row("F-53").content("save_position here; goto_position here;")
                     .later(2),
             new Row("F-54").content("move_position_bytes -4; move_position_bits count * 8;")
@@ -377,7 +366,7 @@ class MatrixLoadingTest {
             new Row("F-56")
                     .content("var string decoder_aes_key = \"0123456789abcdef\"; decoder decoder_aes;")
                     .expect(UNSUPPORTED_CONSTRUCT, 1)
-                    .later(2),
+                    .later(1),
             new Row("F-57")
                     .definitions("""
                     function void unpack (in frame target, in uint32 wanted) { call frame_append_data (target,
@@ -396,8 +385,7 @@ class MatrixLoadingTest {
                     hide uint8 secret; hide var int8 a = 1; hide struct { int8 x; } s; hide bitfield8 { hide uint8
                     z; } b;
                     """)
-                    .expect(IGNORED_CONSTRUCT, 5)
-                    .later(1),
+                    .expect(IGNORED_CONSTRUCT, 5),
             new Row("F-60")
                     .content("print \"a line\"; print count; print all; debug_print (alias); print pinfo.*;")
                     .expect(IGNORED_CONSTRUCT, 5),
@@ -408,8 +396,7 @@ class MatrixLoadingTest {
             new Row("F-63")
                     .content("check_eof_distance_bytes 2; check_eof_distance_bits count * 8;")
                     .expect(IGNORED_CONSTRUCT, 2),
-            new Row("F-64").content("if (pinfo.fd.num > 1) { }").expect(UNSUPPORTED_CONSTRUCT, 1)
-                    .later(1),
+            new Row("F-64").content("if (pinfo.fd.num > 1) { }").expect(UNSUPPORTED_CONSTRUCT, 1),
             new Row("F-65")
                     .content("subproto(4) a; insproto(count) b; subproto(8){dissector=eth_no-fcs.v2} c;")
                     .expect(IGNORED_CONSTRUCT, 1)

@@ -15,7 +15,10 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.nio.ByteOrder;
+import java.util.Optional;
 
 /**
  * Does something with each field that {@link ContentWalker} meets. It asks the walker for the key and the place.
@@ -27,8 +30,9 @@ public interface FieldHandler {
      *
      * @param type its type: never a structure, a bitfield, nor a type that is skipped
      * @param order order of its bytes
+     * @return the value, as a reader of the message sees it; {@code null} without any message
      */
-    void value(ResolvedType type, ByteOrder order);
+    Seen value(ResolvedType type, ByteOrder order);
 
     /**
      * Handles bits that are not in the map.
@@ -49,14 +53,70 @@ public interface FieldHandler {
      * Handles a member of the current bitfield. The first one has the lowest bits (FR-DEC-011).
      *
      * @param type its type, made of bits
+     * @return the value, as a reader of the message sees it; {@code null} without any message
      */
-    void member(ResolvedType type);
+    Seen member(ResolvedType type);
 
     /** Ends the current bitfield. */
     void closeBitfield();
 
+    /**
+     * Handles a variable, or an element of it (FR-MAP-007).
+     *
+     * @param type its type
+     * @param value its value; {@code null} if it is not known
+     * @return its key and its place; what they hold is not used
+     */
+    Seen variable(ResolvedType type, FieldValue value);
+
+    /**
+     * Handles a new value given to a variable.
+     *
+     * @param key key of the variable
+     * @param value its new value; {@code null} if it is not known
+     */
+    default void changeVariable(String key, FieldValue value) {
+        // Only a handler that fills a map keeps it.
+    }
+
     /** Handles a problem that the description reports. */
     void reportedProblem();
+
+    /** Handles a switch inside the content that has no case for its value (AMB-15). */
+    void noMatchingCase();
+
+    /**
+     * Tells whether there is a message. Otherwise nothing can be calculated, and the walk goes through every content
+     * that a message could have.
+     *
+     * @return true if there is one
+     */
+    default boolean hasMessage() {
+        return true;
+    }
+
+    /**
+     * Notes that, without any message, contents follow of which a message holds one at most.
+     *
+     * @param place statement that chooses between them
+     */
+    default void openBranches(Optional<SourceLocation> place) {
+        throw new IllegalStateException("there is a message");
+    }
+
+    /** Notes the end of these contents. */
+    default void closeBranches() {
+        throw new IllegalStateException("there is a message");
+    }
+
+    /**
+     * Notes that, without any message, a value can be changed by {@code set}.
+     *
+     * @param target its name
+     */
+    default void loseValue(Expression.Reference target) {
+        throw new IllegalStateException("there is a message");
+    }
 
     /**
      * Tells whether the rest of the content is of no interest.

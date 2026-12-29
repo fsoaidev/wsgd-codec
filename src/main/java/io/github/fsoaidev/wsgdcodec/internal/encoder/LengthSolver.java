@@ -17,7 +17,7 @@ package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.converter.NumberEncoder;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.HeaderValues;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
@@ -266,7 +266,7 @@ final class LengthSolver {
      * @return the value, or empty if it is not a whole number
      */
     private Optional<Long> whole(LengthPlan.LengthField field, long found) {
-        Number value = new HeaderView(description).read(field.content(), field.header(), found);
+        Object value = new HeaderView(description).read(field.content(), field.header(), found);
         return PlainValues.comparable(value) instanceof Long number ? Optional.of(number) : Optional.empty();
     }
 
@@ -277,7 +277,7 @@ final class LengthSolver {
      */
     private long sum() {
         try {
-            return plan.sum().calculate(name -> seen[plan.ranks().get(HeaderValues.nameOf(name))]);
+            return plan.sum().calculate(name -> seen[plan.ranks().get(FieldNames.nameOf(name))]);
         } catch (ArithmeticException _) {
             return -1;
         }

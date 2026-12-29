@@ -294,9 +294,7 @@ class EncodingContractTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            if (a == 1) { uint8 b; } | 'if'
             while (a) { uint8 b; } | a loop
-            var uint8 v = 1; | 'var'
             uint8[a] b; | a size
             uint8[*] b; | a size
             raw(*) b; | a size

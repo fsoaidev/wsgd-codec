@@ -23,8 +23,12 @@ import io.github.fsoaidev.wsgdcodec.internal.bits.BitWriter;
 import io.github.fsoaidev.wsgdcodec.internal.converter.Encoded;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Pending;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
@@ -84,6 +88,9 @@ final class ContentEncoder implements FieldHandler {
     /** Places of these fields, by key. They are 0 until the size is known. */
     private final Map<String, Reserved> reserved = new HashMap<>();
 
+    /** Bits of the lengths on which the content depends, by key: those of the map, to be checked in the end. */
+    private final Map<String, Long> supposed = new HashMap<>();
+
     /** Keys of the fields written. */
     private final Set<String> written = new HashSet<>();
 
@@ -141,17 +148,17 @@ final class ContentEncoder implements FieldHandler {
     /**
      * Encodes the message.
      *
-     * @param mainType type applied from its first byte
+     * @param main type applied from its first byte
      * @param choice case of this type, if it is a switch on a value
      * @param headerBits smallest size of the header: a shorter message could not be read
      * @return the size of the message in bytes
      */
-    int encode(ResolvedType mainType, Optional<SwitchTable.Choice> choice, long headerBits) {
+    int encode(MainType main, Optional<SwitchTable.Choice> choice, long headerBits) {
         try {
             if (choice.isPresent()) {
-                walker.walk(mainType, choice.get().content());
+                walker.walk(main.type(), choice.get().content());
             } else {
-                walker.walk(mainType);
+                walker.walk(main.type());
             }
             walker.finish();
             // The bits that complete the last byte are already 0 (FR-ENC-015).
@@ -162,7 +169,8 @@ final class ContentEncoder implements FieldHandler {
             if (plan.isPresent()) {
                 writeLength(plan.get());
             }
-            new HeaderCheck(description, buffer.slice(0, (int) Math.ceilDiv(writer.position(), Byte.SIZE))).run();
+            new HeaderCheck(description, buffer.slice(0, (int) Math.ceilDiv(writer.position(), Byte.SIZE)))
+                    .run(main.selection(), choice);
         } catch (CodecFailure failure) {
             if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
                 Reserved place = reserved.get(failure.key().get());
@@ -192,6 +200,10 @@ final class ContentEncoder implements FieldHandler {
             FieldPlace.Field field = length.fields().get(rank).content();
             Reserved place = reserved.get(field.key());
             long bits = solution.bits().get(rank) & -1L >>> Long.SIZE - field.type().bits();
+            if (supposed.getOrDefault(field.key(), bits) != bits) {
+                throw CodecFailure.because(ErrorCode.BRANCH_CHANGED_BY_LENGTH, "the content depends on this length, and"
+                        + " with the value of the map its size does not match").key(field.key()).build();
+            }
             writer.fill(place.start(), bits << place.shift(), place.size(), place.order());
             if (solution.replaced().equals(OptionalInt.of(rank))) {
                 report(DiagnosticCode.LENGTH_REPLACED, field.key(), place);
@@ -262,22 +274,86 @@ final class ContentEncoder implements FieldHandler {
      *
      * @param type its type
      * @param order order of its bytes
+     * @return the value that a reader will see
      */
     @Override
-    public void value(ResolvedType type, ByteOrder order) {
+    public Seen value(ResolvedType type, ByteOrder order) {
         Object value = open();
-        if (lengthKeys.contains(currentKey)) {
-            reserved.put(currentKey, new Reserved(writer.position(), type.bits(), 0, order, walker.location()));
+        String key = currentKey;
+        long start = writer.position();
+        Object seen;
+        if (lengthKeys.contains(key)) {
+            reserved.put(key, new Reserved(start, type.bits(), 0, order, walker.location()));
             writer.write(0, type.bits(), order);
+            seen = new SupposedLength(key, type);
         } else if (type.isMadeOfBits()) {
-            long start = writer.position();
             Encoded encoded = converter.bits(type, value);
             writer.write(encoded.bits(), type.bits(), order);
             report(encoded, start);
+            seen = converter.seen(type, value, encoded.bits());
         } else {
             converter.writeBytes(type, value, writer);
+            seen = converter.seen(type, value, 0);
         }
         currentKey = null;
+        return new Seen(key, seen, start);
+    }
+
+    /**
+     * Total length, or a part of it, before the size of the content is known (ADR 0030).
+     */
+    private final class SupposedLength implements Pending {
+
+        /** Key of the field. */
+        private final String key;
+
+        /** Its type. */
+        private final ResolvedType type;
+
+        /**
+         * Notes a field.
+         *
+         * @param key its key
+         * @param type its type
+         */
+        SupposedLength(String key, ResolvedType type) {
+            this.key = key;
+            this.type = type;
+        }
+
+        /**
+         * Gives the value of the map.
+         *
+         * @return the value, as a reader would see it
+         */
+        @Override
+        public Object suppose() {
+            return converter.seen(type, null, bits());
+        }
+
+        /** Notes that this value must be right. */
+        @Override
+        public void rely() {
+            supposed.put(key, bits());
+        }
+
+        /**
+         * Gives the bits of the value of the map.
+         *
+         * @return the bits
+         */
+        private long bits() {
+            Object value = values.get(key);
+            if (value == null) {
+                throw CodecFailure.because(ErrorCode.LENGTH_REQUIRED,
+                        "the content depends on this length, and the map does not give it").key(key).build();
+            }
+            try {
+                return converter.bits(type, value).bits() & -1L >>> Long.SIZE - type.bits();
+            } catch (CodecFailure failure) {
+                throw CodecFailure.because(failure.code(), failure.getMessage()).key(key).build();
+            }
+        }
     }
 
     /**
@@ -308,21 +384,48 @@ final class ContentEncoder implements FieldHandler {
      * Adds a member to the current bitfield.
      *
      * @param type its type
+     * @return the value that a reader will see
      */
     @Override
-    public void member(ResolvedType type) {
+    public Seen member(ResolvedType type) {
         Object value = open();
+        String key = currentKey;
         int size = type.bits();
-        if (lengthKeys.contains(currentKey)) {
-            reserved.put(currentKey,
-                    new Reserved(writer.position(), unitBits, usedBits, unitOrder, walker.location()));
+        Object seen;
+        if (lengthKeys.contains(key)) {
+            reserved.put(key, new Reserved(writer.position(), unitBits, usedBits, unitOrder, walker.location()));
+            seen = new SupposedLength(key, type);
         } else {
             Encoded encoded = converter.bits(type, value);
             unit |= (encoded.bits() & -1L >>> Long.SIZE - size) << usedBits;
             report(encoded, writer.position());
+            seen = converter.seen(type, value, encoded.bits());
         }
         usedBits += size;
         currentKey = null;
+        return new Seen(key, seen, writer.position());
+    }
+
+    /**
+     * Gives its key to a variable. It is calculated again: the value of the map has no effect (FR-ENC-013).
+     *
+     * @param type its type
+     * @param value its value
+     * @return its key and its place
+     */
+    @Override
+    public Seen variable(ResolvedType type, FieldValue value) {
+        open();
+        String key = currentKey;
+        currentKey = null;
+        return new Seen(key, null, writer.position());
+    }
+
+    /** Reports a switch that has no case for its value. A reader will be told the same (AMB-15). */
+    @Override
+    public void noMatchingCase() {
+        report(DiagnosticCode.NO_MATCHING_CASE, "no case of the switch matches, and there is no default",
+                walker.path(), writer.position());
     }
 
     /** Writes the current bitfield. */

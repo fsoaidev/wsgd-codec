@@ -53,6 +53,18 @@ final class Problems {
     }
 
     /**
+     * A name is defined, but never before the place that uses it (FR-DSC-004).
+     *
+     * @param name the name
+     * @param location place of the use
+     * @return the failure, to be thrown
+     */
+    static CodecFailure unreachable(String name, SourceLocation location) {
+        return because(ErrorCode.UNDEFINED_NAME,
+                "nothing defines the field " + quoted(name) + " before this place", location);
+    }
+
+    /**
      * A name is defined twice.
      *
      * @param what kind of the name

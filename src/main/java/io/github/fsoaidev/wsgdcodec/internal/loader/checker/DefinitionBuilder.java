@@ -295,7 +295,6 @@ public final class DefinitionBuilder {
     private void conditionSwitch(SwitchExprDefinitionContext syntax, SourceLocation location) {
         String name = syntax.IDENTIFIER().getText();
         registry.startType(name, TypeShape.of(TypeShape.Category.SWITCH, name, 0), location);
-        remarks.notYet("'switch_expr'", location);
         registry.defineType(new TypeDefinition.Switch(name, false,
                 statements.conditionCases(syntax.conditionCases().conditionCase(), StatementBuilder.Holder.TYPE),
                 location));

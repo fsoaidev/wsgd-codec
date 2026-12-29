@@ -73,7 +73,7 @@ public final class ConstantCalculator {
         PlainValues members = new PlainValues(types, enums);
         this.evaluator = new ExpressionEvaluator(
                 name -> Optional.ofNullable(constants.get(name)).or(() -> members.member(name)),
-                field -> {
+                (_, _) -> {
                     throw new IllegalStateException("this expression uses a field");
                 },
                 new LimitGuard(options));
@@ -94,7 +94,8 @@ public final class ConstantCalculator {
         Map<String, ConstantDefinition> constants = calculator.constants(description.constants());
         CalculatedModel model = new CalculatedModel(calculator);
         return new Description(description.protocol(), model.layout(description.message()), description.byteOrder(),
-                model.types(description.types()), model.functions(description.functions()), constants);
+                model.types(description.types()), model.functions(description.functions()), constants,
+                description.usedNames());
     }
 
     /**
@@ -129,7 +130,7 @@ public final class ConstantCalculator {
      * @return its value, or the same expression
      */
     Expression value(Expression expression) {
-        return usesField(expression) ? expression : calculate(expression).orElse(expression);
+        return FieldNames.in(expression).isEmpty() ? calculate(expression).orElse(expression) : expression;
     }
 
     /**
@@ -140,7 +141,7 @@ public final class ConstantCalculator {
      * @return its value, or the same expression
      */
     Expression known(Expression expression) {
-        if (usesField(expression)) {
+        if (!FieldNames.in(expression).isEmpty()) {
             return expression;
         }
         Optional<Expression> result = calculate(expression);
@@ -233,51 +234,6 @@ public final class ConstantCalculator {
             }
             throw failure;
         }
-    }
-
-    /**
-     * Tells whether an expression uses a field or a variable.
-     *
-     * @param expression the expression
-     * @return true if it does, even where its value would not need it
-     */
-    private static boolean usesField(Expression expression) {
-        return switch (expression) {
-            case Expression.IntegerValue _, Expression.FloatValue _, Expression.TextValue _,
-                    Expression.ConstantName _ -> false;
-            case Expression.Reference _ -> true;
-            case Expression.Call call -> anyUsesField(call.arguments());
-            case Expression.Signed signed -> usesField(signed.operand());
-            case Expression.Chain chain -> {
-                // A plain loop: a chain can be long, and expressions can be nested.
-                boolean isUsed = usesField(chain.first());
-                for (Expression.Link link : chain.links()) {
-                    isUsed = isUsed || usesField(link.operand());
-                }
-                yield isUsed;
-            }
-            case Expression.Conditional conditional -> {
-                boolean isUsed = usesField(conditional.otherwise());
-                for (Expression.Choice choice : conditional.choices()) {
-                    isUsed = isUsed || usesField(choice.condition()) || usesField(choice.value());
-                }
-                yield isUsed;
-            }
-        };
-    }
-
-    /**
-     * Tells whether one of several expressions uses a field.
-     *
-     * @param expressions the expressions
-     * @return true if one does
-     */
-    private static boolean anyUsesField(List<Expression> expressions) {
-        boolean isUsed = false;
-        for (Expression one : expressions) {
-            isUsed = isUsed || usesField(one);
-        }
-        return isUsed;
     }
 
     /**

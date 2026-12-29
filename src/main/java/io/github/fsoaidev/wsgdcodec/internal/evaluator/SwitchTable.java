@@ -129,7 +129,7 @@ public final class SwitchTable {
         }
         Optional<SourceLocation> otherKind = value instanceof String ? firstNumber : firstText;
         if (otherKind.isPresent()) {
-            throw Unsupported.because("the comparison of a number with a text").location(otherKind.get()).build();
+            throw Operations.noResult("a number cannot be compared with a text", otherKind.get());
         }
         return otherwise;
     }

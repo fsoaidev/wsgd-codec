@@ -41,7 +41,6 @@ class RefusedMessageTest {
     private static final String TYPES = """
             byte_order big_endian;
             struct Empty { }
-            switch Choice { case 1 : uint8 c; }
             function void nothing () { return; }
             """;
 
@@ -54,22 +53,19 @@ class RefusedMessageTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            var uint8 v = 1; | @8 | 'var'
-            set a = 1; | @8 | 'set'
-            if (a) { uint8 b; } | @8 | 'if'
             while (a) { uint8 b; } | @8 | a loop
             do { uint8 b; } while (a); | @8 | a loop
             loop_size_bytes 1 { uint8 b; } | @8 | a loop
             loop_size_bits 8 { uint8 b; } | @8 | a loop
-            switch (a) { case 1 : uint8 b; } | @8 | a switch inside
-            switch_expr { case (a == 1) : uint8 b; } | @8 | a switch inside
             decoder decoder_utf8; | @8 | 'decoder'
             save_position here; | @8 | a position
             goto_position here; save_position here; | @8 | a position
             move_position_bytes 1; | @8 | a position
             move_position_bits 1; | @8 | a position
+            var uint8 v = to_integer("1"); | v@8 | a function
+            if (print("x") == "x") { } | @8 | a function
+            if (a == system::bits) { } | @8 | the calculation of this constant
             call nothing (); | @8 | 'call'
-            Choice(a) b; | b@8 | a switch inside
             uint8[a] b; | b@8 | a size
             uint8[*] b; | b@8 | a size
             uint8[+] b; | b@8 | a size
@@ -81,7 +77,6 @@ class RefusedMessageTest {
             uint8{tef=this} b; | b@8 | a transformation
             uint8{ns=to_integer("1")} b; | b@16 | a value
             string{decoder=decoder_utf8}(2) b; | b@8 | a decoder
-            bitfield8 { uint4 c; var uint8 v = 1; } b; | b@16 | 'var'
             bitfield8 { uint4{tei=this} c; } b; | b@16 | a transformation
             uint8{q=to_integer("1")} b; | b@16 | a value
             uint8{o=to_integer("1")} b; | b@16 | a value
@@ -198,12 +193,13 @@ class RefusedMessageTest {
                 + " struct Body { Row[32] a; }", CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 600)));
         String settings = "MSG_HEADER_TYPE Body\nMSG_ID_FIELD_NAME a\nMSG_MAIN_TYPE Body\nMSG_TOTAL_LENGTH a[0]"
                 + " + a[0] - a[0]".repeat(5) + "\nPROTO_TYPE_DEFINITIONS struct Body { uint8[4] a; }";
-        // Statement and name: 2 steps for each reading. Search: 4 values for each of the 11 names.
+        // In the header, 2 steps for the statement and its name, 4 for the values kept, and one for each of the 11
+        // names of the length.
         DecodeException error = assertThrows(DecodeException.class, () -> Message.load(settings,
-                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 43)).decode(Message.bytes("04 02 03 04")));
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 16)).decode(Message.bytes("04 02 03 04")));
         assertEquals(Optional.of(Limit.EVALUATION_STEPS), error.limit());
         assertEquals("a[0]=4, a[1]=2, a[2]=3, a[3]=4", Message.decode(Message.load(settings,
-                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 44)), "04 02 03 04"));
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 17)), "04 02 03 04"));
     }
 
     /** The limits of the options are used, to the unit. */

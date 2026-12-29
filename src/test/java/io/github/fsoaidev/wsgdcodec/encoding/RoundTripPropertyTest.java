@@ -150,6 +150,62 @@ class RoundTripPropertyTest {
     }
 
     /**
+     * Adds fields, variables, conditions and switches. What a branch that is not taken holds is not in the message.
+     *
+     * @param random source of the choices
+     * @param content receives the statements
+     * @param message receives their bytes in hexadecimal
+     * @param depth number of branches that can be nested
+     */
+    private static void content(RandomGenerator random, StringBuilder content, StringBuilder message, int depth) {
+        for (int index = random.nextInt(6); index > 0; index--) {
+            int form = random.nextInt(depth > 0 ? 9 : 6);
+            // The length of the text makes the name unique.
+            String name = "c" + content.length() + "_" + depth;
+            int control = random.nextInt(4);
+            StringBuilder unused = new StringBuilder();
+            switch (form) {
+                case 5 -> {
+                    content.append("uint8 %1$s; var int16 v%1$s = %1$s * 300 - 5; set v%1$s = v%1$s / 2; "
+                            .formatted(name));
+                    message.append(hex(2, control));
+                }
+                case 6 -> {
+                    content.append("uint8 %1$s; var uint8 v%1$s = %1$s %% 2; if (v%1$s) { ".formatted(name));
+                    message.append(hex(2, control));
+                    content(random, content, control % 2 == 1 ? message : unused, depth - 1);
+                    content.append("} else { ");
+                    content(random, content, control % 2 == 0 ? message : unused, depth - 1);
+                    content.append("} ");
+                }
+                case 7 -> {
+                    content.append("uint8 %1$s; switch (%1$s) { case 1 : ".formatted(name));
+                    message.append(hex(2, control));
+                    content(random, content, control == 1 ? message : unused, depth - 1);
+                    content.append("case 2 : ");
+                    content(random, content, control == 2 ? message : unused, depth - 1);
+                    content.append("default : ");
+                    content(random, content, control == 0 || control == 3 ? message : unused, depth - 1);
+                    content.append("} ");
+                }
+                case 8 -> {
+                    content.append("uint8 %1$s; switch_expr { case (%1$s >= 2) : ".formatted(name));
+                    message.append(hex(2, control));
+                    content(random, content, control >= 2 ? message : unused, depth - 1);
+                    content.append("default : ");
+                    content(random, content, control < 2 ? message : unused, depth - 1);
+                    content.append("} ");
+                }
+                default -> {
+                    Kind kind = KINDS.get(random.nextInt(KINDS.size()));
+                    content.append(kind.text().formatted("f" + random.nextInt(4))).append(' ');
+                    message.append(kind.bytes().apply(random));
+                }
+            }
+        }
+    }
+
+    /**
      * Builds a description, and a message that suits it. The name of a field can come back.
      *
      * @param random source of the choices
@@ -158,11 +214,7 @@ class RoundTripPropertyTest {
     private static Sample sample(RandomGenerator random) {
         StringBuilder content = new StringBuilder();
         StringBuilder message = new StringBuilder();
-        for (int index = random.nextInt(7); index > 0; index--) {
-            Kind kind = KINDS.get(random.nextInt(KINDS.size()));
-            content.append(kind.text().formatted("f" + random.nextInt(4))).append(' ');
-            message.append(kind.bytes().apply(random));
-        }
+        content(random, content, message, 2);
         boolean isLittle = random.nextBoolean();
         int added = random.nextInt(-4, 3);
         int size = 3 + message.length() / 2 - added;

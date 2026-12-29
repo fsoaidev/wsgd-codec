@@ -222,9 +222,9 @@ class MainTypeEncodingTest {
     @Test
     void namesTheConstructThatHidesTheIdentifier() {
         WsgdCodec codec = codec("struct Header { uint8 kind; }"
-                + " switch Any { case 1 : Header a; default : if (1 == 1) { Header a; } }");
+                + " switch Any { case 1 : Header a; default : while (1 == 1) { Header a; } }");
         EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "a.kind=2"));
-        assertEquals("'if' is not supported yet", error.getMessage());
+        assertEquals("a loop is not supported yet", error.getMessage());
         assertEquals(4, error.location().orElseThrow().line());
     }
 
@@ -234,7 +234,7 @@ class MainTypeEncodingTest {
         assertEquals("UNSUPPORTED_CONSTRUCT rest",
                 failure(codec("Body", "struct Header { uint8 kind; uint8[kind] rest; } struct Body { uint8 a; }"), ""));
         assertEquals("UNSUPPORTED_CONSTRUCT -", failure(codec("Body",
-                "struct Header { uint8 kind; if (kind == 1) { uint8 b; } } struct Body { uint8 a; }"), ""));
+                "struct Header { uint8 kind; while (kind == 1) { uint8 b; } } struct Body { uint8 a; }"), ""));
     }
 
     /** A switch without any case chooses nothing. */
@@ -292,11 +292,11 @@ class MainTypeEncodingTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             Any(3)        | switch Any { case 1 : uint8 a; }                  | NO_MATCHING_CASE -
-            Any(kind + 1) | switch Any { case 1 : uint8 kind; }               | UNSUPPORTED_CONSTRUCT -
+            Any(kind + 1) | switch Any { case 1 : uint8 kind; }               | NO_MATCHING_CASE kind
             Any(data)     | switch Any { case 1 : uint8 kind; }               | UNSUPPORTED_CONSTRUCT -
-            Any(kind)     | switch Any { case "a" : uint8 kind; }             | UNSUPPORTED_CONSTRUCT kind
-            Any           | switch_expr Any { case (kind == 1) : uint8 kind; } | UNSUPPORTED_CONSTRUCT -
-            Body          | struct Body { uint8 kind; if (kind == 1) { uint8 a; } } | UNSUPPORTED_CONSTRUCT -
+            Any(kind)     | switch Any { case "a" : uint8 kind; }             | EVALUATION_FAILED kind
+            Any           | switch_expr Any { case (kind == 2) : uint8 kind; } | NO_MATCHING_CASE kind
+            Body          | struct Body { uint8 kind; while (kind == 1) { uint8 a; } } | UNSUPPORTED_CONSTRUCT -
             Body          | struct Body { uint8[kind] kind; }                 | UNSUPPORTED_CONSTRUCT kind
             Body          | struct Body { uint4 kind; }                       | LENGTH_INCONSISTENT -
             """)

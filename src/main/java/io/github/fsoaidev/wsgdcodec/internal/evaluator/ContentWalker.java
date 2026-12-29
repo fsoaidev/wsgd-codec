@@ -15,11 +15,13 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.keys.KeyBuilder;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.ByteOrder;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
@@ -32,7 +34,7 @@ import java.util.Set;
  * Goes through the content of one message, in order. Used once, by one thread.
  *
  * <p>Decoding and encoding use the same walk. So they meet the same fields, with the same keys and the same byte
- * order, and they stop at the same limits (FR-ENC-020).
+ * order, they take the same branches, and they stop at the same limits (FR-ENC-014, FR-ENC-020).
  */
 public final class ContentWalker {
 
@@ -47,6 +49,12 @@ public final class ContentWalker {
 
     /** Gives the keys. */
     private final KeyBuilder keys = new KeyBuilder();
+
+    /** Values met so far. */
+    private final MessageValues values;
+
+    /** Calculates the expressions, from these values. */
+    private final ExpressionEvaluator evaluator;
 
     /** Byte order in effect at this point of the message (AMB-30). */
     private ByteOrder order;
@@ -64,6 +72,8 @@ public final class ContentWalker {
         this.description = description;
         this.handler = handler;
         this.limits = new LimitGuard(description.options());
+        this.values = new MessageValues(description.usedNames(), limits);
+        this.evaluator = description.evaluator(values::value, limits);
         this.order = description.firstOrder();
     }
 
@@ -92,11 +102,20 @@ public final class ContentWalker {
     }
 
     /**
-     * Notes the type applied from the first byte. The other methods do it too.
+     * Notes the type applied from the first byte, and gives the global data their first values. The other methods do
+     * it too.
      *
      * @param type the type
      */
     public void start(ResolvedType type) {
+        if (handler.hasMessage() && !description.globals().isEmpty()) {
+            int mark = keys.enterField(FieldNames.GLOBAL);
+            for (Statement one : description.globals()) {
+                begin(one);
+                globalVariable((Statement.Variable) one);
+            }
+            keys.leave(mark);
+        }
         location = type.definition().map(TypeDefinition::location);
     }
 
@@ -121,6 +140,25 @@ public final class ContentWalker {
      */
     public String path() {
         return keys.path();
+    }
+
+    /**
+     * Finds a value met so far, for a setting of the protocol file.
+     *
+     * @param reference the name, whose indexes are plain numbers
+     * @return the value
+     */
+    public Seen find(Expression.Reference reference) {
+        return values.find(reference).seen();
+    }
+
+    /**
+     * Calculates expressions from the values met so far.
+     *
+     * @return the calculator
+     */
+    public ExpressionEvaluator evaluator() {
+        return evaluator;
     }
 
     /**
@@ -163,7 +201,7 @@ public final class ContentWalker {
     }
 
     /**
-     * Processes the content of a structure.
+     * Processes a content.
      *
      * @param body the content
      */
@@ -177,6 +215,12 @@ public final class ContentWalker {
                 case Statement.Field field -> field(field);
                 case Statement.ByteOrderChange change -> order = change.order();
                 case Statement.ReportedProblem _ -> handler.reportedProblem();
+                case Statement.Variable variable -> variable(variable);
+                case Statement.Assignment assignment -> assignment(assignment);
+                case Statement.If choice -> choice(choice);
+                case Statement.ValueSwitch one ->
+                        chosen(description.selection(one.selector(), one.cases(), one.location()));
+                case Statement.ConditionSwitch one -> chosen(new Selection.ByCondition(one.cases()));
                 default -> throw Unsupported.construct(nameOf(statement));
             }
         }
@@ -190,15 +234,11 @@ public final class ContentWalker {
      */
     private static String nameOf(Statement statement) {
         return switch (statement) {
-            case Statement.Variable _ -> "'var'";
-            case Statement.Assignment _ -> "'set'";
-            case Statement.If _ -> "'if'";
             case Statement.Loop _ -> "a loop";
             case Statement.Invocation _ -> "'call'";
             case Statement.DecoderChange _ -> "'decoder'";
-            case Statement.PositionMark _, Statement.PositionMove _ -> "a position command";
-            // The others are switches: the commands that end a loop or a function are never reached before it.
-            default -> "a switch inside another type";
+            // The commands that end a loop or a function are never reached before it.
+            default -> "a position command";
         };
     }
 
@@ -213,6 +253,148 @@ public final class ContentWalker {
     }
 
     /**
+     * Goes through the first content whose condition holds. Without any message, goes through all of them.
+     *
+     * @param choice the contents
+     */
+    private void choice(Statement.If choice) {
+        if (!handler.hasMessage()) {
+            handler.openBranches(location);
+            for (Statement.Branch branch : choice.branches()) {
+                branch(branch.body());
+            }
+            branch(choice.otherwise());
+            handler.closeBranches();
+            return;
+        }
+        for (Statement.Branch branch : choice.branches()) {
+            if (evaluator.holds(branch.condition())) {
+                branch(branch.body());
+                return;
+            }
+        }
+        branch(choice.otherwise());
+    }
+
+    /**
+     * Goes through the content that a switch chooses. Without any message, goes through all of them.
+     *
+     * @param selection the switch
+     */
+    private void chosen(Selection selection) {
+        if (!handler.hasMessage()) {
+            handler.openBranches(location);
+            for (SwitchTable.Choice one : selection.choices()) {
+                branch(one.content());
+            }
+            handler.closeBranches();
+            return;
+        }
+        Optional<SwitchTable.Choice> chosen = selection.choose(evaluator);
+        if (chosen.isPresent()) {
+            branch(chosen.get().content());
+        } else {
+            handler.noMatchingCase();
+        }
+    }
+
+    /**
+     * Goes through a branch. Branches can be nested, and use the stack as structures do.
+     *
+     * @param body its content
+     */
+    private void branch(List<Statement> body) {
+        limits.enterStructure();
+        statements(body);
+        limits.leaveStructure();
+    }
+
+    /**
+     * Gives its value to a variable (FR-MAP-007, FR-ENC-013).
+     *
+     * @param variable the variable
+     */
+    private void variable(Statement.Variable variable) {
+        ResolvedType type = variableType(variable);
+        int mark = enter(variable.name());
+        if (!handler.hasMessage()) {
+            elements(variable.type().dimensions(), 0, () -> handler.variable(type, null));
+        } else {
+            // The total length may be unknown: this matters only if the content depends on the variable (ADR 0030).
+            MessageValues.Supposition<FieldValue> found =
+                    values.suppose(() -> calculated(type, variable.value()), ErrorCode.LENGTH_REQUIRED);
+            FieldValue value = found.value();
+            Object content = found.content(value == null ? null : value.inExpressions());
+            elements(variable.type().dimensions(), 0, () -> {
+                Seen seen = handler.variable(type, value);
+                values.addVariable(keys.name(), type, new Seen(seen.key(), content, seen.bitOffset()));
+            });
+        }
+        keys.leave(mark);
+    }
+
+    /**
+     * Gives its first value to a global variable. It is not in the map.
+     *
+     * @param variable the variable
+     */
+    private void globalVariable(Statement.Variable variable) {
+        ResolvedType type = variableType(variable);
+        int mark = enter(variable.name());
+        // A value that the library does not handle, such as nil, stops only the message that reads it (FR-DSC-006).
+        MessageValues.Supposition<FieldValue> found =
+                values.suppose(() -> calculated(type, variable.value()), ErrorCode.UNSUPPORTED_CONSTRUCT);
+        Object content = found.content(found.value() == null ? null : found.value().inExpressions());
+        elements(variable.type().dimensions(), 0, () -> values.add(keys.name(), type, new Seen("", content, 0)));
+        keys.leave(mark);
+    }
+
+    /**
+     * Finds the type of a variable.
+     *
+     * @param variable the variable
+     * @return its type
+     */
+    private ResolvedType variableType(Statement.Variable variable) {
+        ResolvedType type = description.types().resolve(variable.type(), variable.location());
+        refuseLater(type.specifications());
+        return type;
+    }
+
+    /**
+     * Calculates the value of a variable.
+     *
+     * @param type its type
+     * @param expression the expression
+     * @return the value
+     */
+    private FieldValue calculated(ResolvedType type, Expression expression) {
+        return description.assigned(type, evaluator.evaluate(expression), expression.location());
+    }
+
+    /**
+     * Changes a value for the expressions that follow (FR-DEC-015).
+     *
+     * @param assignment the command
+     */
+    private void assignment(Statement.Assignment assignment) {
+        if (!handler.hasMessage()) {
+            handler.loseValue(assignment.target());
+            return;
+        }
+        MessageValues.Slot slot = values.find(assignment.target(), evaluator.nameOf(assignment.target()));
+        Expression expression = assignment.value();
+        MessageValues.Supposition<FieldValue> found = values.suppose(() ->
+                description.changed(slot.type(), evaluator.evaluate(expression), expression.location()),
+                ErrorCode.LENGTH_REQUIRED);
+        FieldValue value = found.value();
+        slot.change(found.content(value == null ? null : value.inExpressions()));
+        if (slot.isVariable()) {
+            handler.changeVariable(slot.seen().key(), value);
+        }
+    }
+
+    /**
      * Goes through a field.
      *
      * @param field the field
@@ -220,11 +402,11 @@ public final class ContentWalker {
     private void field(Statement.Field field) {
         ResolvedType type = description.types().resolve(field.type(), field.location());
         if (field.name().isEmpty()) {
-            elements(type, field.type().dimensions(), 0);
+            elements(field.type().dimensions(), 0, () -> element(type));
             return;
         }
         int mark = enter(field.name().get());
-        elements(type, field.type().dimensions(), 0);
+        elements(field.type().dimensions(), 0, () -> element(type));
         keys.leave(mark);
     }
 
@@ -243,13 +425,13 @@ public final class ContentWalker {
     /**
      * Goes through the elements of an array, or a single value (FR-DEC-012).
      *
-     * @param type type of each element
      * @param dimensions dimensions of the array, none for a single value
      * @param depth number of dimensions already entered
+     * @param action what to do with each element
      */
-    private void elements(ResolvedType type, List<Extent> dimensions, int depth) {
+    private void elements(List<Extent> dimensions, int depth, Runnable action) {
         if (depth == dimensions.size()) {
-            element(type);
+            action.run();
             return;
         }
         long count = PlainValues.size(dimensions.get(depth));
@@ -258,7 +440,7 @@ public final class ContentWalker {
         limits.enterStructure();
         for (long index = 0; index < count && !handler.isDone(); index++) {
             int mark = keys.enterElement(index);
-            elements(type, dimensions, depth + 1);
+            elements(dimensions, depth + 1, action);
             keys.leave(mark);
         }
         limits.leaveStructure();
@@ -310,7 +492,19 @@ public final class ContentWalker {
             // Only the padding has no size of its own: it ends with the byte.
             handler.skip(basic.bits());
         } else {
-            handler.value(type, order.toJava());
+            keep(type, handler.value(type, order.toJava()));
+        }
+    }
+
+    /**
+     * Keeps a value for the expressions.
+     *
+     * @param type its type
+     * @param seen the value, or {@code null} without any message
+     */
+    private void keep(ResolvedType type, Seen seen) {
+        if (seen != null) {
+            values.add(keys.name(), type, seen);
         }
     }
 
@@ -322,21 +516,16 @@ public final class ContentWalker {
      */
     private void defined(ResolvedType type, TypeDefinition definition) {
         switch (definition) {
-            case TypeDefinition.Enumeration _ -> handler.value(type, order.toJava());
+            case TypeDefinition.Enumeration _ -> keep(type, handler.value(type, order.toJava()));
             case TypeDefinition.Bitfield bitfield -> bitfield(bitfield);
-            case TypeDefinition.Structure structure -> {
-                limits.enterStructure();
-                statements(structure.body());
-                limits.leaveStructure();
-            }
-            // An alias is never found here: the resolver follows them.
-            case TypeDefinition.Switch _, TypeDefinition.Alias _ ->
-                    throw Unsupported.construct("a switch inside another type");
+            case TypeDefinition.Structure structure -> branch(structure.body());
+            case TypeDefinition.Switch one -> chosen(description.selection(type, one));
+            case TypeDefinition.Alias _ -> throw new IllegalStateException("the resolver follows the aliases");
         }
     }
 
     /**
-     * Goes through the members of a bitfield.
+     * Goes through the members of a bitfield. Variables take no bit there (AMB-49).
      *
      * @param bitfield the bitfield
      */
@@ -345,21 +534,31 @@ public final class ContentWalker {
         handler.openBitfield(bitfield.bits(), order.toJava());
         for (Statement statement : bitfield.members()) {
             begin(statement);
-            if (!(statement instanceof Statement.Field member)) {
-                throw Unsupported.construct(nameOf(statement));
-            }
-            // The loader accepts only numbers, booleans of one bit and enums.
-            ResolvedType type = description.types().resolve(member.type(), member.location());
-            refuseLater(type.specifications());
-            if (member.name().isEmpty()) {
-                handler.member(type);
-            } else {
-                int mark = enter(member.name().get());
-                handler.member(type);
-                keys.leave(mark);
+            // The loader accepts nothing else.
+            switch (statement) {
+                case Statement.Variable variable -> variable(variable);
+                case Statement.Assignment assignment -> assignment(assignment);
+                default -> member((Statement.Field) statement);
             }
         }
         location = place;
         handler.closeBitfield();
+    }
+
+    /**
+     * Goes through a member of a bitfield.
+     *
+     * @param member the member: a number, a boolean of one bit or an enum
+     */
+    private void member(Statement.Field member) {
+        ResolvedType type = description.types().resolve(member.type(), member.location());
+        refuseLater(type.specifications());
+        if (member.name().isEmpty()) {
+            keep(type, handler.member(type));
+        } else {
+            int mark = enter(member.name().get());
+            keep(type, handler.member(type));
+            keys.leave(mark);
+        }
     }
 }

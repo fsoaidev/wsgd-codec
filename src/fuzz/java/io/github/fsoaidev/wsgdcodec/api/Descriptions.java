@@ -31,14 +31,14 @@ final class Descriptions {
     /** Values of the setting of the main type. */
     private static final String[] MAIN_TYPES = {
             "Any(kind)", "Any(kind)", "Any(size)", "Any(last)", "Any(1)", "Other(kind)", "Body", "Header", "Bits",
-            "Later"
+            "Later", "Any(kind + 1)", "Any(size * 2 - kind)", "Other(global.count)"
     };
 
     /** Other settings. */
     private static final String[] SETTINGS = {
             "", "", "MSG_TOTAL_LENGTH size\n", "MSG_TOTAL_LENGTH size + 4\n", "MSG_TOTAL_LENGTH size - kind\n",
             "MSG_TOTAL_LENGTH size + 9223372036854775807\n", "MSG_TOTAL_LENGTH last\n", "MSG_HEADER_LENGTH 3\n",
-            "MSG_TOTAL_LENGTH 5\n"
+            "MSG_TOTAL_LENGTH 5\n", "GLOBAL_DATA_TYPE Shared\n"
     };
 
     /** Definitions that the statements use. Each structure can hold the next ones, or itself. */
@@ -50,6 +50,7 @@ final class Descriptions {
             enum16 Wide expand Kind { many 0x100 }
             enum3 Small { off 0 on 5 }
             struct Empty { }
+            struct Shared { var uint8 count = 1; }
             struct Point { int8 x; int8 y; }
             struct Node { Kind kind; Node next; }
             bitfield16 Bits { uint4{q=2:max=6} a; Small b; bool1 c; uint2 ""; uint5{ns=31} d; }
@@ -84,13 +85,25 @@ final class Descriptions {
     /** Statements that are not fields. */
     private static final String[] COMMANDS = {
             "byte_order little_endian;", "byte_order big_endian;", "byte_order as_host;", "error \"e\";",
-            "fatal \"f\";", "var uint8 v = 1;", "if (1) { uint8 a; }", "move_position_bytes 1;", "Header header;"
+            "fatal \"f\";", "var uint8 v = 1;", "if (1) { uint8 a; }", "move_position_bytes 1;", "Header header;",
+            "Header header;", "var uint8 w = kind * 2;", "if (kind > 1) { uint8 a; } else { int16 b; }",
+            "set kind = 3;", "switch (kind) { case 1 : uint8 a; default : Point p; }", "if (size > 3) { uint8 c; }",
+            "switch_expr { case (kind < 1) : uint8 b; case (kind + size == 7) : }", "Later l;", "Other(kind + 1) o;",
+            "var int64 s = size - 2;", "var Two t = kind; if (t > 2) { char d; }"
     };
 
     /** Values of the cases of a switch. */
     private static final String[] CASES = {
             "case 0 :", "case 1 :", "case 0x80 :", "case -1 :", "case Kind::two :", "case Wide::many :",
             "case Limits::one :", "case Limits::many :", "case \"a\" :", "default :"
+    };
+
+    /** What precedes the identifier in the header, without moving it. */
+    private static final String[] PLAIN_STARTS = {"", "byte_order little_endian; "};
+
+    /** What precedes the identifier in the header. */
+    private static final String[] HEADER_STARTS = {
+            "", "", "byte_order little_endian; ", "uint8 pre; if (pre > 1) { uint8 pad; } "
     };
 
     /** Limits low enough to be reached often. */
@@ -120,7 +133,30 @@ final class Descriptions {
      * @return the codec, or empty if some pieces do not suit each other: the loading has its own fuzzing
      */
     static Optional<WsgdCodec> load(FuzzedDataProvider data, CodecOptions options) {
-        String text = description(data);
+        return load(data, options, HEADER_STARTS);
+    }
+
+    /**
+     * Loads a new description, whose identifier is in the first two bytes.
+     *
+     * @param data bytes chosen by the fuzzer
+     * @param options the options
+     * @return the codec, or empty if some pieces do not suit each other
+     */
+    static Optional<WsgdCodec> loadPlain(FuzzedDataProvider data, CodecOptions options) {
+        return load(data, options, PLAIN_STARTS);
+    }
+
+    /**
+     * Loads a new description.
+     *
+     * @param data bytes chosen by the fuzzer
+     * @param options the options
+     * @param starts what can precede the fields of the header
+     * @return the codec, or empty if some pieces do not suit each other
+     */
+    private static Optional<WsgdCodec> load(FuzzedDataProvider data, CodecOptions options, String[] starts) {
+        String text = description(data, starts);
         try {
             return Optional.of(WsgdCodec.load(
                     _ -> new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), "a.wsgd", options));
@@ -145,9 +181,10 @@ final class Descriptions {
      * Makes a description.
      *
      * @param data bytes chosen by the fuzzer
+     * @param starts what can precede the fields of the header
      * @return the text of a protocol file
      */
-    private static String description(FuzzedDataProvider data) {
+    private static String description(FuzzedDataProvider data, String[] starts) {
         StringBuilder text = new StringBuilder("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\n");
         if (data.consumeInt(0, 7) == 0) {
             text.append("MSG_FROM_MAIN_TYPE ").append(data.pickValue(MAIN_TYPES))
@@ -156,7 +193,7 @@ final class Descriptions {
             text.append("MSG_MAIN_TYPE ").append(data.pickValue(MAIN_TYPES)).append('\n');
         }
         text.append(data.pickValue(SETTINGS)).append("PROTO_TYPE_DEFINITIONS\n").append(DEFINITIONS)
-                .append("struct Header { ").append(data.pickValue(new String[] {"", "byte_order little_endian; "}))
+                .append("struct Header { ").append(data.pickValue(starts))
                 .append(data.pickValue(new String[] {"uint8", "int8", "Kind", "Wide", "char", "bool8", "uint8{q=2}"}))
                 .append(" kind; ")
                 .append(data.pickValue(new String[] {"uint8", "int16", "uint8{q=0.5}", "int64", "uint8{ns=3:q=2}"}))

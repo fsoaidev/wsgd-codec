@@ -162,7 +162,7 @@ class IncludeTest {
                 DiagnosticCode.MACHINE_DEPENDENT), kept.stream().map(Diagnostic::code).toList());
     }
 
-    /** The environment names that the application allows give no warning: only the variables do (FR-CFG-003). */
+    /** The environment names that the application allows are reported as functions, not as refused (FR-CFG-003). */
     @Test
     void acceptsAllowedEnvironmentNames() {
         CodecOptions options = CodecOptions.defaults()
@@ -171,7 +171,7 @@ class IncludeTest {
         for (String refused : List.of("getenv(\"OTHER\")", "getenv(a)", "getenv()")) {
             DescriptionSource source = Sample.source(
                     Sample.SETTINGS, Sample.withContent(content.formatted(refused)));
-            assertEquals(3, Sample.load(source, options).diagnostics().warningCount());
+            assertEquals(2, Sample.load(source, options).diagnostics().warningCount());
         }
     }
 

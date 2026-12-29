@@ -10,6 +10,15 @@ from one minor version to the next.
 
 - Expressions: operators, `?:`, texts. Constants, and values of `ns`,
   `q`, `o`, `min` and `max` that must be calculated.
+- Variables with `var`, and `set`. A variable has a key in the decoded map. When encoding,
+  it is calculated again, and its value in the map is ignored without a diagnostic.
+- `if` and `else`, and switches at every place where a type is allowed, `switch_expr`
+  included. When encoding, the values written choose the branch.
+- Global data, which start again with each message.
+- An identifier of the message calculated by an expression on the header, or placed after a
+  condition.
+- A content that depends on the total length needs this length in the map when encoding.
+  Without it the code is `LENGTH_REQUIRED`, and with a wrong one `BRANCH_CHANGED_BY_LENGTH`.
 
 ### Changed
 
@@ -19,6 +28,12 @@ from one minor version to the next.
 - A power groups from the right: `2 ** 3 ** 2` is `512`.
 - A backslash in a text is a plain character, as in WSGD: `"C:\temp\"` is a complete text.
   A text cannot hold a quote any more.
+- A name that no field can give at the place that uses it, and a variable that takes a name
+  already used, are refused when loading. A description that uses such a name in a part that
+  no message reached was accepted before.
+- The header of a message is read again once written. If a reader would take the message for
+  another one, encoding fails with `IDENTIFIER_REQUIRED`.
+- Branches count in the limit `MESSAGE_NESTING`.
 - The limits `EVALUATION_STEPS` and `TEXT_LENGTH` also apply to the loading.
 
 ## [0.3.0] - 2026-12-29

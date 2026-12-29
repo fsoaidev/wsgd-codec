@@ -80,5 +80,8 @@ Verified by the tests of FR-ENC-004 to FR-ENC-007.
 can be nested. When `x` has a transformation, its decoded value takes part in the
 expression.
 
+Operators have the priorities of [ADR 0028](0028-expressions.md): `x * 4 / 2` is
+`x * (4 / 2)`, not `(x * 4) / 2`.
+
 When one length measures several pieces of data, all must agree, or encoding
 fails. The same method applies to `MSG_TOTAL_LENGTH` and to loop sizes.

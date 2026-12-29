@@ -26,16 +26,16 @@ A dash means that no specific decision or threat applies.
 
 | Requirement | Name | Priority | Components | ADR | Threats | Tests |
 |---|---|---|---|---|---|---|
-| FR-DSC-001 | loadDescription | Must | `loader` | 0001, 0010 | - | U, E |
+| FR-DSC-001 | loadDescription | Must | `loader` | 0001, 0010, 0031 | - | U, E |
 | FR-DSC-002 | parseEveryConstruct | Must | `loader.parser` | 0005, 0010 | - | U, F |
 | FR-DSC-003 | locateSyntaxErrors | Must | `loader.parser` | 0010 | - | U, F |
-| FR-DSC-004 | checkDefinitions | Must | `loader.checker` | 0010, 0011, 0028 | - | U |
+| FR-DSC-004 | checkDefinitions | Must | `loader.checker` | 0010, 0011, 0028, 0031 | - | U |
 | FR-DSC-005 | reportSkippedConstructs | Must | `loader.checker`, `diagnostics` | 0005 | TH-26 | U, E |
 | FR-DSC-006 | deferUnsupportedConstructs | Must | `loader.checker`, `evaluator`, `decoder`, `encoder` | 0005 | - | U |
 | FR-DSC-007 | refuseIncludeCycles | Must | `loader.reader` | - | TH-05 | U |
 | FR-DSC-008 | ignoreHide | Must | `loader.checker` | 0005 | - | U |
 | FR-DSC-009 | exposeProtocolNames | Could | `api` | - | - | U |
-| FR-DSC-010 | checkNoStatementValues | Must | `loader.checker` | 0017, 0029 | - | U |
+| FR-DSC-010 | checkNoStatementValues | Must | `loader.checker` | 0017, 0029, 0031 | - | U |
 
 ## 3. Value map
 
@@ -47,28 +47,28 @@ A dash means that no specific decision or threat applies.
 | FR-MAP-004 | nullForNoStatement | Must | `decoder` | 0004 | - | U, P |
 | FR-MAP-005 | noKeyOutsideMessage | Must | `decoder` | 0004 | - | U, P |
 | FR-MAP-006 | messageOrder | Should | `decoder` | 0002 | - | U |
-| FR-MAP-007 | variablesInMap | Must | `decoder`, `evaluator` | 0015 | - | U |
-| FR-MAP-008 | documentedJavaTypes | Must | `converter` | 0012 | - | U, P |
+| FR-MAP-007 | variablesInMap | Must | `decoder`, `evaluator` | 0015, 0031 | - | U |
+| FR-MAP-008 | documentedJavaTypes | Must | `converter` | 0012, 0031 | - | U, P |
 
 ## 4. Decoding
 
 | Requirement | Name | Priority | Components | ADR | Threats | Tests |
 |---|---|---|---|---|---|---|
 | FR-DEC-001 | decodeMessage | Must | `decoder` | 0002, 0011 | - | U, E |
-| FR-DEC-002 | decodeBasicTypes | Must | `converter`, `bits` | 0012 | - | U, P |
-| FR-DEC-003 | applyByteOrder | Must | `bits` | 0006 | - | U, P |
+| FR-DEC-002 | decodeBasicTypes | Must | `converter`, `bits` | 0012, 0031 | - | U, P |
+| FR-DEC-003 | applyByteOrder | Must | `bits` | 0006, 0031 | - | U, P |
 | FR-DEC-004 | readHeaderFirst | Must | `decoder` | 0011 | - | U, E |
 | FR-DEC-005 | decodeByDirection | Should | `decoder` | - | - | U, E |
 | FR-DEC-006 | findMessageEnd | Must | `decoder` | - | - | U, P |
 | FR-DEC-007 | compareNoStatementRaw | Must | `converter` | 0004, 0017 | - | U, P |
 | FR-DEC-008 | transformValues | Must | `converter` | 0012 | - | U, P |
-| FR-DEC-009 | tolerateOutOfRange | Must | `converter`, `diagnostics` | 0013 | TH-16 | U, E |
+| FR-DEC-009 | tolerateOutOfRange | Must | `converter`, `diagnostics` | 0013, 0031 | TH-16 | U, E |
 | FR-DEC-010 | tolerateUnknownEnum | Must | `converter`, `diagnostics` | 0012 | TH-16 | U, E |
 | FR-DEC-011 | decodeBitfields | Must | `decoder`, `bits` | 0006 | - | U, P |
 | FR-DEC-012 | decodeArrays | Must | `decoder` | 0002 | - | U, P |
 | FR-DEC-013 | decodeSelectedContent | Must | `decoder` | 0011 | - | U, P |
 | FR-DEC-014 | decodeLoops | Should | `decoder` | 0011, 0015 | - | U, P |
-| FR-DEC-015 | evaluateExpressions | Must | `evaluator` | 0010, 0011, 0028 | - | U, P, F |
+| FR-DEC-015 | evaluateExpressions | Must | `evaluator` | 0010, 0011, 0028, 0031 | - | U, P, F |
 | FR-DEC-016 | keepGlobalDataPerMessage | Should | `evaluator` | 0014, 0028 | - | U |
 | FR-DEC-017 | moveWithinMessage | Should | `bits` | - | TH-12 | U, P, F |
 | FR-DEC-018 | returnSubProtocolBytes | Should | `decoder` | 0005, 0012 | - | U |
@@ -78,9 +78,9 @@ A dash means that no specific decision or threat applies.
 | FR-DEC-022 | updateDecodePosition | Must | `decoder` | - | - | U, P, E |
 | FR-DEC-023 | reportDiscardedBits | Should | `decoder` | - | - | U, P |
 | FR-DEC-024 | checkHeaderLength | Should | `decoder` | - | - | U |
-| FR-DEC-025 | resolveAliases | Must | `loader.checker` | 0017 | - | U |
+| FR-DEC-025 | resolveAliases | Must | `loader.checker` | 0017, 0031 | - | U |
 | FR-DEC-026 | refuseImpossibleResults | Must | `evaluator` | 0028, 0029 | TH-11 | U, P, F |
-| FR-DEC-027 | checkAssignedValues | Must | `evaluator`, `converter` | 0028 | TH-11 | U, P |
+| FR-DEC-027 | checkAssignedValues | Must | `evaluator`, `converter` | 0028, 0031 | TH-11 | U, P |
 
 ## 5. Encoding
 
@@ -127,7 +127,7 @@ A dash means that no specific decision or threat applies.
 | FR-CFG-002 | configureLimits | Must | `api`, `limits` | - | - | U |
 | FR-CFG-003 | allowEnvironmentNames | Must | `api`, `evaluator` | 0005 | TH-10 | U |
 | FR-CFG-004 | reportMachineDependency | Could | `loader.checker` | - | - | U |
-| FR-CFG-005 | configureDescriptionCharset | Should | `api`, `loader.reader` | - | - | U, F |
+| FR-CFG-005 | configureDescriptionCharset | Should | `api`, `loader.reader` | 0031 | - | U, F |
 
 ## 8. Quality requirements
 
@@ -137,7 +137,7 @@ A dash means that no specific decision or threat applies.
 | QR-PER-001 | linearTime | Should | `decoder`, `encoder`, `tests` | 0011 | - | E |
 | QR-PER-002 | reuseDescription | Must | `loader` | 0011 | - | U |
 | QR-PER-003 | noSlowdown | Could | `build` | - | - | R |
-| QR-COM-001 | matchWsgd | Should | `tests` | 0007 | TH-26 | E |
+| QR-COM-001 | matchWsgd | Should | `tests` | 0007, 0031 | TH-26 | E |
 | QR-INT-001 | shortFirstUse | Should | `api` | 0002 | - | E |
 | QR-INT-002 | documentPublicApi | Must | `api`, `documentation` | 0013 | - | R |
 | QR-REL-001 | onlyDocumentedErrors | Must | `api`, `tests` | 0009, 0013, 0020, 0023 | TH-01, TH-03, TH-11, TH-15 | U, P, F |
@@ -174,7 +174,7 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one component | 110 of 110 |
 | Requirements with at least one planned test | 110 of 110 |
 | Requirements with an acceptance criterion | 110 of 110 |
-| Decisions linked to at least one requirement | 30 of 30 |
+| Decisions linked to at least one requirement | 31 of 31 |
 | Threats linked to at least one requirement | 28 of 28 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
@@ -189,45 +189,46 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 100 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 77 are verified in full, and 23 in part.
+to date with the code: 68 are verified in full, and 32 in part.
+Some rules were changed by ADR 0031, and the code follows them step by step.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
 
 | Requirement | Test classes | State | Remains |
 |---|---|---|---|
-| FR-DSC-001 | `IncludeTest`, `ModelContentTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
+| FR-DSC-001 | `IncludeTest`, `ModelContentTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Folder of the included files |
 | FR-DSC-002 | `ConstructSyntaxTest`, `MatrixLoadingTest`, `ModelContentTest` | Full | - |
 | FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
-| FR-DSC-004 | `ConditionTest`, `DescriptionFaultsTest` | Full | - |
+| FR-DSC-004 | `ConditionTest`, `DescriptionFaultsTest` | Partial | Variables of the same name |
 | FR-DSC-005 | `IgnoredConstructTest`, `MatrixLoadingTest` | Full | - |
 | FR-DSC-006 | `ConstantTest`, `EncodingContractTest`, `MainTypeDecodingTest`, `MainTypeEncodingTest`, `MatrixLoadingTest`, `RefusedMessageTest` | Full | - |
 | FR-DSC-007 | `IncludeTest` | Full | - |
 | FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest`, `ValueEncodingTest` | Full | - |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
-| FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest` | Full | - |
+| FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest` | Partial | `ns` on an enum |
 | FR-MAP-001 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-002 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-003 | `KeyBuilderTest`, `StructureDecodingTest` | Partial | Loops |
 | FR-MAP-004 | `BasicTypeDecodingTest` | Full | - |
 | FR-MAP-005 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
 | FR-MAP-006 | `StructureDecodingTest` | Full | - |
-| FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map |
-| FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei` |
+| FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map; first value of a variable |
+| FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei`; `char` as a number |
 | FR-DEC-001 | `DecodingContractTest`, `ReadmeExampleTest`, `StructureDecodingTest` | Full | - |
-| FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
-| FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `MainTypeDecodingTest`, `StructureDecodingTest` | Full | - |
+| FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `RefusedMessageTest`, `TextConverterTest` | Partial | Texts without a zero byte, and fields inside a byte |
+| FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `MainTypeDecodingTest`, `StructureDecodingTest` | Partial | Default order, and order set by the header |
 | FR-DEC-004 | `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-006 | `DecodingContractTest`, `MainTypeDecodingTest` | Partial | Content up to the end, before the trailer |
 | FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
 | FR-DEC-008 | `NumberConverterTest`, `TransformationTest` | Partial | Transformation by an expression |
-| FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
+| FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `TransformationTest` | Partial | Ranges of enums |
 | FR-DEC-010 | `EnumConverterTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-011 | `StructureDecodingTest` | Full | - |
 | FR-DEC-012 | `StructureDecodingTest` | Partial | Sizes that are computed or open |
 | FR-DEC-013 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
-| FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions |
+| FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions; priorities, booleans and `set` as in WSGD |
 | FR-DEC-016 | `ConditionTest` | Full | - |
 | FR-DEC-018 | `BasicTypeDecodingTest` | Full | - |
 | FR-DEC-020 | `BitReaderTest`, `DecodingContractTest` | Full | - |
@@ -235,9 +236,9 @@ cites a requirement.
 | FR-DEC-022 | `DecodingContractTest`, `DecodingFuzz`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
 | FR-DEC-024 | `MainTypeDecodingTest` | Full | - |
-| FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Full | - |
+| FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Partial | Ranges in an alias and in its field |
 | FR-DEC-026 | `ConditionTest`, `ConstantTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Full | - |
-| FR-DEC-027 | `ConditionTest`, `ConstantTest` | Full | - |
+| FR-DEC-027 | `ConditionTest`, `ConstantTest` | Partial | Values given by `set` |
 | FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
@@ -266,7 +267,7 @@ cites a requirement.
 | FR-CFG-002 | `CodecOptionsTest`, `LimitGuardTest`, `RefusedMessageTest` | Partial | Effect of the limit on internal frames |
 | FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
 | FR-CFG-004 | `MatrixLoadingTest` | Full | - |
-| FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Full | - |
+| FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Partial | Default charset |
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
 | QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
@@ -296,7 +297,7 @@ Requirements verified by the build or by a review, without a test class:
 | QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
 | QR-FLX-002 | Maven Enforcer, each build | Full | - |
 | QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project | Full | - |
-| QR-COM-001 | Comparison with WSGD by the project owner, on 2026-12-29: calculations and texts (ADR 0028) | Partial | Messages of the sample protocol |
+| QR-COM-001 | Comparison with WSGD by the project owner, on 2026-12-29: 253 cases ([ADR 0031](../adr/0031-observed-behaviour.md)) | Partial | A test that runs these cases with the library |
 | QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
 | QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
 | QR-LEG-001 | Checklist of each pull request | Full | - |

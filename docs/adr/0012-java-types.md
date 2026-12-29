@@ -61,16 +61,19 @@ Verified by the tests of FR-MAP-008, FR-ENC-009, FR-ENC-011.
 
 | WSGD type | Decoded as | Accepted when encoding |
 |---|---|---|
-| `intN`, `uintN`, `schar`, `uchar` | `Long` | `Byte`, `Short`, `Integer`, `Long`, `BigInteger` in range |
+| `intN`, `uintN`, `char`, `schar`, `uchar` | `Long` | `Byte`, `Short`, `Integer`, `Long`, `BigInteger` in range |
 | Integer with a quantum and an offset that are both integers, or with `tei` | `Long` | As above |
 | Integer with any other transformation | `Double` | Any of the above, `Float`, `Double` |
 | `float32`, `float64` | `Double` | As above |
 | `boolN` | `Boolean` | `Boolean` |
-| `char` | `String` of one character | `String` of one character |
 | `string`, `string_nl` | `String` | `String` |
 | Enum, known member | `String`, the member name | `String`, or an integer type |
 | Enum, unknown value | `Long` | As above |
 | `raw`, sub-protocol data | `byte[]`, a copy | `byte[]` |
+
+Up to version 0.3.0, a `char` was a `String` of one character. WSGD reads an integer of 8
+bits with a sign, like `schar`, so the library does too (AMB-02,
+[ADR 0031](0031-observed-behaviour.md)).
 
 A `float32` widened to `Double` and written back gives the same bits, except for
 some special NaN values. When two members of an enum have the same value, the

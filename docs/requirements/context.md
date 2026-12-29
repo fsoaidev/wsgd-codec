@@ -109,7 +109,7 @@ threat model, not here.
 
 | ID | Assumption | Consequence if false |
 |---|---|---|
-| ASM-01 | The public WSGD documentation is the only reference for the language | Behaviour may differ from WSGD; each interpretation is recorded |
+| ASM-01 | The public WSGD documentation is the only reference for the language. What it leaves open is compared with WSGD running in Wireshark | WSGD may change; each interpretation is recorded |
 | ASM-02 | The host application gives the library a buffer that starts at a message boundary | Decoding fails or yields wrong values |
 | ASM-03 | The host application knows the direction of a message when a description needs it | The right message type cannot be selected |
 | ASM-04 | The library is not put to critical use: it is neither designed nor qualified for cases where an error could put people in danger. The integrator carries out their own safety analysis | An encoding or decoding error could contribute to harm that this project has not analysed |

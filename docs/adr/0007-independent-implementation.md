@@ -31,7 +31,8 @@ and by comparing results with WSGD running in Wireshark.
 ### Consequences
 
 - Good: clear provenance
-- Bad: behaviour may differ on points that the documentation leaves open
+- Bad: behaviour may differ on points that the documentation leaves open. Where it was
+  observed, [ADR 0031](0031-observed-behaviour.md) tells what the library does
 
 ### Confirmation
 

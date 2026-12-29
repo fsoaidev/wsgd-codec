@@ -16,7 +16,7 @@ for a division by zero, or for values of different kinds?
 
 - Never give a wrong value in silence
 - The same result on every machine
-- The habits of the C language, which the documentation follows
+- The habits of the C language, which the documentation seems to follow
 - Limits apply to every step
 
 ## Considered Options
@@ -36,9 +36,8 @@ seen at once. The rules are given below.
 - Good: a wrong condition cannot come from an overflow or from a mix of kinds
 - Bad: a description that relies on a silent conversion is refused by the operation that
   reaches it
-- Good: compared with WSGD on 2026-12-29, most calculations give the same result. The
-  rules were changed where WSGD showed a clear one, and the differences that stay are on
-  purpose. All of them are listed below (QR-COM-001)
+- Good: compared with WSGD, most calculations give the same result. The rules follow WSGD
+  where they differed, and the differences that stay are on purpose (QR-COM-001)
 
 ### Confirmation
 
@@ -70,14 +69,50 @@ expressions, each operator at its limits, and a comparison with a simple calcula
 
 | Kind | Given by |
 |---|---|
-| Integer, 64 bits with a sign | Integers, enums, booleans (0 or 1), and results of comparisons and logical operators (0 or 1) |
+| Integer, 64 bits with a sign | Integers, characters, enums, booleans (their raw value: 2 stays 2), and results of comparisons and logical operators (0 or 1) |
 | Float, 64 bits | Floats, and integers whose quantum or offset is not an integer |
-| Text | Texts and characters |
+| Text | Texts |
 
 The language has no 64-bit unsigned type: `uint48` is the largest one. So every field
 fits. An integer written in the description beyond 64 bits is refused at load. Raw data
 has no value in an expression. A field equal to its no-statement value gives its raw
 value (AMB-16).
+
+**Priorities.** Each operator has its own rank, except `+` and `-`, which share one. This is
+the order observed in WSGD, and not the one of the C language (AMB-11). From the first
+applied to the last:
+
+| Rank | Operator | Groups from the |
+|---|---|---|
+| 1 | Signs, `~`, `!` | Right |
+| 2 | `**` | Right |
+| 3 | `%` | Left |
+| 4 | `/` | Left |
+| 5 | `*` | Left |
+| 6 | `+` `-` | Left |
+| 7 to 12 | `>`, then `<`, `>=`, `<=`, `!=`, `==` | Right |
+| 13 | `>>` | Right |
+| 14 | `<<` | Right |
+| 15 | `^` | Left |
+| 16 | <code>&#124;</code> | Left |
+| 17 | `&` | Left |
+| 18 | <code>&#124;&#124;</code> | Left |
+| 19 | `&&` | Left |
+| 20 | `? :` | Right |
+
+| Expression | Read as | Result | In the C language |
+|---|---|---|---|
+| `3 * 3 / 5` | `3 * (3 / 5)` | 0 | 1 |
+| `3 * 3 % 5` | `3 * (3 % 5)` | 9 | 4 |
+| `1 << 2 < 3` | `1 << (2 < 3)` | 2 | 0 |
+| `5 ^ 1 & 3` | `(5 ^ 1) & 3` | 0 | 4 |
+| <code>3 &#124; 3 & 5</code> | <code>(3 &#124; 3) & 5</code> | 1 | 3 |
+| <code>1 &#124;&#124; 0 && 0</code> | <code>(1 &#124;&#124; 0) && 0</code> | 0 | 1 |
+
+These ranks give the result of WSGD for 350 expressions of two operators; 49 of them have
+another result in the C language. For `*`, `^`, <code>&#124;</code>, `&`, <code>&#124;&#124;</code> and `&&`, the
+direction does not change the value. Not compared: expressions of three operators or more,
+and the rank of `~` and `!`, which WSGD refuses.
 
 **Operators**
 
@@ -125,27 +160,32 @@ nested, which `TEXT_NESTING` limits.
 
 - A variable is a field whose raw value comes from an expression: its quantum, its offset,
   its ranges and its no-statement value apply as for a field (AMB-47).
-- The value must fit the type: `300` is an error for a `uint8`, and so is `2.5` for any
+- The first value must fit the type: `300` is an error for a `uint8`, and so is `2.5` for any
   integer. The code is `EVALUATION_FAILED`, or `INVALID_DEFINITION` for a constant.
   Nothing is cut. A `float32` is rounded to its precision.
 - For an array, every element gets the value.
-- `set` gives the value as the expressions see it: no transformation applies. On a
-  variable, the map gets this last value. On a field, the map keeps the value read.
-- Two values of the same name in one sequence of statements, the second one a variable,
-  are an error at load: the documentation forbids it.
+- `set` changes only what the expressions see next. The new value keeps its own kind, and
+  is not compared with the type: `300` in a `uint8`, `2.5` or a text in an `int64` are
+  accepted. No transformation applies. The map keeps the first value of a variable, and the
+  value read for a field, as WSGD shows them.
+- A variable can take a name already used: the last value is seen, and the keys follow
+  [ADR 0015](0015-keys-of-unnamed-and-repeated-fields.md). The documentation forbids it, so
+  loading gives a `WARNING` (AMB-48).
 - Global data follow the same rules, are not in the map, and start again with each reading
   of the message: once to read the header, once for the content.
 
-**Comparison with WSGD.** The project owner ran 56 calculations, and texts, on 2026-12-29:
-plugin built for Wireshark 5.0.0, used with Wireshark 5.0.1. 45 calculations give the
-same result. Priorities, and the way operators are grouped, are confirmed (AMB-27).
+**Comparison with WSGD.** The conditions and the files are in
+[ADR 0031](0031-observed-behaviour.md). These rules changed to follow what was observed:
 
-Two rules of this decision were changed to follow what was observed:
-
-| Case | Before | Now, as WSGD |
+| Case | First reading | Now, as WSGD |
 |---|---|---|
+| Priorities | Those of the C language | The table above |
 | Two integers with a negative exponent | A float: `2 ** -1` was `0.5` | An integer: `2 ** -1` is `0` |
 | A backslash in a text | Started an escape | Is a plain character |
+| A boolean whose raw value is 2 | `1` | `2` |
+| A character | A text | An integer. Comparing it with a text is an error |
+| `set` | The value had to fit, and went to the map | Any value, seen by the expressions only |
+| A variable declared twice | Error at load | Accepted, with a `WARNING` |
 
 These differences stay, since a wrong value in silence is worse than an error:
 
@@ -153,6 +193,7 @@ These differences stay, since a wrong value in silence is worse than an error:
 |---|---|---|
 | `+` or `**` beyond 64 bits | Wrong value | `ARITHMETIC_OVERFLOW` |
 | Shift outside 0 to 63 | Wrong value | `EVALUATION_FAILED` |
+| `0 ** -1` | Wrong value | `EVALUATION_FAILED` |
 | `1.0 / 0` | `inf` | `EVALUATION_FAILED` |
 | Integer divided by 0, or its remainder | `tshark` stops abnormally | `EVALUATION_FAILED` |
 
@@ -160,12 +201,12 @@ WSGD refuses these, and the library accepts them. A description made for WSGD do
 hold them, so its meaning does not change:
 
 - the operators `~` and `!`
-- a `? :` inside another one without parentheses
-- an integer given to a float variable
-- `3.0` given to an integer variable
+- a `? :` before the colon of another one, without parentheses. After the colon, both accept
+  it
+- an integer given to a float variable, and `3.0` given to an integer variable
+- a float alone as a condition
 
-Not compared, and chosen to agree with the rest: `1 ** -1`, `(-1) ** -1`, `0 ** -1`, a
-negative exponent with a float, and the backslashes of a `.wsgd` file.
+A first comparison, on the same day, had not shown the difference of priorities: none of its
+expressions could.
 
-Project owner decision: points validated on 2026-12-29 for version 0.4.0, then changed the
-same day after this comparison.
+Project owner decisions: points validated on 2026-12-29 for version 0.4.0, then D34.

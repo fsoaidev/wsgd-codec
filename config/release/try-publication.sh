@@ -90,4 +90,4 @@ echo "== Same archives, without any key, from another folder"
 for file in "" -sources -javadoc; do
   cmp "$work/first/target/wsgd-codec-$version$file.jar" "$work/another/place/target/wsgd-codec-$version$file.jar"
 done
-echo "The three archives are reproducible."
+echo "The three archives are the same. Another compression library could give other bytes (ADR 0027)."

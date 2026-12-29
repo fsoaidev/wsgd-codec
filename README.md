@@ -190,7 +190,7 @@ with the code `UNSUPPORTED_CONSTRUCT`: it never gives a wrong value or a wrong m
 
 ## Installation
 
-JDK 25 is needed. The library is on Maven Central, from version 0.3.0:
+JDK 25 is needed. Maven Central has version 0.3.0:
 
 ```xml
 <dependency>
@@ -202,6 +202,19 @@ JDK 25 is needed. The library is on Maven Central, from version 0.3.0:
 
 With modules, add `requires io.github.fsoaidev.wsgdcodec;` to `module-info.java`. Each
 file is signed.
+
+The next version on Maven Central will be 1.0.0. The versions between them are
+[on GitHub](https://github.com/fsoaidev/wsgd-codec/releases) only. To use one of them,
+build it from its tag:
+
+```shell
+git clone --branch <version> https://github.com/fsoaidev/wsgd-codec.git
+cd wsgd-codec
+./mvnw clean install -DskipTests
+```
+
+On Windows, use `mvnw.cmd`. This puts the library in the local Maven repository of your
+machine, where your project finds it with the same dependency and the new version.
 
 ## Limits of use
 

@@ -75,23 +75,42 @@ whoever finds it: a user, a review, fuzzing or a release check.
 
 ## Release
 
-For the project owner. A version published on Maven Central can never be changed nor
-removed ([ADR 0027](docs/adr/0027-publication.md)).
+For the project owner.
+
+### Every version
 
 1. Merge the pull request that sets the version in the POM, the date of the archives
    and the changelog.
 2. Start the workflow `release-check` on `main`, and wait until every job succeeds.
 3. Tag this commit, and publish the release on GitHub. The workflow `release` attaches
    the bill of materials.
-4. Start the workflow `publish` from `main`, with the tag. It refuses a tag that differs
-   from the version of the POM, a `SNAPSHOT` version, and a commit without a successful
+4. Build the tag as the [README](README.md) says, and try the library from an empty
+   project.
+
+### Version for Maven Central
+
+Only 0.3.0, then 1.0.0 ([ADR 0027](docs/adr/0027-publication.md)). A version published on
+Maven Central can never be changed nor removed. The workflow `release-check` rehearses
+this procedure for every version, so that it stays ready.
+
+1. Follow the steps above.
+2. Start the workflow `publish`. In "Use workflow from", keep the branch `main`: the tag
+   goes in the field below. The workflow refuses another branch, a tag that differs from
+   the version of the POM, a `SNAPSHOT` version, and a commit without a successful
    `release-check`.
-5. Approve the job in the environment `maven-central`. It signs the files, sends them,
+3. Approve the job in the environment `maven-central`. It signs the files, sends them,
    and waits until Maven Central has checked them.
-6. Look at the deployment on the [portal](https://central.sonatype.com/publishing/deployments),
+4. Look at the deployment on the [portal](https://central.sonatype.com/publishing/deployments),
    then click on "Publish". If the workflow failed or if something is wrong, click on
    "Drop" instead: nothing is public yet.
-7. Try the version from an empty project.
+5. Try the version of Maven Central from an empty project.
+
+Two launches failed before version 0.3.0 was sent. Neither sent anything:
+
+| Failure | Cause | Correction |
+|---|---|---|
+| The job "Check the tag" refuses to start | The workflow was started from the tag, not from `main` | Start it again from `main` |
+| `premature end of stream in PartialInputStream` when signing | `MAVEN_GPG_KEY` held only a part of the private key | Copy the whole key, from its `BEGIN` line to its `END` line, then use "Re-run failed jobs" |
 
 The environment `maven-central` holds four secrets, `MAVEN_GPG_KEY`,
 `MAVEN_GPG_PASSPHRASE`, `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`, and one variable,

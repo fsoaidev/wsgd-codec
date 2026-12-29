@@ -15,7 +15,7 @@
 # limitations under the License.
 #
 
-# Decides whether a tag can be published on Maven Central (QR-SEC-012). Needs git, gh and python3, a clone with
+# Decides whether a tag can be published, on GitHub or on Maven Central (QR-SEC-012, ADR 0027). Needs git, gh and python3, a clone with
 # every tag and the branch main, and GITHUB_REPOSITORY. Gives the commit to build, on the standard output.
 #
 # Usage: check-tag.sh <tag>

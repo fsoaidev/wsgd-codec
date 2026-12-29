@@ -43,13 +43,22 @@ was built.
 | Approval | The project owner, twice: the job waits in the GitHub environment `maven-central`, then the button "Publish" of the portal |
 | Secrets | `MAVEN_GPG_KEY`, `MAVEN_GPG_PASSPHRASE`, `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`, in that environment only, and given to one step only |
 
+**Versions on GitHub.** Each release on GitHub, whether the version goes to Maven Central
+or not, comes with the library and its bill of materials. The workflow `release` builds
+them from the tag, after the same checks as above, and attests them: GitHub signs a public
+statement that gives the workflow, the tag and the commit from which each file was built.
+There is no signature with the key of the project, which is only used for Maven Central.
+
 ### Consequences
 
+- Good: a version on GitHub can be used without building it, and anyone can check from
+  which source it comes
+- Bad: this check needs the command line of GitHub
+- Bad: such a file is not in a Maven repository: its user installs it by hand
 - Good: a mistake can be stopped after the validation, before anything is public
 - Good: anyone can build the tag again and compare the library: its content on any
   machine, its bytes with the same compression library
 - Bad: a release takes several steps by hand
-- Bad: until 1.0.0, whoever wants a later version than 0.3.0 has to build it
 - Bad: Maven and its plugins run in the step that receives the secrets. Their
   versions are fixed, and this step runs no test
 - Bad: the signature proves who published the files, not that they are free of faults
@@ -104,6 +113,12 @@ key server.
   with a new key.
 - **Faulty version.** A new version corrects it: see the procedure for defects in
   [CONTRIBUTING.md](../../CONTRIBUTING.md).
+- **Signature of the versions on GitHub.** A signature with the key would have worked too.
+  The attestation was preferred: it adds no use of the key, it needs no lasting secret, and it
+  names the source. It cannot be tried without a release, because each attestation stays in
+  a public register. The workflow checks it before it attaches anything.
+- **Faulty workflow.** If the workflow `release` fails, the release stays without files, and
+  can still be built from its tag. The library is not attached by hand.
 - **Bill of materials.** It stays attached to the release on GitHub
   ([ADR 0022](0022-build-security.md)).
 
@@ -112,5 +127,8 @@ Sources, consulted on 2026-12-28:
 <https://central.sonatype.org/publish/publish-portal-maven/>,
 <https://central.sonatype.org/faq/can-i-change-a-component/> and
 <https://maven.apache.org/plugins/maven-gpg-plugin/sign-mojo.html>.
+Consulted on 2026-12-29: <https://github.com/actions/attest>,
+<https://docs.github.com/en/actions/concepts/security/artifact-attestations> and
+<https://cli.github.com/manual/gh_attestation_verify>.
 
 Project owner decisions: D27, D33.

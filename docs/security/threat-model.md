@@ -103,6 +103,7 @@ automated check of the build).
 | TH-26 | Internal | AG-02 | The library interprets a description differently from WSGD, and two systems disagree on a message | T | CWE-436 | M | M | QR-COM-001, FR-DSC-005 | E |
 | TH-27 | Release | AG-04 | The signing key or the token of Maven Central is stolen, and a false version is published in the name of the project | S, T | CWE-522, CWE-494 | L | H | QR-SEC-012 | R |
 | TH-28 | Release | AG-05 | A faulty or unchecked version is published on Maven Central, where nothing can be changed or removed | T, D | - | M | H | QR-SEC-012, QR-REL-001, QR-MNT-002 | R |
+| TH-29 | Release | AG-04 | The library attached to a release on GitHub is replaced, or was not built from its tag | S, T | CWE-345, CWE-494 | L | H | - | R |
 
 STRIDE letters: S spoofing, T tampering, R repudiation, I information
 disclosure, D denial of service, E elevation of privilege. The library authenticates
@@ -111,6 +112,9 @@ nobody, so the only spoofing threat is about its publication.
 The threats of the release are treated by the workflow of publication
 ([ADR 0027](../adr/0027-publication.md)): secrets given to one step, after the
 approval of the owner, and two decisions by hand before a version is public.
+For the files of a release on GitHub, the workflow `release` checks the tag, and attests
+what it built. One job signs, another one writes to the release, and neither runs code of
+the project.
 
 ## 5. Residual risks
 
@@ -124,6 +128,7 @@ approval of the owner, and two decisions by hand before a version is public.
 | RR-06 | Decoded values may hold any text or bytes | Host application | Escape them before display, storage or use in a command |
 | RR-07 | A deep description may exhaust a stack smaller than 512 KiB, with the default nesting limit | Host application | Load descriptions in a thread with a larger stack, or lower `TEXT_NESTING` |
 | RR-08 | A false version, or a version found faulty later, stays on Maven Central for ever, even once the key is revoked | Host application | Check the signature of a new version; fix the versions of dependencies; follow the changelog and the security notices |
+| RR-09 | Someone who takes over the account of the owner can replace a file of a release, or make a release of false code with a true attestation | Host application | Check the attestation of a file and its tag, which reveals a replaced file; read the changes between two tags |
 
 ## 6. Threats removed by exclusion
 

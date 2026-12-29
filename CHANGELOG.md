@@ -28,6 +28,8 @@ from one minor version to the next.
   `DISCOURAGED_NAME`, for the names that the documentation of WSGD forbids.
 - `min` and `max` on an enum. `ns` on an enum has no effect. Diagnostic code
   `IGNORED_SPECIFICATION`, for what has no effect in a type.
+- Each release on GitHub comes with the library, and an attestation of the tag from which it
+  was built.
 - Texts, and little endian integers of whole bytes, that start inside a byte.
 - Diagnostic code `UNTERMINATED_TEXT`.
 

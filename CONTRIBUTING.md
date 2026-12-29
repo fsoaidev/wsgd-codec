@@ -82,10 +82,11 @@ For the project owner.
 1. Merge the pull request that sets the version in the POM, the date of the archives
    and the changelog.
 2. Start the workflow `release-check` on `main`, and wait until every job succeeds.
-3. Tag this commit, and publish the release on GitHub. The workflow `release` attaches
-   the bill of materials.
-4. Build the tag as the [README](README.md) says, and try the library from an empty
-   project.
+3. Tag this commit, and publish the release on GitHub. The workflow `release` builds
+   the tag, attests the library and its bill of materials, and attaches them. It refuses a
+   commit without a successful `release-check`.
+4. Check and install the attached library as the [README](README.md) says, and try it from
+   an empty project. Build the tag too, and compare.
 
 ### Version for Maven Central
 

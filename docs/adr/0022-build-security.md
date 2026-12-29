@@ -33,7 +33,8 @@ same file, so what is published is what was checked. Betterleaks looks for
 secrets in the history.
 
 When a release is published on GitHub, a workflow writes the bill of materials of its
-tag, checks it again, and attaches it. Only the job that attaches it can write to
+tag, checks it again, and attaches it with the library
+([ADR 0027](0027-publication.md)). Only the job that attaches them can write to
 the repository, and that job runs no code of the project.
 
 GitHub adds, when the repository is public: CodeQL, secret scanning with push

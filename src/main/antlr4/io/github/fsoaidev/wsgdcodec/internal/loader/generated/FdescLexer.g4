@@ -18,7 +18,7 @@
 // so that errors are found in the order of the file.
 lexer grammar FdescLexer;
 
-// Reserved words: never a name.
+// Words with a fixed meaning. A field can have the name of most of them (AMB-25).
 ALIAS : 'alias' ;
 BREAK : 'break' ;
 CALL : 'call' ;
@@ -144,13 +144,9 @@ FILE_UNEXPECTED : . -> type(UNEXPECTED) ;
 
 fragment FILE_CHARACTER : ~[ \t\f\r\n;#"] ;
 
-// Free text ends with '}', or with ':' if another attribute follows.
+// Free text goes on up to '}': what looks like another attribute belongs to it (AMB-23).
 mode FREE_TEXT_MODE;
 
-FREE_TEXT : ~[}:\r\n]+ ;
-FREE_TEXT_COLON : ':' -> type(FREE_TEXT) ;
-NEXT_ATTRIBUTE
-    : ':' SPACE* ( 'ns' | 'q' | 'o' | 'tei' | 'tef' | 'de' | 'min' | 'max' | 'byte_order' | 'decoder' ) SPACE* '=' -> popMode
-    ;
+FREE_TEXT : ~[}\r\n]+ ;
 FREE_TEXT_END : '}' -> type(CLOSE_BRACE), popMode ;
 FREE_TEXT_UNEXPECTED : [\r\n] -> type(UNEXPECTED), popMode ;

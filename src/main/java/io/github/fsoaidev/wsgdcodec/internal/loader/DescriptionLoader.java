@@ -78,13 +78,15 @@ public final class DescriptionLoader {
     /**
      * File whose definitions are being read.
      *
+     * @param name its name, from the root folder
      * @param identity tells whether two names lead to the same file
      * @param text its text
      * @param builder builds its definitions
      * @param remaining definitions still to read
      */
     private record OpenFile(
-            String identity, SourceText text, DefinitionBuilder builder, Iterator<DefinitionContext> remaining) {
+            String name, String identity, SourceText text, DefinitionBuilder builder,
+            Iterator<DefinitionContext> remaining) {
     }
 
     /**
@@ -114,7 +116,7 @@ public final class DescriptionLoader {
         DescriptionChecker checker = new DescriptionChecker(text, parser, options, diagnostics::add);
         checker.readSettings(syntax.settings());
         openFiles.push(new OpenFile(
-                file.identity(), text, checker.definitionsOf(text), syntax.definitions().iterator()));
+                protocolFile, file.identity(), text, checker.definitionsOf(text), syntax.definitions().iterator()));
         readDefinitions(checker);
         return checker.build();
     }
@@ -159,14 +161,16 @@ public final class DescriptionLoader {
                     .limit(Limit.INCLUDED_FILES).location(location).build();
         }
         String written = syntax.getChild(1).getText();
-        String name = syntax.QUOTED_FILE_NAME() == null ? written : written.substring(1, written.length() - 1);
+        String name = SourceReader.resolve(
+                syntax.QUOTED_FILE_NAME() == null ? written : written.substring(1, written.length() - 1),
+                openFiles.element().name());
         SourceFile file = reader.read(name, Optional.of(location));
         if (openFiles.stream().anyMatch(one -> one.identity().equals(file.identity()))) {
             throw CodecFailure.because(ErrorCode.INCLUDE_CYCLE, "'" + SafeText.of(name) + "' includes itself")
                     .location(location).build();
         }
         SourceText text = SourceText.ofFile(name, file.text());
-        return new OpenFile(file.identity(), text, checker.definitionsOf(text),
+        return new OpenFile(name, file.identity(), text, checker.definitionsOf(text),
                 parser.parseFormatFile(text).definition().iterator());
     }
 }

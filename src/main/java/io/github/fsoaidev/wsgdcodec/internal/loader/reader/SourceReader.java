@@ -32,6 +32,8 @@ import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
@@ -92,6 +94,30 @@ public final class SourceReader {
         } catch (IOException e) {
             throw failure(ErrorCode.SOURCE_UNREADABLE, "cannot read " + quoted(name), place).causedBy(e);
         }
+    }
+
+    /**
+     * Finds the name of an included file from the root folder. The name written is a path from the folder of the file
+     * that includes it (AMB-18).
+     *
+     * @param written the name written
+     * @param includer name of the file that holds the include, from the root folder
+     * @return the name, without any {@code .} or {@code ..} that can be avoided; unchanged if it is absolute
+     */
+    public static String resolve(String written, String includer) {
+        String folder = includer.substring(0, Math.max(includer.lastIndexOf('/'), includer.lastIndexOf('\\')) + 1);
+        if (written.matches("(?s)[/\\\\].*|[A-Za-z]:.*")) {
+            return written;
+        }
+        Deque<String> parts = new ArrayDeque<>();
+        for (String part : (folder + written).split("/", -1)) {
+            if ("..".equals(part) && !parts.isEmpty() && !"..".equals(parts.getLast())) {
+                parts.removeLast();
+            } else if (!".".equals(part)) {
+                parts.addLast(part);
+            }
+        }
+        return String.join("/", parts);
     }
 
     /**

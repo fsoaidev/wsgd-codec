@@ -24,12 +24,27 @@ from one minor version to the next.
 - A content that depends on the total length needs this length in the map when encoding.
   Without it the code is `LENGTH_REQUIRED`, and with a wrong one `BRANCH_CHANGED_BY_LENGTH`.
 
+- Aliases of arrays, `+` before a value of an enum, and almost every word as the name of a
+  field: only `struct`, `switch` and `include` are refused. Diagnostic code
+  `DISCOURAGED_NAME`, for the names that the documentation of WSGD forbids.
+
 ### Changed
+
+**Incompatible changes.** The descriptions were compared with WSGD in Wireshark, and the
+library now does as WSGD:
+
+- The priorities of the operators are not those of the C language: each operator has its own
+  rank. `3 * 3 / 5` is `3 * (3 / 5)`, and `1 << 2 < 3` is `1 << (2 < 3)`.
+- `include` starts from the folder of the file that holds it, no longer from the root folder.
+  A `DescriptionSource` still receives a path from the root.
+- The text of a display goes on up to the closing brace: in `{d=at %d:max=5}`, there is no
+  `max` any more. Write `{max=5:d=at %d}`.
+
+Other changes:
 
 - An expression that uses no field is calculated when loading. A fault in it, such as a
   division by zero or a constant too large for its type, gives a `DescriptionException`
   with its place.
-- A power groups from the right: `2 ** 3 ** 2` is `512`.
 - A backslash in a text is a plain character, as in WSGD: `"C:\temp\"` is a complete text.
   A text cannot hold a quote any more.
 - A name that no field can give at the place that uses it, and a variable that takes a name

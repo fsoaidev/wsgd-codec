@@ -189,7 +189,7 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 102 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 71 are verified in full, and 31 in part.
+to date with the code: 72 are verified in full, and 30 in part.
 Some rules were changed by ADR 0031, and the code follows them step by step.
 
 A test checks the first table against the code: it lists every test class that
@@ -197,8 +197,8 @@ cites a requirement.
 
 | Requirement | Test classes | State | Remains |
 |---|---|---|---|
-| FR-DSC-001 | `IncludeTest`, `ModelContentTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Partial | Folder of the included files |
-| FR-DSC-002 | `ConstructSyntaxTest`, `MatrixLoadingTest`, `ModelContentTest` | Full | - |
+| FR-DSC-001 | `IncludeTest`, `ModelContentTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
+| FR-DSC-002 | `ConstructSyntaxTest`, `MatrixLoadingTest`, `ModelContentTest`, `ObservedRulesTest` | Full | - |
 | FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
 | FR-DSC-004 | `ConditionTest`, `DescriptionFaultsTest` | Partial | Variables of the same name |
 | FR-DSC-005 | `IgnoredConstructTest`, `MatrixLoadingTest` | Full | - |
@@ -229,7 +229,7 @@ cites a requirement.
 | FR-DEC-012 | `StructureDecodingTest` | Partial | Sizes that are computed or open |
 | FR-DEC-013 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-014 | `LoopTest` | Full | - |
-| FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions; priorities, booleans and `set` as in WSGD |
+| FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions; booleans and `set` as in WSGD |
 | FR-DEC-016 | `ConditionTest` | Full | - |
 | FR-DEC-018 | `BasicTypeDecodingTest` | Full | - |
 | FR-DEC-020 | `BitReaderTest`, `DecodingContractTest` | Full | - |
@@ -271,12 +271,13 @@ cites a requirement.
 | FR-CFG-004 | `MatrixLoadingTest` | Full | - |
 | FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Partial | Default charset |
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
+| QR-COM-001 | `WsgdComparisonTest` | Partial | Rules on the values of the messages, and constructs of the later versions |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
 | QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
 | QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |
 | QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz` | Full | - |
-| QR-SEC-002 | `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `LoopTest`, `MapValueTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Functions and internal frames |
+| QR-SEC-002 | `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `LoopTest`, `MapValueTest`, `ObservedRulesTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Functions and internal frames |
 | QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
 | QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest`, `TransformationTest` | Full | - |
@@ -299,7 +300,6 @@ Requirements verified by the build or by a review, without a test class:
 | QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
 | QR-FLX-002 | Maven Enforcer, each build | Full | - |
 | QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project | Full | - |
-| QR-COM-001 | Comparison with WSGD by the project owner, on 2026-12-29: 253 cases ([ADR 0031](../adr/0031-observed-behaviour.md)) | Partial | A test that runs these cases with the library |
 | QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
 | QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
 | QR-LEG-001 | Checklist of each pull request | Full | - |

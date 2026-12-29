@@ -55,7 +55,7 @@ definition
     | DEBUG                                                                             # debugFlag
     ;
 
-enumEntry : anyWord ( MINUS? INTEGER | MINUS ) ;
+enumEntry : anyWord ( ( PLUS | MINUS )? INTEGER | MINUS ) ;
 
 parameter : ( IN | OUT | IN_OUT ) typeUse word ( ASSIGN expression )? ;
 
@@ -116,8 +116,8 @@ textCommand
 
 textArgument
     : text
+    | OPEN_PARENTHESIS ( STRUCT | SWITCH ) CLOSE_PARENTHESIS
     | OPEN_PARENTHESIS expression ( COMMA expression )* CLOSE_PARENTHESIS
-    | OPEN_PARENTHESIS ( ALIAS | STRUCT | SWITCH ) CLOSE_PARENTHESIS
     | reference ( DOT STAR )?
     ;
 
@@ -139,7 +139,6 @@ attributes
 nextAttribute
     : COLON attribute
     | NEXT_FREE_TEXT freeText
-    | NEXT_ATTRIBUTE expression
     ;
 
 // A name alone is the short form of a display.
@@ -149,25 +148,18 @@ freeText : FREE_TEXT* ;
 
 fieldName : word | EMPTY_TEXT ;
 
-// Expressions. Priorities are those of the C language (AMB-11).
+// Expressions. The operators are read in the order of the text: ExpressionBuilder groups them by their
+// priorities (AMB-11), without using the stack for a long expression.
 
 expression : operation ( QUESTION expression COLON operation )* ;
 
-operation
-    : power                                                                             # simpleOperation
-    | operation ( STAR | SLASH | PERCENT ) operation                                    # binaryOperation
-    | operation ( PLUS | MINUS ) operation                                              # binaryOperation
-    | operation ( SHIFT_LEFT | SHIFT_RIGHT ) operation                                  # binaryOperation
-    | operation ( LESS | LESS_OR_EQUAL | GREATER | GREATER_OR_EQUAL ) operation         # binaryOperation
-    | operation ( EQUAL | NOT_EQUAL ) operation                                         # binaryOperation
-    | operation BIT_AND operation                                                       # binaryOperation
-    | operation BIT_XOR operation                                                       # binaryOperation
-    | operation BIT_OR operation                                                        # binaryOperation
-    | operation AND_THEN operation                                                      # binaryOperation
-    | operation OR_ELSE operation                                                       # binaryOperation
-    ;
+operation : signedValue ( operator signedValue )* ;
 
-power : signedValue ( POWER signedValue )* ;
+operator
+    : POWER | STAR | SLASH | PERCENT | PLUS | MINUS | SHIFT_LEFT | SHIFT_RIGHT
+    | LESS | LESS_OR_EQUAL | GREATER | GREATER_OR_EQUAL | EQUAL | NOT_EQUAL
+    | BIT_AND | BIT_XOR | BIT_OR | AND_THEN | OR_ELSE
+    ;
 
 signedValue : ( PLUS | MINUS | NOT | BIT_NOT )* value ;
 
@@ -190,15 +182,14 @@ text : EMPTY_TEXT | TEXT ;
 
 // Names
 
+// A field can have the name of any word but these three (AMB-25): 'struct', 'switch' and 'include'.
 word
     : IDENTIFIER | AS | AS_HOST | BIG_ENDIAN | BYTE_ORDER | CHAT | CHECK_EOF_DISTANCE_BITS
     | CHECK_EOF_DISTANCE_BYTES | DEBUG | DEBUG_PRINT | DECODER | ERROR | EXPAND | FATAL | GOTO_POSITION
     | IN | IN_OUT | LITTLE_ENDIAN | MOVE_POSITION_BITS | MOVE_POSITION_BYTES | NOTE | OUT | OUTPUT | PRINT
     | SAVE_POSITION | WARNING
+    | ALIAS | BREAK | CALL | CASE | CONST | CONTINUE | DEFAULT | DO | ELSE | FUNCTION | HIDE | IF
+    | LOOP_SIZE_BITS | LOOP_SIZE_BYTES | RETURN | SET | SWITCH_EXPR | VAR | WHILE | ENUM_SIZE | BITFIELD_SIZE
     ;
 
-anyWord
-    : word | ALIAS | BREAK | CALL | CASE | CONST | CONTINUE | DEFAULT | DO | ELSE | FUNCTION | HIDE | IF
-    | LOOP_SIZE_BITS | LOOP_SIZE_BYTES | RETURN | SET | STRUCT | SWITCH | SWITCH_EXPR | VAR | WHILE
-    | ENUM_SIZE | BITFIELD_SIZE
-    ;
+anyWord : word | STRUCT | SWITCH ;

@@ -40,6 +40,9 @@ public enum DiagnosticCode {
     /** Big endian is assumed. */
     BYTE_ORDER_NOT_STATED(DiagnosticLevel.WARNING),
 
+    /** The documentation of WSGD forbids this name, or this repetition of a name. */
+    DISCOURAGED_NAME(DiagnosticLevel.WARNING),
+
     /** The result depends on the machine. */
     MACHINE_DEPENDENT(DiagnosticLevel.WARNING),
 

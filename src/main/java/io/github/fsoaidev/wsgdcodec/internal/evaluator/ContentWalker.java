@@ -444,7 +444,7 @@ public final class ContentWalker {
         MessageValues.Supposition<FieldValue> found =
                 values.suppose(() -> calculated(type, variable.value()), ErrorCode.UNSUPPORTED_CONSTRUCT);
         Object content = found.content(found.value() == null ? null : found.value().inExpressions());
-        elements(variable.type().dimensions(), 0, () -> values.add(keys.name(), type, new Seen("", content, 0)));
+        elements(variable.type().dimensions(), 0, () -> values.addGlobal(keys.name(), type, new Seen("", content, 0)));
         keys.leave(mark);
     }
 

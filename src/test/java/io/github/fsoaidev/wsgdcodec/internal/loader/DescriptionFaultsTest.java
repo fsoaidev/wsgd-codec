@@ -142,8 +142,6 @@ class DescriptionFaultsTest {
                     withDefinitions("bitfield8 A { »byte_order big_endian; }")),
             new Fault(INVALID_DEFINITION, "other than declared", withDefinitions("enum8 A;\n»enum16 A { }")),
             new Fault(INVALID_DEFINITION, "declared again otherwise", withDefinitions("struct A { }\n»switch A;")),
-            new Fault(INVALID_DEFINITION, "forbidden field name", withContent("int8 »this;")),
-            new Fault(INVALID_DEFINITION, "forbidden variable name", withContent("var int8 »global = 1;")),
             new Fault(INVALID_DEFINITION, "raw without size", withContent("»raw a;")),
             new Fault(INVALID_DEFINITION, "size of an integer", withContent("uint8»(3) a;")),
             new Fault(INVALID_DEFINITION, "second size",
@@ -151,7 +149,12 @@ class DescriptionFaultsTest {
             new Fault(INVALID_DEFINITION, "open text", withContent("string»(*) a;")),
             new Fault(INVALID_DEFINITION, "negative size", withContent("raw»(-1) a;")),
             new Fault(INVALID_DEFINITION, "negative dimension", withContent("uint8»[-1] a;")),
-            new Fault(INVALID_DEFINITION, "alias of an array", withDefinitions("alias A »uint8[2];")),
+            new Fault(INVALID_DEFINITION, "constant of an array",
+                    withDefinitions("alias A uint8[2];\n»const A Some::one = 1;")),
+            new Fault(INVALID_DEFINITION, "enum that copies an array",
+                    withDefinitions("enum8 A { a 1 } alias B A[2];\n»enum8 C as B;")),
+            new Fault(INVALID_DEFINITION, "bitfield member that is an array",
+                    withDefinitions("alias A uint1[2]; bitfield8 B { »A a; }")),
             new Fault(INVALID_DEFINITION, "variable of a struct", withContent("var »Point a = 1;")),
             new Fault(INVALID_DEFINITION, "variable of bytes", withContent("var »raw(3) a = 1;")),
             new Fault(INVALID_DEFINITION, "skipped variable", withContent("var »spare a = 1;")),
@@ -172,7 +175,7 @@ class DescriptionFaultsTest {
             new Fault(INVALID_DEFINITION, "missing default value",
                     withDefinitions("function void f (in int8 a = 1, »in int8 b) { }")),
             new Fault(INVALID_DEFINITION, "index of a function", withContent("Point[2] p; var int8 a = »p[0].x(1);")),
-            new Fault(INVALID_DEFINITION, "global alone", withContent("var int8 a = »global;")),
+            new Fault(UNDEFINED_NAME, "global alone", withContent("var int8 a = »global;")),
             new Fault(INVALID_DEFINITION, "number too large", withContent("var float64 a = »1e999;")),
             new Fault(UNSUPPORTED_BYTE_ORDER, "partial bytes", withContent("uint12{»byte_order=little_endian} a;")),
             new Fault(UNSUPPORTED_BYTE_ORDER, "alias of partial bytes",
@@ -273,12 +276,31 @@ class DescriptionFaultsTest {
                     MSG_ID_FIELD_NAME kind
                     MSG_MAIN_TYPE »uint8
                     """),
+            new Fault(INVALID_DEFINITION, "main type that is an array",
+                    """
+                    MSG_HEADER_TYPE Header
+                    MSG_ID_FIELD_NAME kind
+                    MSG_MAIN_TYPE »Points
+                    """),
+            new Fault(INVALID_DEFINITION, "header that is an array",
+                    """
+                    MSG_HEADER_TYPE »Points
+                    MSG_ID_FIELD_NAME kind
+                    MSG_MAIN_TYPE Body
+                    """),
             new Fault(INVALID_DEFINITION, "global data of a wrong type",
                     """
                     MSG_HEADER_TYPE Header
                     MSG_ID_FIELD_NAME kind
                     MSG_MAIN_TYPE Body
                     GLOBAL_DATA_TYPE »Weather
+                    """),
+            new Fault(INVALID_DEFINITION, "global data that are an array",
+                    """
+                    MSG_HEADER_TYPE Header
+                    MSG_ID_FIELD_NAME kind
+                    MSG_MAIN_TYPE Body
+                    GLOBAL_DATA_TYPE »Points
                     """),
             new Fault(UNDEFINED_NAME, "header",
                     """
@@ -393,7 +415,7 @@ class DescriptionFaultsTest {
     @ParameterizedTest
     @FieldSource("SETTINGS")
     void findsFaultInSettings(Fault fault) {
-        String format = withDefinitions("switch By_kind { }");
+        String format = withDefinitions("switch By_kind { } alias Points Point[2];");
         check(Sample.source(fault.text().replace(MARK, ""), format), fault, Sample.PROTOCOL_FILE);
     }
 

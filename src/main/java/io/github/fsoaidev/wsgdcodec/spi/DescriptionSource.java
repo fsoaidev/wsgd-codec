@@ -30,8 +30,9 @@ public interface DescriptionSource {
     /**
      * Opens a file. The library reads it once, and closes the stream.
      *
-     * @param name name written in the description, or given to the library for the protocol file; never
-     *     {@code null}
+     * @param name name given to the library for the protocol file. For an included file, its path from the same
+     *     root, with {@code /} between the folders: the name written in the description is a path from the folder of
+     *     the file that includes it. Never {@code null}
      * @return the content of the file, never {@code null}
      * @throws IOException if the file is missing, refused or unreadable
      */

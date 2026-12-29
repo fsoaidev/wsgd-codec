@@ -127,8 +127,6 @@ final class SpecificationsBuilder {
     private void readNext(NextAttributeContext next) {
         if (next.attribute() != null) {
             readAttribute(next.attribute());
-        } else if (next.expression() != null) {
-            readValue(nameIn(next.getStart().getText()), next.expression(), expressions.locate(next));
         } else {
             remarks.ignored(nameIn(next.getStart().getText()), expressions.locate(next));
         }

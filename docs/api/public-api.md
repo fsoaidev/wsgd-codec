@@ -263,8 +263,9 @@ public final class DescriptionSources {
 - With any other source, an `IOException` or a `null` stream gives the code
   `SOURCE_UNREADABLE`. Its unchecked exceptions reach the caller unchanged.
 - The library stops reading at the limit `DESCRIPTION_FILE_SIZE`.
-- Names of included files are resolved from the root folder, even when a file in
-  a subfolder includes another (AMB-18).
+- The name written in an `include` is a path from the folder of the file that holds
+  it (AMB-18). The source receives a path from the root: `sub/b.fdesc` when
+  `sub/a.fdesc` includes `b.fdesc`. An absolute name is given as it is written.
 - A custom source is code of the application. It must check names itself, since
   they come from the description.
 
@@ -316,6 +317,7 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `UNSUPPORTED_CONSTRUCT` | `WARNING` | A construct will stop any operation that reaches it | FR-DSC-006 |
 | `LENGTH_MAY_BE_REQUIRED` | `WARNING` | A length may have to be given when encoding | FR-ENC-005, FR-ENC-007 |
 | `BYTE_ORDER_NOT_STATED` | `WARNING` | Big endian is assumed | AMB-10 |
+| `DISCOURAGED_NAME` | `WARNING` | The documentation of WSGD forbids this name, or this repetition of a name | AMB-25, AMB-48 |
 | `MACHINE_DEPENDENT` | `WARNING` | The result depends on the machine | FR-CFG-004 |
 | `MALFORMED_TEXT` | `WARNING` | A description file, or a text of a message, does not match its charset | FR-CFG-005, AMB-05 |
 | `VALUE_OUT_OF_RANGE` | `WARNING` | A decoded value is outside its ranges | FR-DEC-009 |

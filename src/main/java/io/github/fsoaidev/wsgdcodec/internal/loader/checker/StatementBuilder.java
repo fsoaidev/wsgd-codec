@@ -454,7 +454,8 @@ final class StatementBuilder {
         reportHidden(syntax.HIDE(), location);
         FieldType.Named type = types.variable(syntax.typeUse());
         String name = syntax.word().getText();
-        registry.declareField(name, expressions.locate(syntax.word()));
+        remarks.checkName(name, expressions.locate(syntax.word()));
+        registry.declareField(name);
         return new Statement.Variable(name, type, expressions.build(syntax.expression()), location);
     }
 
@@ -539,7 +540,8 @@ final class StatementBuilder {
             return Optional.empty();
         }
         String name = syntax.word().getText();
-        registry.declareField(name, expressions.locate(syntax));
+        remarks.checkName(name, expressions.locate(syntax));
+        registry.declareField(name);
         return Optional.of(name);
     }
 

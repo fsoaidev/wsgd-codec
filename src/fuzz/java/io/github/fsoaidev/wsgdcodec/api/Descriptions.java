@@ -80,7 +80,7 @@ final class Descriptions {
     };
 
     /** Names of fields. */
-    private static final String[] NAMES = {"a", "b", "x", "kind", "\"\""};
+    private static final String[] NAMES = {"a", "b", "x", "kind", "\"\"", "if", "global"};
 
     /** Statements that are not fields. */
     private static final String[] COMMANDS = {

@@ -18,7 +18,6 @@ package io.github.fsoaidev.wsgdcodec.internal.loader.parser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -103,18 +102,6 @@ class ConstructSyntaxTest {
                 PARSER.parseMainType(SourceText.ofFile("a.wsgd", text)).getText().replace("<EOF>", ""));
     }
 
-    /** The priorities are those of the C language, and the power binds tighter (AMB-11). */
-    @Test
-    void appliesPriorities() {
-        assertEquals("((a+(b*c))==(d<<1))", grouped("a + b * c == d << 1"));
-        assertEquals("(((a&(b==c))^d)|e)", grouped("a & b == c ^ d | e"));
-        assertEquals("((a&&b)||(c&&d))", grouped("a && b || c && d"));
-        assertEquals("((a-b)-c)", grouped("a - b - c"));
-        assertEquals("(a*b**c)", grouped("a * b ** c"));
-        assertEquals("((a<b)==(c>=d))", grouped("a < b == c >= d"));
-        assertEquals("((a%b)/c)", grouped("a % b / c"));
-    }
-
     /** A file may be empty, start with a byte order mark, or use either form of line end. */
     @Test
     void acceptsUnusualFiles() {
@@ -127,28 +114,6 @@ class ConstructSyntaxTest {
         assertEquals(0, PARSER.parseProtocolFile(SourceText.ofFile("a.wsgd", "")).settings().size());
         assertEquals(0, PARSER.parseProtocolFile(SourceText.ofFile("a.wsgd", "PROTO_TYPE_DEFINITIONS"))
                 .definitions().size());
-    }
-
-    /**
-     * Shows how an expression is grouped.
-     *
-     * @param text the expression
-     * @return the expression, with parentheses around each operation of two operands
-     */
-    private static String grouped(String text) {
-        return grouped(PARSER.parseExpression(SourceText.ofFile("a.wsgd", text)).expression().operation(0));
-    }
-
-    /**
-     * Shows how an operation is grouped.
-     *
-     * @param operation the operation
-     * @return its text, with parentheses
-     */
-    private static String grouped(FdescParser.OperationContext operation) {
-        return operation instanceof FdescParser.BinaryOperationContext binary
-                ? "(" + grouped(binary.operation(0)) + binary.getChild(1).getText() + grouped(binary.operation(1)) + ")"
-                : operation.getText();
     }
 
     /**

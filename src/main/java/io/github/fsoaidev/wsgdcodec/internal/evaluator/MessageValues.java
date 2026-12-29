@@ -184,7 +184,18 @@ final class MessageValues {
     }
 
     /**
-     * Keeps the value of a field, or of global data, if an expression can use it.
+     * Keeps the value of global data. It has its full name only.
+     *
+     * @param name its full name, with the indexes of its arrays
+     * @param type its type
+     * @param seen the value
+     */
+    void addGlobal(String name, ResolvedType type, Seen seen) {
+        slots.put(name, new Slot(type, false, seen));
+    }
+
+    /**
+     * Keeps the value of a field, if an expression can use it.
      *
      * @param name its full name, with the indexes of its arrays
      * @param type its type
@@ -218,18 +229,13 @@ final class MessageValues {
         if (parts == null) {
             return;
         }
-        // Global data have their full name only.
-        if (!name.startsWith(FieldNames.GLOBAL + ".")) {
-            for (int part = 1; part < parts && start > 0; part++) {
-                limits.countStep(name.length() - start);
-                slots.put(name.substring(start), slot);
-                start = name.lastIndexOf('.', start - 2) + 1;
-            }
+        for (int part = 1; part < parts && start > 0; part++) {
             limits.countStep(name.length() - start);
             slots.put(name.substring(start), slot);
-            return;
+            start = name.lastIndexOf('.', start - 2) + 1;
         }
-        slots.put(name, slot);
+        limits.countStep(name.length() - start);
+        slots.put(name.substring(start), slot);
     }
 
     /**

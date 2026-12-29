@@ -26,67 +26,67 @@ import java.util.stream.Collectors;
 public enum Operator {
 
     /** Written {@code **}. */
-    POWER("**", 1),
+    POWER("**", 1, true),
 
     /** Written {@code *}. */
-    MULTIPLY("*", 2),
+    MULTIPLY("*", 4, false),
 
     /** Written {@code /}. */
-    DIVIDE("/", 2),
+    DIVIDE("/", 3, false),
 
     /** Written {@code %}. */
-    REMAINDER("%", 2),
+    REMAINDER("%", 2, false),
 
     /** Written {@code +}. */
-    PLUS("+", 3),
+    PLUS("+", 5, false),
 
     /** Written {@code -}. */
-    MINUS("-", 3),
+    MINUS("-", 5, false),
 
     /** Written {@code <<}. */
-    SHIFT_LEFT("<<", 4),
+    SHIFT_LEFT("<<", 13, true),
 
     /** Written {@code >>}. */
-    SHIFT_RIGHT(">>", 4),
+    SHIFT_RIGHT(">>", 12, true),
 
     /** Written {@code <}. */
-    LESS("<", 5),
+    LESS("<", 7, true),
 
     /** Written {@code <=}. */
-    LESS_OR_EQUAL("<=", 5),
+    LESS_OR_EQUAL("<=", 9, true),
 
     /** Written {@code >}. */
-    GREATER(">", 5),
+    GREATER(">", 6, true),
 
     /** Written {@code >=}. */
-    GREATER_OR_EQUAL(">=", 5),
+    GREATER_OR_EQUAL(">=", 8, true),
 
     /** Written {@code ==}. */
-    EQUAL("==", 6),
+    EQUAL("==", 11, true),
 
     /** Written {@code !=}. */
-    NOT_EQUAL("!=", 6),
+    NOT_EQUAL("!=", 10, true),
 
     /** Written {@code &}. */
-    BIT_AND("&", 7),
+    BIT_AND("&", 16, false),
 
     /** Written {@code ^}. */
-    BIT_XOR("^", 8),
+    BIT_XOR("^", 14, false),
 
     /** Written {@code |}. */
-    BIT_OR("|", 9),
+    BIT_OR("|", 15, false),
 
     /** Written {@code &&}. */
-    AND_THEN("&&", 10),
+    AND_THEN("&&", 18, false),
 
     /** Written {@code ||}. */
-    OR_ELSE("||", 11),
+    OR_ELSE("||", 17, false),
 
     /** Written {@code ~}. */
-    BIT_NOT("~", 0),
+    BIT_NOT("~", 0, true),
 
     /** Written {@code !}. */
-    NOT("!", 0);
+    NOT("!", 0, true);
 
     /** Operators by their text. */
     private static final Map<String, Operator> BY_SYMBOL =
@@ -98,15 +98,29 @@ public enum Operator {
     /** Priority. */
     private final int priority;
 
+    /** True if several of them group from the right. */
+    private final boolean isFromRight;
+
     /**
      * Creates a constant.
      *
      * @param symbol text of the operator
-     * @param priority priority, as in the C language (AMB-11)
+     * @param priority priority, as observed in WSGD: not that of the C language (AMB-11)
+     * @param isFromRight true if several of them group from the right
      */
-    Operator(String symbol, int priority) {
+    Operator(String symbol, int priority, boolean isFromRight) {
         this.symbol = symbol;
         this.priority = priority;
+        this.isFromRight = isFromRight;
+    }
+
+    /**
+     * Tells how several operators of this priority group.
+     *
+     * @return true if {@code a op b op c} is {@code a op (b op c)}
+     */
+    public boolean isFromRight() {
+        return isFromRight;
     }
 
     /**

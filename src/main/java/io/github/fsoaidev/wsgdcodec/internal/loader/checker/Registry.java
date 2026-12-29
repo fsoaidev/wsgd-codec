@@ -220,12 +220,8 @@ final class Registry {
      * Records the name of a field, of a variable or of a parameter. Several may share a name (AMB-12).
      *
      * @param name the name
-     * @param location its place
      */
-    void declareField(String name, SourceLocation location) {
-        if (BuiltIns.FORBIDDEN_FIELDS.contains(name)) {
-            throw Problems.invalid(Problems.quoted(name) + " cannot be the name of a field", location);
-        }
+    void declareField(String name) {
         fields.add(name);
     }
 

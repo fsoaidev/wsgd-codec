@@ -52,7 +52,7 @@ class IncludeTest {
     void loadsTypesFromEveryFile() {
         DescriptionSource source = Sample.source(Map.of(
                 Sample.PROTOCOL_FILE, PROTOCOL + "include \"parts/base.fdesc\";\ninclude body.fdesc ;",
-                "parts/base.fdesc", "include parts/more.fdesc;\n" + Sample.PRELUDE,
+                "parts/base.fdesc", "include more.fdesc;\n" + Sample.PRELUDE,
                 "parts/more.fdesc", "struct More { int8 a; }",
                 "body.fdesc", "struct Body { Header header; More more; }"));
         assertEquals(List.of("More", "Weather", "Point", "Header", "Body"),
@@ -78,6 +78,15 @@ class IncludeTest {
                 "a.fdesc", "include a.fdesc;"));
         assertEquals(ErrorCode.INCLUDE_CYCLE, one.code());
         assertEquals(Optional.of(new SourceLocation("a.fdesc", 1, 1)), one.location());
+    }
+
+    /** A cycle is found when the names go through other folders. */
+    @Test
+    void reportsCyclesThroughFolders() {
+        CodecFailure failure = failure(Map.of(Sample.PROTOCOL_FILE, PROTOCOL + "include sub/a.fdesc;",
+                "sub/a.fdesc", "include ../sub/a.fdesc;"));
+        assertEquals(ErrorCode.INCLUDE_CYCLE, failure.code());
+        assertEquals(Optional.of(new SourceLocation("sub/a.fdesc", 1, 1)), failure.location());
     }
 
     /** A missing file is reported at its include. */

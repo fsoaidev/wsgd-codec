@@ -1,0 +1,113 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p251 = 3 != 3 < 0;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p252 = 3 != 5 <= 0;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p253 = 3 != 3 > 3;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p254 = 3 != 3 >= 3;
+  # left first 0, right first 1, WSGD 0
+  var int64 v_p255 = 3 != 3 == 3;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p256 = 3 != 3 != 0;
+  # left first 0, right first 1, WSGD 0
+  var int64 v_p257 = 3 != 3 & 5;
+  # left first 3, right first 1, WSGD 3
+  var int64 v_p258 = 3 != 3 ^ 3;
+  # left first 3, right first 0, WSGD 3
+  var int64 v_p259 = 3 != 3 | 3;
+  # left first 0, right first 1, WSGD 0
+  var int64 v_p260 = 3 != 3 && 3;
+  # left first 0, right first 1, WSGD 0
+  var int64 v_p261 = 3 != 3 || 0;
+  # left first 27, right first 3, WSGD 3
+  var int64 v_p262 = 3 & 3 ** 3;
+  # left first 9, right first 1, WSGD 1
+  var int64 v_p263 = 3 & 3 * 3;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p264 = 3 & 5 / 3;
+  # left first 1, right first 2, WSGD 2
+  var int64 v_p265 = 3 & 5 % 3;
+  # left first 6, right first 2, WSGD 2
+  var int64 v_p266 = 3 & 3 + 3;
+  # left first -2, right first 2, WSGD 2
+  var int64 v_p267 = 3 & 3 - 5;
+  # left first 24, right first 0, WSGD 0
+  var int64 v_p268 = 3 & 3 << 3;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p269 = 3 & 5 >> 2;
+  # left first 1, right first 0, WSGD 0
+  var int64 v_p270 = 3 & 5 < 3;
+  # left first 1, right first 0, WSGD 0
+  var int64 v_p271 = 3 & 5 <= 3;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p272 = 3 & 5 > 3;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p273 = 3 & 5 >= 3;
+  # left first 0, right first 1, WSGD 1
+  var int64 v_p274 = 3 & 5 == 5;
+  # left first 1, right first 0, WSGD 0
+  var int64 v_p275 = 3 & 5 != 5;
+  # left first 6, right first 2, WSGD 2
+  var int64 v_p276 = 3 & 3 ^ 5;
+  # left first 7, right first 3, WSGD 3
+  var int64 v_p277 = 3 & 3 | 5;
+  # left first 0, right first 1, WSGD 0
+  var int64 v_p278 = 3 & 4 && 3;
+  # left first 0, right first 1, WSGD 0
+  var int64 v_p279 = 3 & 4 || 0;
+  # left first 0, right first 24, WSGD 24
+  var int64 v_p280 = 3 ^ 3 ** 3;
+  # left first 0, right first 10, WSGD 10
+  var int64 v_p281 = 3 ^ 3 * 3;
+  # left first 0, right first 2, WSGD 2
+  var int64 v_p282 = 3 ^ 3 / 3;
+  # left first 0, right first 3, WSGD 3
+  var int64 v_p283 = 3 ^ 3 % 3;
+  # left first 3, right first 5, WSGD 5
+  var int64 v_p284 = 3 ^ 3 + 3;
+  # left first -3, right first 3, WSGD 3
+  var int64 v_p285 = 3 ^ 3 - 3;
+  # left first 0, right first 27, WSGD 27
+  var int64 v_p286 = 3 ^ 3 << 3;
+  # left first 0, right first 3, WSGD 3
+  var int64 v_p287 = 3 ^ 3 >> 3;
+  # left first 1, right first 3, WSGD 3
+  var int64 v_p288 = 3 ^ 3 < 3;
+  # left first 1, right first 2, WSGD 2
+  var int64 v_p289 = 3 ^ 3 <= 3;
+  # left first 0, right first 3, WSGD 3
+  var int64 v_p290 = 3 ^ 3 > 3;
+  # left first 0, right first 2, WSGD 2
+  var int64 v_p291 = 3 ^ 3 >= 3;
+  # left first 0, right first 2, WSGD 2
+  var int64 v_p292 = 3 ^ 3 == 3;
+  # left first 1, right first 3, WSGD 3
+  var int64 v_p293 = 3 ^ 3 != 3;
+  # left first 0, right first 2, WSGD 0
+  var int64 v_p294 = 3 ^ 3 & 5;
+  # left first 3, right first 0, WSGD 3
+  var int64 v_p295 = 3 ^ 3 | 3;
+  # left first 0, right first 2, WSGD 0
+  var int64 v_p296 = 3 ^ 3 && 3;
+  # left first 1, right first 2, WSGD 1
+  var int64 v_p297 = 3 ^ 3 || 3;
+  # left first 9, right first 11, WSGD 11
+  var int64 v_p298 = 3 | 3 ** 2;
+  # left first 9, right first 11, WSGD 11
+  var int64 v_p299 = 3 | 3 * 3;
+  # left first 1, right first 3, WSGD 3
+  var int64 v_p300 = 3 | 3 / 3;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

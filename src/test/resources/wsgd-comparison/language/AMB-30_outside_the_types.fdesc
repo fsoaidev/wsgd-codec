@@ -1,0 +1,15 @@
+# Message: 01 01 00
+byte_order big_endian;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint16 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

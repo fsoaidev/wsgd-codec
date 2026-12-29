@@ -1,0 +1,16 @@
+# Message: 01 0a
+
+struct Header { uint8 kind; }
+
+alias Double uint8{q=2};
+
+struct Content
+{
+  Header v_header;
+  Double{q=3} v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

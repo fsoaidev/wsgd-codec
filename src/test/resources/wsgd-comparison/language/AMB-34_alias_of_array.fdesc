@@ -1,0 +1,16 @@
+# Message: 01 01 02 03
+
+struct Header { uint8 kind; }
+
+alias Three uint8[3];
+
+struct Content
+{
+  Header v_header;
+  Three v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,15 @@
+# Message: 01 02
+struct Shared { var int64 count = 0; }
+
+struct Header { uint8 kind; uint8 size; set global.count = global.count + 1; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_seen = global.count;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

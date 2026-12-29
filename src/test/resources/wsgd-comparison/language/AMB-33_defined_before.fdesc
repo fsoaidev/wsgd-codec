@@ -1,0 +1,16 @@
+# Message: 01
+const int64 Test::first = 2;
+const int64 Test::second = Test::first + 1;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_result = Test::second;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

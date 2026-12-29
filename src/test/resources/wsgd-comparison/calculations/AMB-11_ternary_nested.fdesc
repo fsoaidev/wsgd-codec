@@ -1,0 +1,28 @@
+# Message: 01 f9 02 07 01 02 ff 2f 00
+
+enum8 Color
+{
+  red    1
+  green  2
+}
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header header;
+  int8 a;
+  int8 b;
+  int8 c;
+  uint8 u;
+  Color e;
+  uint8{ns=255} n;
+  int8{q=0.5} h;
+  uint8 z;
+  var int64 v_result = c > 5 ? c > 6 ? 1 : 2 : 3;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

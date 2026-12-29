@@ -1,0 +1,16 @@
+# Message: 01 c3 a9
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  string(2) v_field;
+  var string v_text = "é";
+  var int64 v_equal = (v_field == "é") ? 1 : 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

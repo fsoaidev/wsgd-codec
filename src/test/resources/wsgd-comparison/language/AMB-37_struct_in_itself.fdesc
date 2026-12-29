@@ -1,0 +1,20 @@
+# Message: 01 01 01 00
+
+struct Header { uint8 kind; }
+
+struct Node
+{
+  uint8 v_more;
+  if (v_more != 0) { Node v_next; }
+}
+
+struct Content
+{
+  Header v_header;
+  Node v_node;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

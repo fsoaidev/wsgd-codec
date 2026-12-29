@@ -1,0 +1,16 @@
+# Message: 01 41 c8 c8
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  char v_char;
+  schar v_schar;
+  uchar v_uchar;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

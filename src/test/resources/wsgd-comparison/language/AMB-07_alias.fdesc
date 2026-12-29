@@ -1,0 +1,16 @@
+# Message: 01 ff
+
+struct Header { uint8 kind; }
+
+alias Level uint8{ns=255};
+
+struct Content
+{
+  Header v_header;
+  Level v_level;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,5 @@
+# Written by run.cmd. Holds texts of WSGD and paths of the machine: never commit it.
+/work/
+/results.txt
+/full.txt
+/wireshark_generic_dissector_traces.txt

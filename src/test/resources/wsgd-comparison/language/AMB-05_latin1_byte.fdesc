@@ -1,0 +1,14 @@
+# Message: 01 41 e9
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  string(2) v_text;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

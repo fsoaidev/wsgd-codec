@@ -1,0 +1,16 @@
+# Message: 01 10
+
+struct Header { uint8 kind; }
+
+enum8 Level { low 0x01 high 0x10 }
+
+struct Content
+{
+  Header v_header;
+  Level v_level;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

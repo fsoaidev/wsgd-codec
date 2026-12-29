@@ -21,6 +21,7 @@ import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.decoder.MessageDecoder;
 import io.github.fsoaidev.wsgdcodec.internal.diagnostics.DiagnosticCollector;
 import io.github.fsoaidev.wsgdcodec.internal.encoder.MessageEncoder;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.ConstantCalculator;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import io.github.fsoaidev.wsgdcodec.internal.loader.DescriptionLoader;
@@ -125,7 +126,8 @@ public final class WsgdCodec {
         Objects.requireNonNull(protocolFile, "protocolFile");
         DiagnosticCollector diagnostics = new DiagnosticCollector(options.limit(Limit.KEPT_DIAGNOSTICS));
         try {
-            Description description = DescriptionLoader.load(source, protocolFile, options, diagnostics);
+            Description description = ConstantCalculator.calculate(
+                    DescriptionLoader.load(source, protocolFile, options, diagnostics), options, diagnostics::add);
             return new WsgdCodec(description, diagnostics.snapshot(), options);
         } catch (CodecFailure failure) {
             DescriptionException exception = new DescriptionException(details(failure, diagnostics.snapshot()));

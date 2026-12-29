@@ -245,7 +245,6 @@ class TotalLengthEncodingTest {
             8 - 1                              | `01020341000000 | REMAINING_BYTES@40`
             4                                  | LENGTH_INCONSISTENT -@40
             0 - 5                              | LENGTH_INCONSISTENT -@40
-            9223372036854775807 + 1            | LENGTH_INCONSISTENT -@40
             9223372036854775807                | BUFFER_TOO_SMALL -@40
             """)
     void completesAConstantLength(String length, String expected) {

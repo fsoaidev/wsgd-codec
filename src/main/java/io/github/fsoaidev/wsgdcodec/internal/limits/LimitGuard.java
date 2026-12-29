@@ -97,6 +97,16 @@ public final class LimitGuard {
     }
 
     /**
+     * Counts a text that an expression gives.
+     *
+     * @param length its length in characters
+     */
+    public void countText(int length) {
+        add(0, length, Limit.TEXT_LENGTH);
+        countStep(length);
+    }
+
+    /**
      * Total of the work counted until now.
      *
      * @return the number of steps and of iterations

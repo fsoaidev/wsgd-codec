@@ -6,6 +6,20 @@ from one minor version to the next.
 
 ## [Unreleased]
 
+### Added
+
+- Expressions: operators, `?:`, texts with their escapes. Constants, and values of `ns`,
+  `q`, `o`, `min` and `max` that must be calculated.
+
+### Changed
+
+- An expression that uses no field is calculated when loading. A fault in it, such as a
+  division by zero or a constant too large for its type, gives a `DescriptionException`
+  with its place.
+- A power groups from the right: `2 ** 3 ** 2` is `512`. An escape other than `\n`, `\r`,
+  `\t`, `\\` and `\"` gives a `WARNING`, and stops the operation that needs the text.
+- The limits `EVALUATION_STEPS` and `TEXT_LENGTH` also apply to the loading.
+
 ## [0.3.0] - 2026-12-29
 
 This version encodes messages, for the descriptions that version 0.2.0 decodes. It is

@@ -98,11 +98,22 @@ public final class EnumConverter {
         } else {
             throw MapValue.wrongType("the name of a member or an integer", value);
         }
-        BasicType.Kind kind = isSigned(type) ? BasicType.Kind.SIGNED : BasicType.Kind.UNSIGNED;
-        if (!new BasicType(kind, type.bits()).canHold(raw)) {
+        if (!canHold(type, raw)) {
             throw outOfBounds();
         }
         return new Encoded(raw, name(type, raw).remarks());
+    }
+
+    /**
+     * Tells whether a field of an enum can hold a number, member or not.
+     *
+     * @param type the enum
+     * @param raw the number
+     * @return true if it is within the bounds
+     */
+    public boolean canHold(Enumeration type, long raw) {
+        BasicType.Kind kind = isSigned(type) ? BasicType.Kind.SIGNED : BasicType.Kind.UNSIGNED;
+        return new BasicType(kind, type.bits()).canHold(raw);
     }
 
     /**

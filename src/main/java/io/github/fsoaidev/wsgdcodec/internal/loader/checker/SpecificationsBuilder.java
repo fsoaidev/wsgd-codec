@@ -195,8 +195,7 @@ final class SpecificationsBuilder {
      * @param location place of the specification
      */
     private void put(String name, Expression value, SourceLocation location) {
-        boolean isPlain = value instanceof Expression.IntegerValue || value instanceof Expression.FloatValue;
-        if (!isPlain || "tei".equals(name) || "tef".equals(name)) {
+        if ("tei".equals(name) || "tef".equals(name)) {
             remarks.notYet("a value of '" + name + "' that must be calculated", location);
         }
         if (values.put(name, value) != null) {
@@ -205,7 +204,8 @@ final class SpecificationsBuilder {
     }
 
     /**
-     * Checks a no-statement value (FR-DSC-010). A value that must be calculated is checked later.
+     * Checks a no-statement value (FR-DSC-010). A value that must be calculated is checked just
+     * after the loading (ADR 0029).
      *
      * @param value the value
      * @param location place of the specification

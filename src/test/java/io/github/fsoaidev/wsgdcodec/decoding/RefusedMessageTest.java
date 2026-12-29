@@ -40,7 +40,6 @@ class RefusedMessageTest {
     /** Definitions that the contents under test can use. */
     private static final String TYPES = """
             byte_order big_endian;
-            const uint8 Limits::none = 255;
             struct Empty { }
             switch Choice { case 1 : uint8 c; }
             function void nothing () { return; }
@@ -80,19 +79,20 @@ class RefusedMessageTest {
             string(a) b; | b@8 | a size
             uint8{tei=this} b; | b@8 | a transformation
             uint8{tef=this} b; | b@8 | a transformation
-            uint8{ns=Limits::none} b; | b@16 | a value
+            uint8{ns=to_integer("1")} b; | b@16 | a value
             string{decoder=decoder_utf8}(2) b; | b@8 | a decoder
             bitfield8 { uint4 c; var uint8 v = 1; } b; | b@16 | 'var'
             bitfield8 { uint4{tei=this} c; } b; | b@16 | a transformation
-            uint8{q=Limits::none} b; | b@16 | a value
-            uint8{o=Limits::none} b; | b@16 | a value
-            uint8{min=Limits::none} b; | b@16 | a value
-            uint8{max=Limits::none} b; | b@16 | a value
+            uint8{q=to_integer("1")} b; | b@16 | a value
+            uint8{o=to_integer("1")} b; | b@16 | a value
+            uint8{min=to_integer("1")} b; | b@16 | a value
+            uint8{max=to_integer("1")} b; | b@16 | a value
             """)
     void refusesConstructsOfLaterVersions(String content, String place, String name) {
         WsgdCodec codec = Message.codec(TYPES + "struct Body { uint8 a; " + content + " }");
         assertTrue(codec.loadDiagnostics().kept().stream().anyMatch(one ->
-                one.code() == DiagnosticCode.UNSUPPORTED_CONSTRUCT && one.text().contains("not supported yet")));
+                one.code() == DiagnosticCode.UNSUPPORTED_CONSTRUCT && (one.text().contains("not supported yet")
+                        || one.text().contains("cannot be calculated"))));
         String text = assertRefused(codec, ErrorCode.UNSUPPORTED_CONSTRUCT, place).getMessage();
         assertTrue(text.startsWith(name) && text.endsWith(" is not supported yet"), text);
         // The same construct has no effect in a type that the message does not use.

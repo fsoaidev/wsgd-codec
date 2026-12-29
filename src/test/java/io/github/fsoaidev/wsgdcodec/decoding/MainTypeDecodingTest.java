@@ -173,16 +173,16 @@ class MainTypeDecodingTest {
     @CsvSource(delimiter = '|', textBlock = """
             Any(kind + 1) | case 1 : uint8 a;
             Any(rows[kind]) | case 1 : uint8 a;
-            Any("a\\n") | case "a" : uint8 a;
-            Any("\\n") | case "a" : uint8 a;
-            Any(Limits::one) | case 1 : uint8 a;
-            Any(kind) | case Limits::one : uint8 a; case 1 : uint8 b;
-            Any(kind) | case Limits::one : uint8 a; default : uint8 b;
-            Any(kind) | case 2 : uint8 a; case Limits::one : uint8 b;
+            Any("a\\a") | case "a" : uint8 a;
+            Any(to_integer("1")) | case 1 : uint8 a;
+            Any(Limits::later) | case 1 : uint8 a;
+            Any(kind) | case Limits::later : uint8 a; case 1 : uint8 b;
+            Any(kind) | case Limits::later : uint8 a; default : uint8 b;
+            Any(kind) | case 2 : uint8 a; case Limits::later : uint8 b;
             """)
     void refusesWhatMustBeCalculated(String main, String cases) {
         WsgdCodec codec = codec(main, "", """
-                byte_order big_endian; const uint8 Limits::one = 1;
+                byte_order big_endian; const uint8 Limits::later = to_integer("1");
                 struct Header { uint8 kind; uint8[2] rows; raw(1) data; }
                 switch Any { %s }
                 """.formatted(cases));
@@ -215,11 +215,32 @@ class MainTypeDecodingTest {
         assertTrue(error.location().isPresent());
     }
 
+    /**
+     * Constants, texts with escapes and calculations choose a content too (FR-DSC-010).
+     *
+     * @param main value of the setting
+     * @param cases the cases
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Any(Limits::one) | case 1 : uint8 a;
+            Any("\\n") | case "\\n" : uint8 a;
+            Any("a" + "b") | case "ab" : uint8 a;
+            Any(2 - Limits::one) | case 1 : uint8 a;
+            Any(kind) | case Limits::one : uint8 a; case 1 : uint8 b;
+            """)
+    void choosesWithConstants(String main, String cases) {
+        WsgdCodec codec = codec(main, "", "byte_order big_endian; const uint8 Limits::one = 1;"
+                + " struct Header { uint8 kind; } switch Any { " + cases + " }");
+        assertEquals(0, codec.loadDiagnostics().warningCount());
+        assertEquals("a=1", Message.decode(codec, "01"));
+    }
+
     /** A case that must be calculated has no effect after the one that matches. */
     @Test
     void ignoresLaterCases() {
         assertEquals("a=1", Message.decode(codec("Any(kind)", "", """
-                byte_order big_endian; const uint8 Limits::two = 2;
+                byte_order big_endian; const uint8 Limits::two = to_integer("2");
                 struct Header { uint8 kind; }
                 switch Any { case 1 : uint8 a; case Limits::two : uint8 b; case Limits::two : uint8 c; }
                 """), "01"));

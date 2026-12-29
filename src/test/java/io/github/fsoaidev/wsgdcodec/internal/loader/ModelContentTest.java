@@ -84,7 +84,9 @@ class ModelContentTest {
             -9223372036854775808        @ -9223372036854775808
             0x7fffffffffffffff          @ 9223372036854775807
             00000000000000000000000001  @ 1
-            "a \\" b"                   @ "a \\" b"
+            "a \\" b"                   @ "a " b"
+            "a\\\\b"                     @ "a\\b"
+            "C:\\data"                   @ "?"
             ""                          @ ""
             Weather::rain               @ Weather::rain
             header.size                 @ header.size
@@ -472,7 +474,7 @@ class ModelContentTest {
         return switch (expression) {
             case Expression.IntegerValue one -> Long.toString(one.value());
             case Expression.FloatValue one -> Double.toString(one.value());
-            case Expression.TextValue one -> '"' + one.written() + '"';
+            case Expression.TextValue one -> '"' + one.content().orElse("?") + '"';
             case Expression.ConstantName one -> one.name();
             case Expression.Reference one -> one.segments().stream()
                     .map(part -> part.name() + part.indexes().stream()

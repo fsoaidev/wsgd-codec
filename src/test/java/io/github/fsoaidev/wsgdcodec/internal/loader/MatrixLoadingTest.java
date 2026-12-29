@@ -210,10 +210,8 @@ class MatrixLoadingTest {
                     .definitions("const uint8 Limits::none = 255;")
                     .content("""
                     uint8{ns=255} humidity; int16{ns=-1} drift; float32{ns=0} f; uint8{ns=Limits::none} level;
-                    """)
-                    .later(1),
-            new Row("F-14").content("int8{q=0.5:o=-40} a; int8{q=3.5/7} b; int8{o=1e2} c;")
-                    .later(1),
+                    """),
+            new Row("F-14").content("int8{q=0.5:o=-40} a; int8{q=3.5/7} b; int8{o=1e2} c;"),
             new Row("F-15").content("int8{tei=count > 0 ? this*2 : this/3 : max=9} a; int8{tef=this*0.5} b;")
                     .later(2),
             new Row("F-16")
@@ -222,8 +220,7 @@ class MatrixLoadingTest {
                     uint8{q=2:hex} f;
                     """)
                     .expect(IGNORED_CONSTRUCT, 5),
-            new Row("F-17").content("uint8{min=1:max=4}{min=-(3.0/2)*2} a; uint8{max=9} b;")
-                    .later(1),
+            new Row("F-17").content("uint8{min=1:max=4}{min=-(3.0/2)*2} a; uint8{max=9} b;"),
             new Row("F-18").content("uint16{byte_order=little_endian} a; uint16{ byte_order = big_endian } b;"),
             new Row("F-19")
                     .definitions("""

@@ -286,7 +286,35 @@ final class ExpressionBuilder {
      */
     Expression.TextValue text(TextContext syntax) {
         String quoted = syntax.getText();
-        return new Expression.TextValue(quoted.substring(1, quoted.length() - 1), locate(syntax));
+        SourceLocation location = locate(syntax);
+        Optional<String> content = withoutEscapes(quoted.substring(1, quoted.length() - 1));
+        if (content.isEmpty()) {
+            remarks.notYet("an escape other than \\n, \\r, \\t, \\\\ and \\\"", location);
+        }
+        return new Expression.TextValue(content, location);
+    }
+
+    /**
+     * Replaces the escapes of a text by what they mean (AMB-24).
+     *
+     * @param written the text as it is written, where each backslash precedes a character
+     * @return the text, or empty if an escape has no meaning
+     */
+    private static Optional<String> withoutEscapes(String written) {
+        StringBuilder text = new StringBuilder();
+        for (int index = 0; index < written.length(); index++) {
+            char current = written.charAt(index);
+            if (current == '\\') {
+                index++;
+                int meaning = "nrt\\\"".indexOf(written.charAt(index));
+                if (meaning < 0) {
+                    return Optional.empty();
+                }
+                current = "\n\r\t\\\"".charAt(meaning);
+            }
+            text.append(current);
+        }
+        return Optional.of(text.toString());
     }
 
     /**
@@ -398,7 +426,7 @@ final class ExpressionBuilder {
     private boolean isAllowedEnvironmentName(List<Expression> arguments) {
         return arguments.size() == 1
                 && arguments.getFirst() instanceof Expression.TextValue name
-                && environmentNames.contains(name.written());
+                && name.content().filter(environmentNames::contains).isPresent();
     }
 
     /**

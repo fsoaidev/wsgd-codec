@@ -41,6 +41,7 @@ class RefusedMessageTest {
     private static final String TYPES = """
             byte_order big_endian;
             struct Empty { }
+            switch Leave { case 1 : break; }
             function void nothing () { return; }
             """;
 
@@ -53,10 +54,11 @@ class RefusedMessageTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            while (a) { uint8 b; } | @8 | a loop
-            do { uint8 b; } while (a); | @8 | a loop
-            loop_size_bytes 1 { uint8 b; } | @8 | a loop
-            loop_size_bits 8 { uint8 b; } | @8 | a loop
+            break; | @8 | a 'break'
+            while (a == 9) { } break; | @8 | a 'break'
+            while (a) { Leave(1) b; } | b[0]@8 | a 'break'
+            if (a) { continue; } | @8 | a 'break'
+            while (a) { struct { break; } b; } | b[0]@8 | a 'break'
             decoder decoder_utf8; | @8 | 'decoder'
             save_position here; | @8 | a position
             goto_position here; save_position here; | @8 | a position
@@ -97,7 +99,7 @@ class RefusedMessageTest {
     }
 
     /**
-     * Little endian on several bytes needs whole ones, and so do texts and raw data (AMB-04).
+     * Little endian on several bytes needs a whole number of them, and raw data starts on a whole one (AMB-04).
      *
      * @param content content of the main type
      * @param code the code
@@ -108,11 +110,8 @@ class RefusedMessageTest {
             byte_order little_endian; uint12 a; | UNSUPPORTED_BYTE_ORDER | a@0
             byte_order little_endian; uint4 a; uint5 b; | UNSUPPORTED_BYTE_ORDER | b@4
             uint4 a; uint5{byte_order=little_endian} b; | UNSUPPORTED_BYTE_ORDER | b@4
-            uint4 a; byte_order little_endian; uint16 b; | UNSUPPORTED_BYTE_ORDER | b@4
+            uint4 a; byte_order little_endian; uint15 b; | UNSUPPORTED_BYTE_ORDER | b@4
             uint4 a; raw(1) b; | UNSUPPORTED_CONSTRUCT | b@4
-            uint4 a; char b; | UNSUPPORTED_CONSTRUCT | b@4
-            uint4 a; string b; | UNSUPPORTED_CONSTRUCT | b@4
-            uint4 a; string(1) b; | UNSUPPORTED_CONSTRUCT | b@4
             """)
     void refusesWrongPositions(String content, ErrorCode code, String place) {
         assertRefused(Message.body("big", content), code, place);
@@ -193,13 +192,13 @@ class RefusedMessageTest {
                 + " struct Body { Row[32] a; }", CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 600)));
         String settings = "MSG_HEADER_TYPE Body\nMSG_ID_FIELD_NAME a\nMSG_MAIN_TYPE Body\nMSG_TOTAL_LENGTH a[0]"
                 + " + a[0] - a[0]".repeat(5) + "\nPROTO_TYPE_DEFINITIONS struct Body { uint8[4] a; }";
-        // In the header, 2 steps for the statement and its name, 4 for the values kept, and one for each of the 11
-        // names of the length.
+        // In the header, 2 steps for the statement and its name, 4 for the values kept, 4 for them without their
+        // index, and one for each of the 11 names of the length.
         DecodeException error = assertThrows(DecodeException.class, () -> Message.load(settings,
-                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 16)).decode(Message.bytes("04 02 03 04")));
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 20)).decode(Message.bytes("04 02 03 04")));
         assertEquals(Optional.of(Limit.EVALUATION_STEPS), error.limit());
         assertEquals("a[0]=4, a[1]=2, a[2]=3, a[3]=4", Message.decode(Message.load(settings,
-                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 17)), "04 02 03 04"));
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 21)), "04 02 03 04"));
     }
 
     /** The limits of the options are used, to the unit. */

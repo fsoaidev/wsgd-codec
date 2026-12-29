@@ -124,7 +124,7 @@ class BitReaderTest {
             assertArrayEquals(message, reader.readBytes(message.length));
             assertEquals(0, reader.remaining());
             assertThrows(CodecFailure.class, () -> reader.read(1, ByteOrder.BIG_ENDIAN));
-            assertThrows(CodecFailure.class, () -> reader.countBytesBefore(255, 255));
+            assertEquals(0, reader.countBytesBefore(255, 255));
             BitReader.of(buffer).readBytes(message.length);
             assertEquals(4, buffer.position());
             assertEquals(message.length + 4, buffer.limit());
@@ -152,13 +152,13 @@ class BitReaderTest {
     }
 
     /**
-     * Little endian is refused on several bytes that are not whole.
+     * Little endian is refused on several bytes when their number is not whole (AMB-04).
      *
      * @param skipped number of bits before
      * @param bits number of bits read
      */
     @ParameterizedTest
-    @CsvSource({"0, 12", "0, 9", "4, 16", "1, 8", "7, 2"})
+    @CsvSource({"0, 12", "0, 9", "4, 15", "1, 9", "7, 2"})
     void refusesLittleEndianOnPartialBytes(int skipped, int bits) {
         BitReader reader = readerOf("A53C0FF0817E1234");
         reader.skip(skipped);
@@ -196,16 +196,37 @@ class BitReaderTest {
         assertArrayEquals(new byte[] {4}, reader.readBytes(1));
     }
 
-    /** Bytes and texts start on a whole byte (F-10). */
+    /**
+     * Whole bytes can start anywhere: they are cut from the bits that follow, then put in order (AMB-04).
+     *
+     * @param skipped number of bits before
+     * @param bits number of bits read
+     * @param expected value worked out by hand
+     */
+    @ParameterizedTest
+    @CsvSource({"4, 16, 0xC053", "1, 8, 0x4A", "4, 24, 0xFFC053", "8, 16, 0x0F3C"})
+    void readsLittleEndianFromAnyBit(int skipped, int bits, String expected) {
+        BitReader reader = readerOf("A53C0FF0817E1234");
+        reader.skip(skipped);
+        assertEquals(Long.decode(expected), reader.read(bits, ByteOrder.LITTLE_ENDIAN));
+        assertEquals(skipped + bits, reader.position());
+    }
+
+    /** Raw data starts on a whole byte (F-10). A text can start anywhere (AMB-04). */
     @Test
     void refusesBytesInTheMiddleOfAByte() {
         BitReader reader = readerOf("0102");
         reader.skip(1);
         CodecFailure bytes = assertThrows(CodecFailure.class, () -> reader.readBytes(1));
-        CodecFailure text = assertThrows(CodecFailure.class, () -> reader.countBytesBefore(2, 2));
         assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT, bytes.code());
-        assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT, text.code());
-        assertEquals(OptionalLong.of(1), text.bitOffset());
+        assertEquals(OptionalLong.of(1), bytes.bitOffset());
+        // 0000 0001 0000 0010, from the second bit: 00000010, then seven bits that make no byte.
+        assertEquals(0, reader.countBytesBefore(2, 2));
+        assertEquals(1, reader.countBytesBefore(3, 3));
+        assertArrayEquals(new byte[] {2}, reader.readTextBytes(1));
+        assertEquals(9, reader.position());
+        assertEquals(ErrorCode.TRUNCATED_MESSAGE,
+                assertThrows(CodecFailure.class, () -> reader.readTextBytes(1)).code());
     }
 
     /** The end of a text is searched from the current byte, without moving. */
@@ -218,9 +239,8 @@ class BitReaderTest {
         assertEquals(2, reader.countBytesBefore(0, 0x80));
         assertEquals(3, reader.countBytesBefore(0xFF, 0xFF));
         assertEquals(8, reader.position());
-        CodecFailure failure = assertThrows(CodecFailure.class, () -> reader.countBytesBefore(0, 0));
-        assertEquals(ErrorCode.TRUNCATED_MESSAGE, failure.code());
-        assertEquals(OptionalLong.of(8), failure.bitOffset());
+        // Without any mark, all the bytes that remain are counted.
+        assertEquals(4, reader.countBytesBefore(0, 0));
     }
 
     /** Skipped bits that are not 0 are noticed, up to the next whole byte. */

@@ -92,6 +92,18 @@ final class Remarks {
     }
 
     /**
+     * Reports a name that the documentation forbids (AMB-25).
+     *
+     * @param name name of a field, of a variable or of a parameter
+     * @param location its place
+     */
+    void checkName(String name, SourceLocation location) {
+        if (BuiltIns.isKeyword(name)) {
+            add(DiagnosticCode.DISCOURAGED_NAME, "the documentation of WSGD forbids the name '" + name + "'", location);
+        }
+    }
+
+    /**
      * Any located diagnostic.
      *
      * @param code its code

@@ -110,6 +110,7 @@ class ConstantTest {
             Signed  | 127                 | a=127
             Short   | 3                   | a=3
             bool8   | 1                   | a=1
+            char    | 65                  | a=65
             bool1   | 0.0                 | a=0
             float64 | 3                   | a=3.0d
             float32 | 0.1                 | a=0.10000000149011612d
@@ -122,12 +123,12 @@ class ConstantTest {
     }
 
     /**
-     * Texts and characters can be constants too.
+     * Texts can be constants too.
      *
      * @param definition the constant
      */
     @ParameterizedTest
-    @ValueSource(strings = {"string My::value = \"x\"", "char My::value = \"x\"", "string_nl My::value = \"\" + \"x\""})
+    @ValueSource(strings = {"string My::value = \"x\"", "string_nl My::value = \"\" + \"x\""})
     void keepsTexts(String definition) {
         assertEquals("a=1", Message.decode(Message.codec(CONSTANTS + "const " + definition
                 + "; struct Body { uint8{o=My::value == \"x\"} a; }"), "00"));
@@ -156,7 +157,7 @@ class ConstantTest {
             const string A::a = »1;                                      | INVALID_DEFINITION
             const char A::a = »"ab";                                     | INVALID_DEFINITION
             const char A::a = »"";                                       | INVALID_DEFINITION
-            const char A::a = »65;                                       | INVALID_DEFINITION
+            const char A::a = »200;                                      | INVALID_DEFINITION
             const bool8 A::a = »2;                                       | INVALID_DEFINITION
             const bool8 A::a = »-1;                                      | INVALID_DEFINITION
             const bool8 A::a = »"a";                                     | INVALID_DEFINITION

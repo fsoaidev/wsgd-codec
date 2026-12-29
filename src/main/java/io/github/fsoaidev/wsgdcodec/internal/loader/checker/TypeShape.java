@@ -16,6 +16,7 @@
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
+import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,8 +28,17 @@ import java.util.Optional;
  * @param basic the basic type, if it is one
  * @param bits size, or 0 if it is not fixed
  * @param hasArgument true if an alias already gives the size, or the value of the switch
+ * @param dimensions dimensions of the array that an alias names, none otherwise (AMB-34)
+ * @param hasRanges true if an alias gives ranges
  */
-record TypeShape(Category category, String root, Optional<BasicType> basic, int bits, boolean hasArgument) {
+record TypeShape(
+        Category category, String root, Optional<BasicType> basic, int bits, boolean hasArgument,
+        List<Extent> dimensions, boolean hasRanges) {
+
+    /** Copies the list. */
+    TypeShape {
+        dimensions = List.copyOf(dimensions);
+    }
 
     /**
      * Kind of type.
@@ -62,7 +72,7 @@ record TypeShape(Category category, String root, Optional<BasicType> basic, int 
      * @return its shape
      */
     static TypeShape of(String name, BasicType type) {
-        return new TypeShape(Category.BASIC, name, Optional.of(type), type.bits(), false);
+        return new TypeShape(Category.BASIC, name, Optional.of(type), type.bits(), false, List.of(), false);
     }
 
     /**
@@ -74,7 +84,7 @@ record TypeShape(Category category, String root, Optional<BasicType> basic, int 
      * @return its shape
      */
     static TypeShape of(Category category, String name, int bits) {
-        return new TypeShape(category, name, Optional.empty(), bits, false);
+        return new TypeShape(category, name, Optional.empty(), bits, false, List.of(), false);
     }
 
     /**
@@ -83,7 +93,35 @@ record TypeShape(Category category, String root, Optional<BasicType> basic, int 
      * @return the shape of the alias
      */
     TypeShape withArgument() {
-        return new TypeShape(category, root, basic, bits, true);
+        return new TypeShape(category, root, basic, bits, true, dimensions, hasRanges);
+    }
+
+    /**
+     * Describes an alias of an array of this type (AMB-34).
+     *
+     * @param all dimensions of the array, those of this type included
+     * @return the shape of the alias
+     */
+    TypeShape withDimensions(List<Extent> all) {
+        return new TypeShape(category, root, basic, bits, hasArgument, all, hasRanges);
+    }
+
+    /**
+     * Describes an alias of this type that has ranges (AMB-39).
+     *
+     * @return the shape of the alias
+     */
+    TypeShape withRanges() {
+        return new TypeShape(category, root, basic, bits, hasArgument, dimensions, true);
+    }
+
+    /**
+     * Tells whether the type is an alias of an array.
+     *
+     * @return true if it is
+     */
+    boolean isArray() {
+        return !dimensions.isEmpty();
     }
 
     /**

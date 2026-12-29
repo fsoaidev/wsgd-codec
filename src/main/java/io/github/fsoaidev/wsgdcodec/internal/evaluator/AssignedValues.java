@@ -36,7 +36,7 @@ final class AssignedValues {
      * @param value the value: a {@code Long}, a {@code Double} or a {@code String}
      * @param enums knows the bounds of the enums
      * @return the value of the type, or empty if it does not fit: a {@code Long} for an integer, a boolean or an
-     *     enum, a {@code Double} for a float, a {@code String} for a text or a character
+     *     enum, a {@code Double} for a float, a {@code String} for a text
      */
     static Optional<Object> fit(ResolvedType type, Object value, EnumConverter enums) {
         // A float that is a whole number is as good as the integer.
@@ -52,8 +52,6 @@ final class AssignedValues {
             case BOOLEAN -> plain instanceof Long number && (number == 0 || number == 1)
                     ? Optional.of(number) : Optional.empty();
             case FLOAT -> value instanceof Number number ? rounded(basic, number) : Optional.empty();
-            case CHARACTER -> value instanceof String text && text.length() == 1
-                    ? Optional.of(text) : Optional.empty();
             case TEXT -> value instanceof String text ? Optional.of(text) : Optional.empty();
             case BYTES, SKIPPED -> Optional.empty();
         };

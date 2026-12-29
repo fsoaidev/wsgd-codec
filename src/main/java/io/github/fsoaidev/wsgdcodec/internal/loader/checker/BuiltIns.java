@@ -15,6 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
+import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import java.util.Set;
 
 /**
@@ -58,8 +59,11 @@ final class BuiltIns {
     /** Values that depend on the place where they are used (F-15, F-58). */
     static final Set<String> LOCAL_VALUES = Set.of("this", "internal_frame");
 
-    /** Names that no field can have: an expression could not reach it. */
-    static final Set<String> FORBIDDEN_FIELDS = Set.of("this", GLOBAL, "pinfo");
+    /** Names that the documentation forbids for a field, apart from the types (AMB-25). */
+    private static final Set<String> KEYWORDS = Set.of(
+            "this", GLOBAL, "pinfo", "void", "any", "enum", "bitfield", "alias", "break", "call", "case", "const",
+            "continue", "default", "do", "else", "function", "hide", "if", "loop_size_bits", "loop_size_bytes",
+            "return", "set", "switch_expr", "var", "while");
 
     /** Types that only a parameter can have (F-46, F-57). */
     static final Set<String> PARAMETER_TYPES = Set.of("any", "frame");
@@ -69,6 +73,16 @@ final class BuiltIns {
 
     /** Not used: this class has only constants. */
     private BuiltIns() {
+    }
+
+    /**
+     * Tells whether the documentation forbids a name for a field.
+     *
+     * @param name the name
+     * @return true for a keyword, and for a type of the language
+     */
+    static boolean isKeyword(String name) {
+        return KEYWORDS.contains(name) || BasicType.of(name).isPresent() || name.matches("(enum|bitfield)\\d+");
     }
 
     /**

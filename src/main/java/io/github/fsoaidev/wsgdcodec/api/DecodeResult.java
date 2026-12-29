@@ -30,10 +30,10 @@ import java.util.SequencedMap;
  * <table>
  * <caption>Java types of the values</caption>
  * <tr><th>Type in the description</th><th>Type in the map</th></tr>
- * <tr><td>Integer, also with a quantum and an offset that are integers</td><td>{@link Long}</td></tr>
+ * <tr><td>Integer and {@code char}, also with a quantum and an offset that are integers</td><td>{@link Long}</td></tr>
  * <tr><td>Float, and integer with another quantum or offset</td><td>{@link Double}</td></tr>
  * <tr><td>{@code bool}</td><td>{@link Boolean}</td></tr>
- * <tr><td>{@code char}, {@code string}, {@code string_nl}</td><td>{@link String}</td></tr>
+ * <tr><td>{@code string}, {@code string_nl}</td><td>{@link String}</td></tr>
  * <tr><td>Enum</td><td>{@link String}, the name of the member; {@link Long} if no member has the value</td></tr>
  * <tr><td>{@code raw}</td><td>{@code byte[]}</td></tr>
  * </table>

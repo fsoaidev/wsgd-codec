@@ -14,22 +14,59 @@ from one minor version to the next.
   it is calculated again, and its value in the map is ignored without a diagnostic.
 - `if` and `else`, and switches at every place where a type is allowed, `switch_expr`
   included. When encoding, the values written choose the branch.
+- Loops: `while`, `do`, `loop_size_bytes` and `loop_size_bits`, with `break` and `continue`.
+  The keys have the number of the iteration: `sample[0]`. When encoding, the values written
+  decide how many iterations there are, and the size of a loop must be in the map.
+- Diagnostic code `LOOP_SIZE_EXCEEDED`.
 - Global data, which start again with each message.
 - An identifier of the message calculated by an expression on the header, or placed after a
-  condition.
+  condition or a loop.
 - A content that depends on the total length needs this length in the map when encoding.
   Without it the code is `LENGTH_REQUIRED`, and with a wrong one `BRANCH_CHANGED_BY_LENGTH`.
+- Aliases of arrays, `+` before a value of an enum, and almost every word as the name of a
+  field: only `struct`, `switch` and `include` are refused. Diagnostic code
+  `DISCOURAGED_NAME`, for the names that the documentation of WSGD forbids.
+- `min` and `max` on an enum. `ns` on an enum has no effect. Diagnostic code
+  `IGNORED_SPECIFICATION`, for what has no effect in a type.
+- Texts, and little endian integers of whole bytes, that start inside a byte.
+- Diagnostic code `UNTERMINATED_TEXT`.
 
 ### Changed
+
+**Incompatible changes.** The descriptions were compared with WSGD in Wireshark, and the
+library now does as WSGD:
+
+- The priorities of the operators are not those of the C language: each operator has its own
+  rank. `3 * 3 / 5` is `3 * (3 / 5)`, and `1 << 2 < 3` is `1 << (2 < 3)`.
+- `include` starts from the folder of the file that holds it, no longer from the root folder.
+  A `DescriptionSource` still receives a path from the root.
+- The text of a display goes on up to the closing brace: in `{d=at %d:max=5}`, there is no
+  `max` any more. Write `{max=5:d=at %d}`.
+- Without any `byte_order`, a message is little endian, no longer big endian. Write
+  `byte_order big_endian;` at the start of the header to keep the values. The diagnostic
+  `BYTE_ORDER_NOT_STATED` now comes only if the order matters, at the first field concerned.
+- The order that the header leaves applies when the main type starts, no longer the first one.
+- A `char` is an integer from -128 to 127, in the map as in expressions, no longer a text of
+  one character. When encoding, a text is refused for it.
+- In an expression, a boolean has its raw value: 2 stays 2. The map still gives `true`.
+- A text without its end mark goes on up to the end of the message, with the `WARNING`
+  `UNTERMINATED_TEXT`. This was the error `TRUNCATED_MESSAGE`.
+- When an alias and its field both have ranges, those of the alias apply, no longer those of
+  the field. The diagnostic `IGNORED_SPECIFICATION` reports it.
+- Description files are read in ISO-8859-1 by default, no longer in UTF-8. For names or texts
+  that are not in ASCII, call `withDescriptionCharset(StandardCharsets.UTF_8)`, and choose the
+  same charset for the strings of the messages if the description compares them. The mark at
+  the start of a UTF-8 file is skipped, whatever the charset.
+
+Other changes:
 
 - An expression that uses no field is calculated when loading. A fault in it, such as a
   division by zero or a constant too large for its type, gives a `DescriptionException`
   with its place.
-- A power groups from the right: `2 ** 3 ** 2` is `512`.
 - A backslash in a text is a plain character, as in WSGD: `"C:\temp\"` is a complete text.
   A text cannot hold a quote any more.
-- A name that no field can give at the place that uses it, and a variable that takes a name
-  already used, are refused when loading. A description that uses such a name in a part that
+- A name that no field can give at the place that uses it, and a whole array changed by
+  `set`, are refused when loading. A description that uses such a name in a part that
   no message reached was accepted before.
 - The header of a message is read again once written. If a reader would take the message for
   another one, encoding fails with `IDENTIFIER_REQUIRED`.

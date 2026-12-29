@@ -18,6 +18,7 @@ package io.github.fsoaidev.wsgdcodec.internal.keys;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
@@ -48,13 +49,14 @@ public final class KeyBuilder {
         path = new StringBuilder();
         name = new StringBuilder();
         places = new ArrayDeque<>();
-        places.push(new Place(0, 0, new HashMap<>()));
+        places.push(new Place(0, 0, new Names()));
         repeated = new HashMap<>();
     }
 
     /**
      * Goes to a named field of the current structure. A name met again at the same place is followed by {@code #2},
-     * then {@code #3}, and so on: {@code point.x}, then {@code point#2.x}.
+     * then {@code #3}, and so on: {@code point.x}, then {@code point#2.x}. In a loop, the number of the iteration
+     * comes next: {@code sample[0]}, then {@code sample[1]}.
      *
      * @param field its name
      * @return the mark of the current place
@@ -69,12 +71,29 @@ public final class KeyBuilder {
             name.append('.');
         }
         name.append(field);
-        int count = places.element().names().merge(field, 1, Integer::sum);
+        Names names = places.element().names();
+        int count = names.count(field);
         if (count > 1) {
             path.append('#').append(count);
         }
-        places.push(new Place(path.length(), name.length(), new HashMap<>()));
+        names.appendIterations(path);
+        places.push(new Place(path.length(), name.length(), new Names()));
         return mark;
+    }
+
+    /** Notes that a loop starts at the current place. */
+    public void openLoop() {
+        places.element().names().loops.push(new Loop());
+    }
+
+    /** Notes that the last loop started at the current place goes to its next iteration, or to the first one. */
+    public void enterIteration() {
+        places.element().names().loops.element().next();
+    }
+
+    /** Notes the end of the last loop started at the current place. */
+    public void closeLoop() {
+        places.element().names().closeLoop();
     }
 
     /**
@@ -87,7 +106,7 @@ public final class KeyBuilder {
         int mark = path.length();
         path.append('[').append(index).append(']');
         name.append('[').append(index).append(']');
-        places.push(new Place(path.length(), name.length(), new HashMap<>()));
+        places.push(new Place(path.length(), name.length(), new Names()));
         return mark;
     }
 
@@ -144,7 +163,94 @@ public final class KeyBuilder {
      *
      * @param length length of its path
      * @param nameLength length of its name in the expressions
-     * @param names number of times that each name was met there
+     * @param names names met there
      */
-    private record Place(int length, int nameLength, Map<String, Integer> names) {}
+    private record Place(int length, int nameLength, Names names) {}
+
+    /**
+     * Names met at one place, with their numbers.
+     *
+     * <p>A name met in a loop has the same number in every iteration. Two loops that hold the same name give it two
+     * numbers. The names of each depth of loops are counted apart, since their keys do not have as many indexes.
+     */
+    private static final class Names {
+
+        /** Last number given to each name, outside the loops that are open. */
+        private final Map<String, Integer> numbers = new HashMap<>();
+
+        /** Loops that are open, the innermost one first. */
+        private final Deque<Loop> loops = new ArrayDeque<>();
+
+        /**
+         * Counts a name.
+         *
+         * @param field the name
+         * @return its number, from 1
+         */
+        int count(String field) {
+            if (loops.isEmpty()) {
+                return numbers.merge(field, 1, Integer::sum);
+            }
+            String depth = field + '[' + loops.size();
+            Integer last = null;
+            for (Loop loop : loops) {
+                last = loop.numbers.get(depth);
+                if (last != null) {
+                    break;
+                }
+            }
+            int number = 1 + (last == null ? numbers.getOrDefault(depth, 0) : last);
+            loops.element().numbers.put(depth, number);
+            return number;
+        }
+
+        /**
+         * Writes the number of the current iteration of each loop, the outermost one first.
+         *
+         * @param path receives the numbers
+         */
+        void appendIterations(StringBuilder path) {
+            for (Iterator<Loop> loop = loops.descendingIterator(); loop.hasNext();) {
+                path.append('[').append(loop.next().iteration).append(']');
+            }
+        }
+
+        /** Leaves the innermost loop, and keeps the numbers that it gave. */
+        void closeLoop() {
+            Loop closed = loops.pop();
+            closed.next();
+            keepHighest(closed.highest, loops.isEmpty() ? numbers : loops.element().numbers);
+        }
+    }
+
+    /** Loop that is open. */
+    private static final class Loop {
+
+        /** Last number given to each name in the current iteration. */
+        private Map<String, Integer> numbers = new HashMap<>();
+
+        /** Highest number given to each name in the previous iterations. */
+        private final Map<String, Integer> highest = new HashMap<>();
+
+        /** Number of the current iteration, from 0. */
+        private long iteration = -1;
+
+        /** Goes to the next iteration, where each name takes the same number again. */
+        void next() {
+            keepHighest(numbers, highest);
+            // Not cleared: this would take as long as in the iteration that met the most names.
+            numbers = new HashMap<>();
+            iteration++;
+        }
+    }
+
+    /**
+     * Adds numbers to others, and keeps the highest one for each name.
+     *
+     * @param added the numbers
+     * @param highest receives them
+     */
+    private static void keepHighest(Map<String, Integer> added, Map<String, Integer> highest) {
+        added.forEach((field, number) -> highest.merge(field, number, Math::max));
+    }
 }

@@ -20,9 +20,8 @@ import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -49,7 +48,7 @@ final class MessageValues {
     private final LimitGuard limits;
 
     /** Uncertain values used by the current calculation, or {@code null} if its result decides of the content. */
-    private List<Pending> supposed;
+    private Set<Pending> supposed;
 
     /**
      * Creates an empty message.
@@ -63,15 +62,9 @@ final class MessageValues {
     }
 
     /**
-     * Value of a field or of a variable. {@code set} can change it.
+     * Value of a field or of a variable. {@code set} can change it, for the expressions only.
      */
     static final class Slot {
-
-        /** Its type. */
-        private final ResolvedType type;
-
-        /** True for a variable that the map holds. */
-        private final boolean isVariable;
 
         /** Its key, and where it was found. */
         private Seen seen;
@@ -79,32 +72,10 @@ final class MessageValues {
         /**
          * Creates a value.
          *
-         * @param type its type
-         * @param isVariable true for a variable that the map holds
          * @param seen the value
          */
-        Slot(ResolvedType type, boolean isVariable, Seen seen) {
-            this.type = type;
-            this.isVariable = isVariable;
+        Slot(Seen seen) {
             this.seen = seen;
-        }
-
-        /**
-         * Its type.
-         *
-         * @return the type
-         */
-        ResolvedType type() {
-            return type;
-        }
-
-        /**
-         * Tells whether this is a variable that the map holds.
-         *
-         * @return false for a field, and for global data
-         */
-        boolean isVariable() {
-            return isVariable;
         }
 
         /**
@@ -119,7 +90,7 @@ final class MessageValues {
         /**
          * Changes the value.
          *
-         * @param content the new one
+         * @param content the new one, of any kind (AMB-47)
          */
         void change(Object content) {
             seen = new Seen(seen.key(), content, seen.bitOffset());
@@ -134,11 +105,11 @@ final class MessageValues {
      * @param supposed uncertain values that it used
      * @param <T> type of the result
      */
-    record Supposition<T>(T value, CodecFailure failure, List<Pending> supposed) {
+    record Supposition<T>(T value, CodecFailure failure, Set<Pending> supposed) {
 
-        /** Copies the list. */
+        /** Copies the set. */
         Supposition {
-            supposed = List.copyOf(supposed);
+            supposed = Set.copyOf(supposed);
         }
 
         /**
@@ -170,57 +141,67 @@ final class MessageValues {
                 public void rely() {
                     supposed.forEach(Pending::rely);
                 }
+
+                /**
+                 * Gives the values used.
+                 *
+                 * @return the values
+                 */
+                @Override
+                public Set<Pending> sources() {
+                    return supposed;
+                }
             };
         }
     }
 
     /**
-     * Keeps the value of a field, or of global data, if an expression can use it.
+     * Keeps the value of global data. It has its full name only.
      *
      * @param name its full name, with the indexes of its arrays
-     * @param type its type
      * @param seen the value
      */
-    void add(String name, ResolvedType type, Seen seen) {
-        add(name, new Slot(type, false, seen));
+    void addGlobal(String name, Seen seen) {
+        slots.put(name, new Slot(seen));
     }
 
     /**
-     * Keeps the value of a variable, if an expression can use it.
+     * Keeps the value of a field or of a variable, if an expression can use it, under each name that can designate it.
+     * Without its indexes, the name of an array gives the last element met (AMB-12).
      *
      * @param name its full name, with the indexes of its arrays
-     * @param type its type
      * @param seen the value
      */
-    void addVariable(String name, ResolvedType type, Seen seen) {
-        add(name, new Slot(type, true, seen));
-    }
-
-    /**
-     * Keeps a value under each name that can designate it.
-     *
-     * @param name its full name, with the indexes of its arrays
-     * @param slot the value
-     */
-    private void add(String name, Slot slot) {
+    void add(String name, Seen seen) {
         int start = name.lastIndexOf('.') + 1;
         int index = name.indexOf('[', start);
         Integer parts = usedNames.get(name.substring(start, index < 0 ? name.length() : index));
         if (parts == null) {
             return;
         }
-        // Global data have their full name only.
-        if (!name.startsWith(FieldNames.GLOBAL + ".")) {
-            for (int part = 1; part < parts && start > 0; part++) {
-                limits.countStep(name.length() - start);
-                slots.put(name.substring(start), slot);
-                start = name.lastIndexOf('.', start - 2) + 1;
-            }
+        Slot slot = new Slot(seen);
+        add(name, parts, slot);
+        if (name.indexOf('[') >= 0) {
+            add(FieldNames.withoutIndexes(name), parts, slot);
+        }
+    }
+
+    /**
+     * Keeps a value under each end of a name.
+     *
+     * @param name the name
+     * @param parts largest number of parts that an expression uses
+     * @param slot the value
+     */
+    private void add(String name, int parts, Slot slot) {
+        int start = name.lastIndexOf('.') + 1;
+        for (int part = 1; part < parts && start > 0; part++) {
             limits.countStep(name.length() - start);
             slots.put(name.substring(start), slot);
-            return;
+            start = name.lastIndexOf('.', start - 2) + 1;
         }
-        slots.put(name, slot);
+        limits.countStep(name.length() - start);
+        slots.put(name.substring(start), slot);
     }
 
     /**
@@ -275,9 +256,26 @@ final class MessageValues {
         if (supposed == null) {
             pending.rely();
         } else {
-            supposed.add(pending);
+            for (Pending source : pending.sources()) {
+                // One default value is enough: a loop could add any number of them.
+                if (!source.isDefault() || supposed.stream().noneMatch(Pending::isDefault)) {
+                    supposed.add(source);
+                }
+            }
         }
         return value;
+    }
+
+    /**
+     * Calculates the size of a loop. It cannot come from a missing value: the size would be 0 without a word.
+     *
+     * @param work the calculation
+     * @return the result
+     */
+    Object size(Supplier<Object> work) {
+        Supposition<Object> found = suppose(work, null);
+        found.supposed().forEach(Pending::relyForSize);
+        return found.value();
     }
 
     /**
@@ -285,12 +283,12 @@ final class MessageValues {
      * missing.
      *
      * @param work the calculation
-     * @param accepted code of the failures that wait until the variable is used
+     * @param accepted code of the failures that wait until the variable is used, or {@code null} for none
      * @param <T> type of the result
      * @return the result
      */
     <T> Supposition<T> suppose(Supplier<T> work, ErrorCode accepted) {
-        supposed = new ArrayList<>();
+        supposed = new HashSet<>();
         try {
             return new Supposition<>(work.get(), null, supposed);
         } catch (CodecFailure failure) {

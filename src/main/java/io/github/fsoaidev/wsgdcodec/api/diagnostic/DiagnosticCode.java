@@ -37,14 +37,23 @@ public enum DiagnosticCode {
     /** A length may have to be given when encoding. */
     LENGTH_MAY_BE_REQUIRED(DiagnosticLevel.WARNING),
 
-    /** Big endian is assumed. */
+    /** A field of several bytes can be read before any byte order is stated: little endian is assumed. */
     BYTE_ORDER_NOT_STATED(DiagnosticLevel.WARNING),
+
+    /** A specification has no effect here. */
+    IGNORED_SPECIFICATION(DiagnosticLevel.WARNING),
+
+    /** The documentation of WSGD forbids this name, or this repetition of a name. */
+    DISCOURAGED_NAME(DiagnosticLevel.WARNING),
 
     /** The result depends on the machine. */
     MACHINE_DEPENDENT(DiagnosticLevel.WARNING),
 
     /** A description file, or a text of a message, does not match its charset. */
     MALFORMED_TEXT(DiagnosticLevel.WARNING),
+
+    /** The message ends before the end mark of a text. */
+    UNTERMINATED_TEXT(DiagnosticLevel.WARNING),
 
     /** A decoded value is outside its ranges. */
     VALUE_OUT_OF_RANGE(DiagnosticLevel.WARNING),
@@ -60,6 +69,9 @@ public enum DiagnosticCode {
 
     /** Bytes remain at the end of the message. */
     REMAINING_BYTES(DiagnosticLevel.WARNING),
+
+    /** The last iteration of a loop went past the size of this loop. */
+    LOOP_SIZE_EXCEEDED(DiagnosticLevel.WARNING),
 
     /** The header does not have the stated length. */
     HEADER_LENGTH_MISMATCH(DiagnosticLevel.WARNING),

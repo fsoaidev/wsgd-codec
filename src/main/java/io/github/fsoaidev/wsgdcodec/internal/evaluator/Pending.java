@@ -15,9 +15,11 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
+import java.util.Set;
+
 /**
- * Value that is not certain yet: the total length, while a message is written, or what is calculated from it
- * (ADR 0030).
+ * Value that the map does not give for certain while a message is written: the total length, a value written for a
+ * missing one, or what is calculated from them (ADR 0030).
  */
 public interface Pending {
 
@@ -30,4 +32,28 @@ public interface Pending {
 
     /** Notes that the content of the message depends on this value: it must be right in the end. */
     void rely();
+
+    /** Notes that this value gives the size of a loop. */
+    default void relyForSize() {
+        rely();
+    }
+
+    /**
+     * Tells whether this value replaces one that is missing.
+     *
+     * @return true if it does
+     */
+    default boolean isDefault() {
+        return false;
+    }
+
+    /**
+     * Gives the values that this one comes from. They are never calculated from others: a variable changed many times
+     * would otherwise form a very long chain.
+     *
+     * @return the values
+     */
+    default Set<Pending> sources() {
+        return Set.of(this);
+    }
 }

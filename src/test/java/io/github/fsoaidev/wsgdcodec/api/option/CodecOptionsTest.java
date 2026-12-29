@@ -36,7 +36,7 @@ class CodecOptionsTest {
     void hasDocumentedDefaults() {
         CodecOptions options = CodecOptions.defaults();
         assertEquals(StandardCharsets.ISO_8859_1, options.stringCharset());
-        assertEquals(StandardCharsets.UTF_8, options.descriptionCharset());
+        assertEquals(StandardCharsets.ISO_8859_1, options.descriptionCharset());
         assertEquals(Set.of(), options.allowedEnvironmentNames());
     }
 
@@ -83,7 +83,7 @@ class CodecOptionsTest {
         assertEquals(8, last.limit(Limit.TEXT_NESTING));
 
         assertEquals(StandardCharsets.ISO_8859_1, first.stringCharset());
-        assertEquals(StandardCharsets.UTF_8, first.descriptionCharset());
+        assertEquals(StandardCharsets.ISO_8859_1, first.descriptionCharset());
         assertEquals(Set.of(), first.allowedEnvironmentNames());
         assertEquals(Limit.TEXT_NESTING.defaultValue(), first.limit(Limit.TEXT_NESTING));
     }

@@ -125,7 +125,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | F-37 | `byte_order big_endian`, `little_endian` | Full | Full | Yes | Must | AMB-10 for the default, AMB-30 for the scope |
 | F-38 | `byte_order as_host` | Full | Full | Yes | Could | Result depends on the machine: `WARNING` |
 | F-39 | `var`, scalar or array | Full | Full | n/a | Must | In the decoded map; recomputed when encoding, never read from the map. AMB-47 to AMB-49 |
-| F-40 | `set` | Full | Full | n/a | Must | Changes later expressions. The map keeps the value read from a field, and gets the last value of a variable |
+| F-40 | `set` | Full | Full | n/a | Must | Changes later expressions. The map keeps the value read from a field, and the first value of a variable |
 | F-41 | `const` | Full | Full | n/a | Must | |
 | F-42 | `system::os`, `system::bits`, `system::osbits` | Full | Full | n/a | Could | Result depends on the machine: `WARNING` |
 | F-43 | `shark::` directory constants | Fail | Fail | n/a | Won't | EXC-09 |

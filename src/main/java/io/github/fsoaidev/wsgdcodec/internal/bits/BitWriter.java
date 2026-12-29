@@ -85,8 +85,8 @@ public final class BitWriter {
      *
      * @param value the number. Its other bits have no effect
      * @param bits size, from 1 to 64
-     * @param order order of the bytes. It has no effect inside one byte. On several bytes, little endian needs whole
-     *     ones (AMB-04)
+     * @param order order of the bytes. It has no effect inside one byte. On several bytes, little endian needs a
+     *     whole number of them, wherever they start (AMB-04)
      */
     public void write(long value, int bits, ByteOrder order) {
         put(value, bits, order, false);
@@ -121,9 +121,9 @@ public final class BitWriter {
         }
         boolean isInOneByte = position % Byte.SIZE + bits <= Byte.SIZE;
         boolean isLittle = order == ByteOrder.LITTLE_ENDIAN && !isInOneByte;
-        if (isLittle && (bits % Byte.SIZE != 0 || bitsToNextByte() != 0)) {
+        if (isLittle && bits % Byte.SIZE != 0) {
             throw failure(ErrorCode.UNSUPPORTED_BYTE_ORDER,
-                    "little endian needs whole bytes, or bits of a single byte: "
+                    "little endian needs a whole number of bytes, or bits of a single byte: "
                             + bits + " bits at bit " + position);
         }
         if (bits > end - position) {
@@ -153,6 +153,24 @@ public final class BitWriter {
         requireBytes(bytes.length);
         message.put((int) (position / Byte.SIZE), bytes);
         position += (long) bytes.length * Byte.SIZE;
+    }
+
+    /**
+     * Writes a text, which can start inside a byte (AMB-04). Nothing is written if there is no room for it.
+     *
+     * @param bytes its bytes
+     * @param size size of its field in bytes, not less: the rest is 0
+     */
+    public void writeText(byte[] bytes, long size) {
+        requireSpace(size);
+        if (bitsToNextByte() == 0) {
+            writeBytes(bytes);
+            writeZeroBytes(size - bytes.length);
+            return;
+        }
+        for (long index = 0; index < size; index++) {
+            write(index < bytes.length ? bytes[(int) index] : 0, Byte.SIZE, ByteOrder.BIG_ENDIAN);
+        }
     }
 
     /**
@@ -188,8 +206,17 @@ public final class BitWriter {
     public void requireBytes(long count) {
         if (bitsToNextByte() != 0) {
             throw failure(ErrorCode.UNSUPPORTED_CONSTRUCT,
-                    "bytes and texts must start on a whole byte, not at bit " + position);
+                    "raw data must start on a whole byte, not at bit " + position);
         }
+        requireSpace(count);
+    }
+
+    /**
+     * Refuses bytes that exceed the space left.
+     *
+     * @param count their number
+     */
+    private void requireSpace(long count) {
         // Not compared in bits: the product could overflow.
         if (count > (end - position) / Byte.SIZE) {
             throw tooSmall(count + " bytes");

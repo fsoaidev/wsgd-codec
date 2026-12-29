@@ -76,6 +76,9 @@ final class ContentEncoder implements FieldHandler {
     /** Finds the fields. */
     private final ContentWalker walker;
 
+    /** Byte order at the end of the header, once the message is written. */
+    private ByteOrder orderOfHeader;
+
     /** Converts the values. */
     private final ValueWriter converter;
 
@@ -126,12 +129,13 @@ final class ContentEncoder implements FieldHandler {
      *
      * @param description what the messages of the description share
      * @param buffer receives the message, from its position to its limit
+     * @param order byte order in effect at the first byte
      * @param values values by key, never changed
      * @param plan how the content gives the total length, or empty if the description states none
      * @param diagnostics receives the diagnostics
      */
     ContentEncoder(
-            PreparedDescription description, ByteBuffer buffer, Map<String, Object> values,
+            PreparedDescription description, ByteBuffer buffer, ByteOrder order, Map<String, Object> values,
             Optional<LengthPlan> plan, Consumer<Diagnostic> diagnostics) {
         this.description = description;
         this.plan = plan;
@@ -141,7 +145,7 @@ final class ContentEncoder implements FieldHandler {
         this.writer = BitWriter.of(buffer);
         this.values = values;
         this.diagnostics = diagnostics;
-        this.walker = new ContentWalker(description, this);
+        this.walker = new ContentWalker(description, this, order);
         this.converter = new ValueWriter(description, walker::countSteps);
     }
 
@@ -169,18 +173,29 @@ final class ContentEncoder implements FieldHandler {
             if (plan.isPresent()) {
                 writeLength(plan.get());
             }
-            new HeaderCheck(description, buffer.slice(0, (int) Math.ceilDiv(writer.position(), Byte.SIZE)))
-                    .run(main.selection(), choice);
+            int size = (int) Math.ceilDiv(writer.position(), Byte.SIZE);
+            orderOfHeader = new HeaderCheck(description, buffer.slice(0, size)).run(main.selection(), choice);
         } catch (CodecFailure failure) {
             if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
                 Reserved place = reserved.get(failure.key().get());
                 throw failure.locatedAt(place.location(), failure.key(), place.start());
             }
             throw failure.locatedAt(failure.location().or(walker::location),
-                    known(currentKey == null ? walker.path() : currentKey), writer.position());
+                    failure.key().or(() -> known(currentKey == null ? walker.path() : currentKey)),
+                    writer.position());
         }
         reportUnusedKeys();
         return (int) Math.ceilDiv(writer.position(), Byte.SIZE);
+    }
+
+    /**
+     * Byte order at the end of the header. A reader starts the content with it: the message is right only if it was
+     * written with the same one (AMB-30).
+     *
+     * @return the order, once the message is written
+     */
+    ByteOrder orderOfHeader() {
+        return orderOfHeader;
     }
 
     /**
@@ -290,13 +305,58 @@ final class ContentEncoder implements FieldHandler {
             Encoded encoded = converter.bits(type, value);
             writer.write(encoded.bits(), type.bits(), order);
             report(encoded, start);
-            seen = converter.seen(type, value, encoded.bits());
+            seen = seen(type, value, encoded);
         } else {
             converter.writeBytes(type, value, writer);
             seen = converter.seen(type, value, 0);
         }
         currentKey = null;
         return new Seen(key, seen, start);
+    }
+
+    /**
+     * Gives the value that a reader will see.
+     *
+     * @param type its type, made of bits
+     * @param value the value of the map, or {@code null} if it is missing
+     * @param encoded what is written
+     * @return the value
+     */
+    private Object seen(ResolvedType type, Object value, Encoded encoded) {
+        Object seen = converter.seen(type, value, encoded.bits());
+        return value == null ? new DefaultValue(currentKey, seen) : seen;
+    }
+
+    /**
+     * Value written for one that the map does not give. A condition can use it, but not the size of a loop (ADR 0030).
+     *
+     * @param key key of the field
+     * @param suppose the value
+     */
+    private record DefaultValue(String key, Object suppose) implements Pending {
+
+        /** Has no effect: the value is written, so it is right. */
+        @Override
+        public void rely() {
+            // Nothing to check in the end.
+        }
+
+        /** Fails: only the caller knows the size. */
+        @Override
+        public void relyForSize() {
+            throw CodecFailure.because(ErrorCode.LENGTH_REQUIRED,
+                    "the size of a loop depends on this value, and the map does not give it").key(key).build();
+        }
+
+        /**
+         * Tells that this value replaces a missing one.
+         *
+         * @return true
+         */
+        @Override
+        public boolean isDefault() {
+            return true;
+        }
     }
 
     /**
@@ -399,7 +459,7 @@ final class ContentEncoder implements FieldHandler {
             Encoded encoded = converter.bits(type, value);
             unit |= (encoded.bits() & -1L >>> Long.SIZE - size) << usedBits;
             report(encoded, writer.position());
-            seen = converter.seen(type, value, encoded.bits());
+            seen = seen(type, value, encoded);
         }
         usedBits += size;
         currentKey = null;
@@ -426,6 +486,23 @@ final class ContentEncoder implements FieldHandler {
     public void noMatchingCase() {
         report(DiagnosticCode.NO_MATCHING_CASE, "no case of the switch matches, and there is no default",
                 walker.path(), writer.position());
+    }
+
+    /**
+     * Tells how much is written.
+     *
+     * @return the number of bits
+     */
+    @Override
+    public long position() {
+        return writer.position();
+    }
+
+    /** Refuses a content that does not end with the size of its loop (FR-ENC-023). */
+    @Override
+    public void loopSizeExceeded() {
+        throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT,
+                "the last iteration goes past the size of the loop").build();
     }
 
     /** Writes the current bitfield. */

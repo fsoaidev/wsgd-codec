@@ -64,7 +64,8 @@ public final class MessageDecoder {
             Consumer<Diagnostic> diagnostics) {
         MainType main = description.mainType(direction);
         MessageLayout layout = description.layout();
-        ContentDecoder header = new ContentDecoder(description, buffer, new HashMap<>(), _ -> { });
+        ContentDecoder header = new ContentDecoder(
+                description, buffer, description.firstOrder(), new HashMap<>(), _ -> { });
         long headerBits = readHeader(header, buffer, diagnostics);
         checkHeaderLength(headerBits, diagnostics);
         // Without a stated length, the message ends at the limit (FR-DEC-006).
@@ -72,7 +73,7 @@ public final class MessageDecoder {
                 : new TotalLength(header::find).calculate(layout.totalLength().get(),
                         Math.ceilDiv(headerBits, Byte.SIZE), buffer.remaining());
         ContentDecoder content = new ContentDecoder(
-                description, buffer.slice(buffer.position(), size), values, diagnostics);
+                description, buffer.slice(buffer.position(), size), header.order(), values, diagnostics);
         if (main.selection().isEmpty()) {
             content.decode(main.type());
         } else {
@@ -95,7 +96,7 @@ public final class MessageDecoder {
         try {
             return header.decodeHeader(description.header());
         } catch (CodecFailure _) {
-            return new ContentDecoder(description, buffer, new HashMap<>(), diagnostics)
+            return new ContentDecoder(description, buffer, description.firstOrder(), new HashMap<>(), diagnostics)
                     .decodeHeader(description.header());
         }
     }

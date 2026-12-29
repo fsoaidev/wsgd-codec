@@ -57,15 +57,21 @@ class ModelContentTest {
     @CsvSource(delimiter = '@', quoteCharacter = '`', textBlock = """
             1 + 2 - 3                   @ (1 PLUS 2 MINUS 3)
             1 + 2 * 3                   @ (1 PLUS (2 MULTIPLY 3))
-            1 * 2 / 3 % 4 + 5           @ ((1 MULTIPLY 2 DIVIDE 3 REMAINDER 4) PLUS 5)
+            1 * 2 / 3 % 4 + 5           @ ((1 MULTIPLY (2 DIVIDE (3 REMAINDER 4))) PLUS 5)
             1 - (2 - 3)                 @ (1 MINUS (2 MINUS 3))
             2 ** 3 ** 4                 @ (2 POWER 3 POWER 4)
             -2 ** 3                     @ (-2 POWER 3)
-            1 << 2 >> 3 < 4             @ ((1 SHIFT_LEFT 2 SHIFT_RIGHT 3) LESS 4)
+            1 << 2 >> 3 < 4             @ (1 SHIFT_LEFT (2 SHIFT_RIGHT (3 LESS 4)))
             1 <= 2 == 3 >= 4            @ ((1 LESS_OR_EQUAL 2) EQUAL (3 GREATER_OR_EQUAL 4))
+            1 == 2 != 3 <= 4            @ (1 EQUAL (2 NOT_EQUAL (3 LESS_OR_EQUAL 4)))
+            1 <= 2 >= 3 < 4 > 5         @ (1 LESS_OR_EQUAL (2 GREATER_OR_EQUAL (3 LESS (4 GREATER 5))))
+            1 - 2 % 3 ** 4 % 5          @ (1 MINUS (2 REMAINDER (3 POWER 4) REMAINDER 5))
+            1 + 2 - 3 > 4               @ ((1 PLUS 2 MINUS 3) GREATER 4)
             1 > 2 != 3                  @ ((1 GREATER 2) NOT_EQUAL 3)
-            1 & 2 ^ 3 | 4               @ (((1 BIT_AND 2) BIT_XOR 3) BIT_OR 4)
-            1 && 2 || 3 && 4            @ ((1 AND_THEN 2) OR_ELSE (3 AND_THEN 4))
+            1 & 2 ^ 3 | 4               @ (1 BIT_AND ((2 BIT_XOR 3) BIT_OR 4))
+            1 ^ 2 >> 3                  @ (1 BIT_XOR (2 SHIFT_RIGHT 3))
+            1 && 2 || 3 && 4            @ (1 AND_THEN (2 OR_ELSE 3) AND_THEN 4)
+            1 || 2 & 3                  @ (1 OR_ELSE (2 BIT_AND 3))
             1 ? 2 : 3                   @ {1 -> 2, else 3}
             1 ? 2 : 3 ? 4 : 5           @ {1 -> 2, 3 -> 4, else 5}
             1 ? 2 ? 3 : 4 : 5           @ {1 -> {2 -> 3, else 4}, else 5}
@@ -118,7 +124,7 @@ class ModelContentTest {
         Description description = Sample.load(Sample.withDefinitions("""
                 alias A int16{ns=-1}{q=0.5:o=3}{d=hex}{min=1:max=4}{max=9:byte_order=little_endian};
                 alias B float32{tef=this * 2:decoder=decoder_utf8};
-                alias C int8{d=x:tei=this}{d=%d:min=5}{byte_order=as_host:decoder=nil}{d=:max=6};
+                alias C int8{tei=this:d=x:o=1}{min=5:d=%d:max=7}{max=6}{byte_order=as_host:decoder=nil}{d=:max=8};
                 """)).description();
         Specifications first = alias(description, "A").specifications();
         assertEquals("-1", show(first.noStatement()));
@@ -370,7 +376,7 @@ class ModelContentTest {
         }
         assertEquals(Optional.of(new BasicType(BasicType.Kind.UNSIGNED, 8)), BasicType.of("uchar"));
         assertEquals(Optional.of(new BasicType(BasicType.Kind.SIGNED, 8)), BasicType.of("schar"));
-        assertEquals(Optional.of(new BasicType(BasicType.Kind.CHARACTER, 8)), BasicType.of("char"));
+        assertEquals(Optional.of(new BasicType(BasicType.Kind.SIGNED, 8)), BasicType.of("char"));
         assertEquals(Optional.of(new BasicType(BasicType.Kind.SKIPPED, 8)), BasicType.of("spare"));
         assertEquals(Optional.of(new BasicType(BasicType.Kind.SKIPPED, 0)), BasicType.of("padding_bits"));
         for (String name : List.of("raw", "subproto", "insproto")) {

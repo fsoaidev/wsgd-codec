@@ -56,6 +56,8 @@ final class Descriptions {
             bitfield16 Bits { uint4{q=2:max=6} a; Small b; bool1 c; uint2 ""; uint5{ns=31} d; }
             alias Two uint16{q=2:ns=0xffff};
             alias Three Two{o=0.5}{min=1:max=9};
+            alias Points Point[2];
+            alias Pairs Two[2];
             struct Double { Empty a; Empty b; }
             struct Four { Double a; Double b; }
             """;
@@ -71,6 +73,7 @@ final class Descriptions {
             "int8{q=0.5:o=-4}", "int64{q=9223372036854775807}", "uint8{min=1:max=2}{min=9}", "float32{ns=0:max=1}",
             "uint16{byte_order=little_endian}", "Point{byte_order=little_endian}", "uint12{byte_order=big_endian}",
             "subproto(1)", "struct { uint8 z; }", "bitfield8 { uint5 h; }", "bitfield32 { uint32 h; }",
+            "Kind{max=1}", "Wide{ns=1:min=2}", "Three{max=2}", "Points", "Pairs",
             "uint8{tei=this}", "raw(*)", "Other(kind)"
     };
 
@@ -80,7 +83,7 @@ final class Descriptions {
     };
 
     /** Names of fields. */
-    private static final String[] NAMES = {"a", "b", "x", "kind", "\"\""};
+    private static final String[] NAMES = {"a", "b", "x", "kind", "\"\"", "if", "global"};
 
     /** Statements that are not fields. */
     private static final String[] COMMANDS = {
@@ -89,7 +92,12 @@ final class Descriptions {
             "Header header;", "var uint8 w = kind * 2;", "if (kind > 1) { uint8 a; } else { int16 b; }",
             "set kind = 3;", "switch (kind) { case 1 : uint8 a; default : Point p; }", "if (size > 3) { uint8 c; }",
             "switch_expr { case (kind < 1) : uint8 b; case (kind + size == 7) : }", "Later l;", "Other(kind + 1) o;",
-            "var int64 s = size - 2;", "var Two t = kind; if (t > 2) { char d; }"
+            "var int64 s = size - 2;", "while (kind > 0) { uint8 kind; }",
+            "do { uint8 a; if (a == 3) { break; } } while (a);", "loop_size_bytes size { Point p; }",
+            "loop_size_bits kind * 8 { uint8 a; if (a) { continue; } int16 b; }", "while (1) { }",
+            "uint4 u; string t; uint4 v;",
+            "loop_size_bytes 3 { uint8 x; loop_size_bytes x { char c; } }", "do { string q; } while (q != \"\");",
+            "var Two t = kind; if (t > 2) { char d; }"
     };
 
     /** Values of the cases of a switch. */
@@ -98,12 +106,18 @@ final class Descriptions {
             "case Limits::one :", "case Limits::many :", "case \"a\" :", "default :"
     };
 
+    /** What decides of the byte order of the content, after the identifier. */
+    private static final String[] ORDERS = {
+            "", "", "byte_order little_endian; ", "if (kind > 1) { byte_order little_endian; } "
+    };
+
     /** What precedes the identifier in the header, without moving it. */
     private static final String[] PLAIN_STARTS = {"", "byte_order little_endian; "};
 
     /** What precedes the identifier in the header. */
     private static final String[] HEADER_STARTS = {
-            "", "", "byte_order little_endian; ", "uint8 pre; if (pre > 1) { uint8 pad; } "
+            "", "", "byte_order little_endian; ", "uint8 pre; if (pre > 1) { uint8 pad; } ",
+            "uint8 pre; loop_size_bytes pre { uint8 pad; } "
     };
 
     /** Limits low enough to be reached often. */
@@ -196,6 +210,7 @@ final class Descriptions {
                 .append("struct Header { ").append(data.pickValue(starts))
                 .append(data.pickValue(new String[] {"uint8", "int8", "Kind", "Wide", "char", "bool8", "uint8{q=2}"}))
                 .append(" kind; ")
+                .append(data.pickValue(ORDERS))
                 .append(data.pickValue(new String[] {"uint8", "int16", "uint8{q=0.5}", "int64", "uint8{ns=3:q=2}"}))
                 .append(" size; ")
                 .append(data.pickValue(new String[] {"string", "raw(1)", "float32", "uint4", "spare", "uint8[2]"}))

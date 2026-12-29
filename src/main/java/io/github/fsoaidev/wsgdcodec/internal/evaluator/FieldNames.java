@@ -46,6 +46,25 @@ public final class FieldNames {
     }
 
     /**
+     * Leaves out the indexes of a name.
+     *
+     * @param name a name, as the keys write it
+     * @return the name of the arrays alone
+     */
+    public static String withoutIndexes(String name) {
+        StringBuilder kept = new StringBuilder();
+        boolean isIndex = false;
+        for (int at = 0; at < name.length(); at++) {
+            isIndex |= name.charAt(at) == '[';
+            if (!isIndex) {
+                kept.append(name.charAt(at));
+            }
+            isIndex &= name.charAt(at) != ']';
+        }
+        return kept.toString();
+    }
+
+    /**
      * Writes a name as the keys do, without calculating anything.
      *
      * @param reference the name, whose indexes must be plain numbers

@@ -114,7 +114,7 @@ final class LayoutBuilder {
         SourceText header = require("MSG_HEADER_TYPE");
         String headerType = typeName(header);
         TypeShape headerShape = context.registry().useType(headerType, header.start());
-        if (headerShape.category() != TypeShape.Category.STRUCT
+        if (headerShape.isArray() || headerShape.category() != TypeShape.Category.STRUCT
                 && headerShape.category() != TypeShape.Category.BITFIELD) {
             throw Problems.invalid("the header must be a struct or a bitfield", header.start());
         }
@@ -190,8 +190,9 @@ final class LayoutBuilder {
      */
     private String globalType(SourceText value) {
         String name = typeName(value);
-        String root = context.registry().useType(name, value.start()).root();
-        if (!(context.registry().findType(root).orElse(null) instanceof TypeDefinition.Structure type)) {
+        TypeShape shape = context.registry().useType(name, value.start());
+        if (shape.isArray() || !(context.registry().findType(shape.root()).orElse(null)
+                instanceof TypeDefinition.Structure type)) {
             throw Problems.invalid("the global data must be a struct", value.start());
         }
         for (Statement one : type.body()) {
@@ -269,6 +270,9 @@ final class LayoutBuilder {
         Optional<Expression> argument = Optional.ofNullable(syntax.expression())
                 .map(new ExpressionBuilder(value, context)::build);
         argument.ifPresent(one -> checkHeader(one, headerFields));
+        if (shape.isArray()) {
+            throw Problems.invalid("the main type cannot be an array", value.start());
+        }
         switch (shape.category()) {
             case STRUCT, BITFIELD -> {
                 if (argument.isPresent()) {

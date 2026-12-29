@@ -41,6 +41,7 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TextCo
 import io.github.fsoaidev.wsgdcodec.internal.loader.parser.SourceText;
 import io.github.fsoaidev.wsgdcodec.internal.model.ConstantDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.FunctionDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.FunctionDefinition.Direction;
 import io.github.fsoaidev.wsgdcodec.internal.model.FunctionDefinition.Parameter;
@@ -171,7 +172,7 @@ public final class DefinitionBuilder {
      */
     private TypeDefinition.Enumeration base(String name, SourceLocation location) {
         TypeShape shape = registry.useType(name, location);
-        if (shape.category() != TypeShape.Category.ENUM) {
+        if (shape.category() != TypeShape.Category.ENUM || shape.isArray()) {
             throw Problems.invalid(Problems.quoted(name) + " is not an enum", location);
         }
         if (!(registry.findType(shape.root()).orElse(null) instanceof TypeDefinition.Enumeration base)) {
@@ -322,7 +323,8 @@ public final class DefinitionBuilder {
      */
     private void constant(ConstDefinitionContext syntax, SourceLocation location) {
         String type = syntax.IDENTIFIER().getText();
-        if (!registry.useType(type, location).isSimple()) {
+        TypeShape shape = registry.useType(type, location);
+        if (!shape.isSimple() || shape.isArray()) {
             throw Problems.invalid("a constant cannot have the type " + Problems.quoted(type), location);
         }
         Expression value = expressions.buildWithoutFields(syntax.expression());
@@ -374,10 +376,12 @@ public final class DefinitionBuilder {
                 throw Problems.invalid("a default value is needed after a parameter that has one", location);
             }
             needsDefault = one.expression() != null;
-            registry.declareField(name, location);
+            remarks.checkName(name, location);
             Direction direction = one.IN() != null ? Direction.IN
                     : one.OUT() != null ? Direction.OUT : Direction.IN_OUT;
-            parameters.add(new Parameter(direction, types.parameter(one.typeUse()), name,
+            FieldType.Named type = types.parameter(one.typeUse());
+            registry.declareField(name, !type.dimensions().isEmpty());
+            parameters.add(new Parameter(direction, type, name,
                     Optional.ofNullable(one.expression()).map(expressions::build)));
         }
         return parameters;

@@ -73,6 +73,13 @@ If no expression uses it, nothing changes: the length is computed (ADR 0003). Th
 holds when only variables use it, and no branch depends on them: they are not written, so
 the bytes stay the same.
 
+**Loops.** The condition alone decides the number of iterations, as for a reader.
+
+| Map | Encoding |
+|---|---|
+| A value is missing for an iteration that runs | Its default is written, as for any missing value |
+| A value is given for an iteration that does not run | It is not written: `WARNING` `UNUSED_KEY` |
+
 **`loop_size_bytes` and `loop_size_bits`.** Version 0.4.0 encodes such a loop when its size
 is constant, or uses fields that the map gives. Iterations go on until the size is
 reached, as when decoding.
@@ -81,10 +88,10 @@ reached, as when decoding.
 |---|---|---|
 | The size is reached exactly | Normal end | Normal end |
 | The last iteration goes past the size | The iteration ends, with a `WARNING` (AMB-50) | `LENGTH_INCONSISTENT` |
-| The map has iterations beyond the size | | `LENGTH_INCONSISTENT` |
-| The size comes from a field without value | | `LENGTH_REQUIRED` |
+| The map has iterations beyond the size | | They are not written: `WARNING` `UNUSED_KEY` |
+| The size comes from a field without value, directly or through variables | | `LENGTH_REQUIRED` |
 | `break` leaves before the size | Normal end | Normal end, the size is not checked |
-| The size is negative | `EVALUATION_FAILED` | `EVALUATION_FAILED` |
+| The size is negative, or not a whole number | `EVALUATION_FAILED` | `EVALUATION_FAILED` |
 
 Version 0.5.0 computes the size from the iterations. What version 0.4.0 accepts keeps the
 same result.
@@ -96,14 +103,16 @@ bits, but not its key.
 
 | Header | Encoding |
 |---|---|
-| The identifier comes after a condition, or inside one | The map gives it, with its usual key |
+| The identifier comes after a condition or a loop, or inside a condition | The map gives it, with its usual key |
 | Several fields have its name, and none is inside a condition | The last one is the identifier, as for a reader |
 | Several fields have its name, and one is inside a condition | `UNSUPPORTED_CONSTRUCT` |
 | The content does not use the header type, and has conditions of its own | `UNSUPPORTED_CONSTRUCT` |
-| The total length comes after a condition | `UNSUPPORTED_CONSTRUCT`, in version 0.4.0 |
+| The identifier is inside a loop | `UNSUPPORTED_CONSTRUCT` |
+| The total length comes after a condition or a loop | `UNSUPPORTED_CONSTRUCT`, in version 0.4.0 |
 
 Once the message is written, the encoder reads its header again. If a reader would choose
 another content, or could not choose, encoding fails with `IDENTIFIER_REQUIRED`.
 
 Project owner decision: points validated on 2026-12-29 for version 0.4.0. The rule for the
-identifier was changed the same day, on a proposal of the project owner.
+identifier was changed the same day, on a proposal of the project owner, who also validated
+the rules for the iterations that are missing from the map, or that it has in excess.

@@ -153,6 +153,7 @@ class TotalLengthEncodingTest {
             uint8 kind; bitfield16 { uint4 a; uint8 size; } f; | size | Header h; | h.f.a=5 | `000035 | `
             uint8 kind; string t; uint8 size; | size | Header h; | h.t='ab'            | `0061620005 | `
             uint8 size; uint8[2] row; | row[1] | Header h; | h.row[0]=9                | `000903 | `
+            uint8 kind; bool8 size; uint8 a; | size | Header h; | h.a=5                | `000305 | `
             uint8 kind; uint8 size; | size | Header h; uint3 a; | a=7                  | `0003e0 | `
             """)
     void computesAnyField(String header, String length, String content, String values, String expected) {
@@ -178,20 +179,17 @@ class TotalLengthEncodingTest {
             uint8                | size + 9            | 1
             uint8                | size + size         | 1
             Small                | size                | 254
-            bool8                | size                | 1
             uint8                | size + 9223372036854775807 + 9223372036854775807 - 9223372036854775807 | 1
             """)
     void refusesImpossibleLengths(String type, String length, int size) {
         WsgdCodec codec = codec("Body", length, "enum8 Small { one 1 } struct Header { uint8 kind; " + type
                 + " size; } struct Body { Header h; raw(" + size + ") data; }");
         for (Map<String, Object> values : List.of(Map.<String, Object>of(), Map.<String, Object>of("h.size", 1))) {
-            if (!type.equals("bool8") || values.isEmpty()) {
-                EncodeException error = assertThrows(EncodeException.class,
-                        () -> codec.encode(values, ByteBuffer.allocate(300)));
-                assertEquals(ErrorCode.LENGTH_INCONSISTENT, error.code());
-                assertEquals("h.size@8", error.key().orElseThrow() + "@" + error.bitOffset().orElseThrow());
-                assertEquals(5, error.location().orElseThrow().line());
-            }
+            EncodeException error = assertThrows(EncodeException.class,
+                    () -> codec.encode(values, ByteBuffer.allocate(300)));
+            assertEquals(ErrorCode.LENGTH_INCONSISTENT, error.code());
+            assertEquals("h.size@8", error.key().orElseThrow() + "@" + error.bitOffset().orElseThrow());
+            assertEquals(5, error.location().orElseThrow().line());
         }
     }
 

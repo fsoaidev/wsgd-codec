@@ -52,7 +52,7 @@ class IncludeTest {
     void loadsTypesFromEveryFile() {
         DescriptionSource source = Sample.source(Map.of(
                 Sample.PROTOCOL_FILE, PROTOCOL + "include \"parts/base.fdesc\";\ninclude body.fdesc ;",
-                "parts/base.fdesc", "include parts/more.fdesc;\n" + Sample.PRELUDE,
+                "parts/base.fdesc", "include more.fdesc;\n" + Sample.PRELUDE,
                 "parts/more.fdesc", "struct More { int8 a; }",
                 "body.fdesc", "struct Body { Header header; More more; }"));
         assertEquals(List.of("More", "Weather", "Point", "Header", "Body"),
@@ -78,6 +78,15 @@ class IncludeTest {
                 "a.fdesc", "include a.fdesc;"));
         assertEquals(ErrorCode.INCLUDE_CYCLE, one.code());
         assertEquals(Optional.of(new SourceLocation("a.fdesc", 1, 1)), one.location());
+    }
+
+    /** A cycle is found when the names go through other folders. */
+    @Test
+    void reportsCyclesThroughFolders() {
+        CodecFailure failure = failure(Map.of(Sample.PROTOCOL_FILE, PROTOCOL + "include sub/a.fdesc;",
+                "sub/a.fdesc", "include ../sub/a.fdesc;"));
+        assertEquals(ErrorCode.INCLUDE_CYCLE, failure.code());
+        assertEquals(Optional.of(new SourceLocation("sub/a.fdesc", 1, 1)), failure.location());
     }
 
     /** A missing file is reported at its include. */
@@ -140,15 +149,6 @@ class IncludeTest {
         assertEquals(Optional.of(Limit.TEXT_NESTING), failure.limit());
         assertEquals("E19", text.substring(text.indexOf("enum8 E20 as ") + 13).replace(";\n", ""));
         assertEquals(Sample.PRELUDE.lines().count() + 20, failure.location().orElseThrow().line());
-    }
-
-    /** A description without byte order loads with a warning, placed in the protocol file (AMB-10). */
-    @Test
-    void warnsWithoutByteOrder() {
-        List<Diagnostic> kept = Sample.load(Sample.withContent("byte_order big_endian;")
-                .replaceFirst("byte_order big_endian;", "")).diagnostics().kept();
-        assertEquals(List.of(DiagnosticCode.BYTE_ORDER_NOT_STATED), kept.stream().map(Diagnostic::code).toList());
-        assertEquals(Optional.of(new SourceLocation(Sample.PROTOCOL_FILE, 1, 1)), kept.getFirst().location());
     }
 
     /** Commands that stand outside the types are reached when loading (EXC-02, EXC-03). */

@@ -59,7 +59,7 @@ class TransformationTest {
             float32{max=1} a; | 7f c0 00 00 | `a=NaNd | OUT a@0`
             float32{max=1} a; | ff 80 00 00 | `a=-Infinityd | `
             int64{max=9007199254740992.0} a; | 00 20 00 00 00 00 00 01 | `a=9007199254740993 | OUT a@0`
-            Steps a; Steps{q=3} b; Steps{min=9} c; | 01 02 03 | `a=2, b=6, c=6 | OUT a@0, OUT c@16`
+            Steps a; Steps{q=3} b; Steps{min=9} c; | 01 02 03 | `a=2, b=6, c=6 | OUT a@0`
             """)
     void transformsThenChecks(String content, String message, String expected) {
         String definitions = "byte_order big_endian; alias Two uint8{q=2}; alias Steps Two{min=4:max=6};";
@@ -107,7 +107,7 @@ class TransformationTest {
         for (String specifications : new String[] {"{q=2}", "{o=1}"}) {
             DecodeException error = assertThrows(DecodeException.class, () ->
                     Message.codec("struct Body { int64" + specifications + " a; }")
-                            .decode(Message.bytes("7f ff ff ff ff ff ff ff")));
+                            .decode(Message.bytes("ff ff ff ff ff ff ff 7f")));
             assertEquals(ErrorCode.ARITHMETIC_OVERFLOW, error.code());
             assertEquals(Optional.of("a"), error.key());
         }

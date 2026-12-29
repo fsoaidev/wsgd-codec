@@ -176,7 +176,7 @@ final class ConstructSamples {
             inStruct("F-42", "scopedName",
                     "var string s = system::os; if (system::bits == 64) { } set s = system::osbits;"),
             inStruct("F-43", "scopedName", "var string s = shark::plugin_dir;"),
-            inStruct("F-44", "binaryOperation", """
+            inStruct("F-44", "operator", """
                     var int64 r = a ** 2 * b / c % d + e - f << 1 >> 2;
                     var bool8 t = a < b && c <= d || e > f && g >= h || i == j && k != l;
                     var int32 u = ~a & b ^ c | !d; var int32 v = a ? b : c ? d ? 1 : 2 : - -3;

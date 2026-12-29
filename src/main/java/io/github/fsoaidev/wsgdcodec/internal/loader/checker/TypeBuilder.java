@@ -15,7 +15,11 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.option.Limit;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.DimensionContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TypeArgumentContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TypeUseContext;
@@ -24,6 +28,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,6 +46,9 @@ final class TypeBuilder {
     /** Receives the diagnostics. */
     private final Remarks remarks;
 
+    /** Highest number of dimensions that aliases can add up. */
+    private final long maximumNesting;
+
     /**
      * Creates a builder for one text.
      *
@@ -51,6 +59,7 @@ final class TypeBuilder {
         this.expressions = expressions;
         this.registry = context.registry();
         this.remarks = context.remarks();
+        this.maximumNesting = context.options().limit(Limit.TEXT_NESTING);
     }
 
     /**
@@ -131,12 +140,11 @@ final class TypeBuilder {
      */
     Checked alias(TypeUseContext syntax) {
         Checked checked = build(syntax, find(syntax));
-        if (!checked.type().dimensions().isEmpty()) {
-            throw Problems.invalid("an alias cannot name an array", expressions.locate(syntax));
+        TypeShape shape = checked.shape().withDimensions(checked.type().dimensions());
+        if (!checked.type().specifications().ranges().isEmpty()) {
+            shape = shape.withRanges();
         }
-        return checked.type().argument().isEmpty()
-                ? checked
-                : new Checked(checked.type(), checked.shape().withArgument());
+        return new Checked(checked.type(), checked.type().argument().isEmpty() ? shape : shape.withArgument());
     }
 
     /**
@@ -171,10 +179,21 @@ final class TypeBuilder {
                 .map(one -> argument(one, shape));
         Specifications specifications =
                 new SpecificationsBuilder(expressions, remarks, shape).build(syntax.attributes());
+        if (shape.hasRanges() && !specifications.ranges().isEmpty()) {
+            remarks.add(DiagnosticCode.IGNORED_SPECIFICATION,
+                    "these ranges have no effect: those of the alias apply", expressions.locate(syntax));
+        }
+        // Those of the field come first: it is an array of what the alias names (AMB-34).
+        List<Extent> dimensions = new ArrayList<>(dimensions(syntax.dimension()));
+        dimensions.addAll(shape.dimensions());
+        // Aliases of aliases add up: their sum is bounded, as any nesting.
+        if (shape.isArray() && dimensions.size() > maximumNesting) {
+            throw CodecFailure.because(ErrorCode.LIMIT_EXCEEDED,
+                    "aliases give more than " + maximumNesting + " dimensions to an array")
+                    .limit(Limit.TEXT_NESTING).location(expressions.locate(syntax)).build();
+        }
         return new Checked(
-                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications,
-                        dimensions(syntax.dimension())),
-                shape);
+                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications, dimensions), shape);
     }
 
     /**

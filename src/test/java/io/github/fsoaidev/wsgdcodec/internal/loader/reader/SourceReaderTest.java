@@ -44,6 +44,8 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Reads texts from a source, and reports what goes wrong (FR-CFG-005, QR-SEC-002, ADR 0023).
@@ -78,6 +80,25 @@ class SourceReaderTest {
         assertEquals(DiagnosticCode.MALFORMED_TEXT, kept.getFirst().code());
         // The plant counts for one character.
         assertEquals(Optional.of(new SourceLocation("a.fdesc", 2, 5)), kept.getFirst().location());
+    }
+
+    /**
+     * The name of an included file is a path from the folder of the file that includes it (AMB-18).
+     *
+     * @param written the name written
+     * @param includer the file that includes it
+     * @param expected the name from the root
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "b.fdesc, a.wsgd, b.fdesc", "sub/b.fdesc, a.wsgd, sub/b.fdesc", "b.fdesc, sub/a.fdesc, sub/b.fdesc",
+        "../b.fdesc, sub/a.fdesc, b.fdesc", "./b.fdesc, sub/./a.fdesc, sub/b.fdesc", "../b.fdesc, a.wsgd, ../b.fdesc",
+        "../../b.fdesc, sub/a.fdesc, ../b.fdesc", "../../b.fdesc, ../a.fdesc, ../../../b.fdesc",
+        "b.fdesc, sub\\a.fdesc, sub\\b.fdesc", "/b.fdesc, sub/a.fdesc, /b.fdesc", "\\b.fdesc, sub/a.fdesc, \\b.fdesc",
+        "C:/b.fdesc, sub/a.fdesc, C:/b.fdesc"
+    })
+    void resolvesNames(String written, String includer, String expected) {
+        assertEquals(expected, SourceReader.resolve(written, includer));
     }
 
     /** A character cut by the end of the file is malformed too. */

@@ -111,4 +111,15 @@ machine" cannot be told apart. The library uses little endian everywhere, so tha
 result is the same on every machine. Expressions with three operators or more follow the
 ranks found with two.
 
+**Encoding a header that changes the order.** The main type starts with the order that the
+header leaves (AMB-30), and reads the header again with it. If a condition of the header
+decides of this order, the encoder writes the message apart with each order, and keeps the
+one that a reader of the result finds. With some values, neither suits: encoding fails with
+`UNSUPPORTED_CONSTRUCT`. Two different messages can then also give the same map, so that
+encoding gives back one of the two.
+
+**Charsets.** WSGD compares the bytes of a description with those of a message. The library
+does the same as long as the charset of the description and the one of the strings are the
+same, which is the default. A caller who changes one should change the other.
+
 Project owner decision: D34.

@@ -43,9 +43,7 @@ public record ValueReader(PreparedDescription description, BitReader reader) {
         }
         BasicType.Kind kind = type.basic().orElseThrow().kind();
         Converted value;
-        if (kind == BasicType.Kind.CHARACTER) {
-            value = description.texts().text(reader.readBytes(1));
-        } else if (kind == BasicType.Kind.TEXT) {
+        if (kind == BasicType.Kind.TEXT) {
             value = text(type);
         } else {
             value = new Converted(reader.readBytes(PlainValues.size(type.argument().orElseThrow())), List.of());
@@ -63,9 +61,12 @@ public record ValueReader(PreparedDescription description, BitReader reader) {
         boolean endsAtLine = type.endsAtLine();
         if (type.argument().isPresent()) {
             return description.texts().fixedSizeText(
-                    reader.readBytes(PlainValues.size(type.argument().get())), endsAtLine);
+                    reader.readTextBytes(PlainValues.size(type.argument().get())), endsAtLine);
         }
-        byte[] bytes = reader.readBytes(reader.countBytesBefore(0, endsAtLine ? '\n' : 0));
+        byte[] bytes = reader.readTextBytes(reader.countBytesBefore(0, endsAtLine ? '\n' : 0));
+        if (reader.remaining() < Byte.SIZE) {
+            return description.texts().unterminatedText(bytes);
+        }
         boolean endsWithLine = !reader.skip(Byte.SIZE);
         return description.texts().text(endsWithLine ? TextConverter.withoutCarriageReturn(bytes) : bytes);
     }

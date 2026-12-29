@@ -18,19 +18,17 @@ package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ArgumentsContext;
-import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.BinaryOperationContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ConstantValueContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ExpressionContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.FloatValueContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.IntegerValueContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.NestedValueContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.OperationContext;
-import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.PowerContext;
+import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.OperatorContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ReferenceContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ReferenceValueContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ScopedNameContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.SignedValueContext;
-import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.SimpleOperationContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TextContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TextValueContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.ValueContext;
@@ -43,12 +41,12 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Expression.Link;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression.Segment;
 import io.github.fsoaidev.wsgdcodec.internal.model.Operator;
 import java.math.BigInteger;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
@@ -146,53 +144,45 @@ final class ExpressionBuilder {
     /**
      * Builds the operators of an expression.
      *
-     * <p>The syntax is a tree that leans to the left, as deep as the expression is long. It is followed by a loop,
-     * so that a long expression does not exhaust the stack.
+     * <p>The operators are grouped one priority after the other, the tightest first. Only loops are used, so that a
+     * long expression does not exhaust the stack.
      *
      * @param syntax the operation
      * @return the expression
      */
     private Expression operation(OperationContext syntax) {
-        Deque<BinaryOperationContext> spine = new ArrayDeque<>();
-        OperationContext current = syntax;
-        while (current instanceof BinaryOperationContext binary) {
-            spine.push(binary);
-            current = binary.operation(0);
+        List<Expression> operands = new ArrayList<>();
+        for (SignedValueContext operand : syntax.signedValue()) {
+            operands.add(signedValue(operand));
         }
-        if (!(current instanceof SimpleOperationContext start)) {
-            throw new IllegalStateException("the grammar has another form of operation");
+        List<Operator> operators = new ArrayList<>();
+        SortedSet<Integer> priorities = new TreeSet<>();
+        for (OperatorContext one : syntax.operator()) {
+            Operator operator = Operator.of(one.getText());
+            operators.add(operator);
+            priorities.add(operator.priority());
         }
-        SourceLocation location = locate(syntax);
-        Expression first = power(start.power());
-        List<Link> links = new ArrayList<>();
-        for (BinaryOperationContext binary : spine) {
-            Operator operator = Operator.of(binary.getChild(1).getText());
-            if (!links.isEmpty() && links.getLast().operator().priority() != operator.priority()) {
-                first = new Chain(first, links, location);
-                links = new ArrayList<>();
+        for (int priority : priorities) {
+            List<Expression> grouped = new ArrayList<>();
+            List<Operator> remaining = new ArrayList<>();
+            int next = 0;
+            while (next < operands.size()) {
+                Expression first = operands.get(next);
+                List<Link> links = new ArrayList<>();
+                while (next < operators.size() && operators.get(next).priority() == priority) {
+                    links.add(new Link(operators.get(next), operands.get(next + 1)));
+                    next++;
+                }
+                grouped.add(links.isEmpty() ? first : new Chain(first, links, first.location()));
+                if (next < operators.size()) {
+                    remaining.add(operators.get(next));
+                }
+                next++;
             }
-            links.add(new Link(operator, operation(binary.operation(1))));
+            operands = grouped;
+            operators = remaining;
         }
-        return links.isEmpty() ? first : new Chain(first, links, location);
-    }
-
-    /**
-     * Builds a value and its powers.
-     *
-     * @param syntax the value
-     * @return the expression
-     */
-    private Expression power(PowerContext syntax) {
-        List<SignedValueContext> operands = syntax.signedValue();
-        Expression first = signedValue(operands.getFirst());
-        if (operands.size() == 1) {
-            return first;
-        }
-        List<Link> links = new ArrayList<>();
-        for (SignedValueContext operand : operands.subList(1, operands.size())) {
-            links.add(new Link(Operator.POWER, signedValue(operand)));
-        }
-        return new Chain(first, links, locate(syntax));
+        return operands.getFirst();
     }
 
     /**
@@ -325,10 +315,7 @@ final class ExpressionBuilder {
             remarks.unsupported(first, location);
         } else {
             int known = 0;
-            if (BuiltIns.GLOBAL.equals(first)) {
-                if (segments.size() == 1) {
-                    throw Problems.invalid("a name must follow 'global'", location);
-                }
+            if (BuiltIns.GLOBAL.equals(first) && segments.size() > 1) {
                 registry.use(Registry.Use.GLOBAL, segments.get(1).name(), location);
                 known = 2;
             } else if (BuiltIns.LOCAL_VALUES.contains(first)) {

@@ -170,8 +170,8 @@ public final class ExpressionEvaluator {
         if (kind == Operator.AND_THEN || kind == Operator.OR_ELSE) {
             return logical(chain, kind == Operator.OR_ELSE);
         }
-        if (kind == Operator.POWER) {
-            return powers(chain);
+        if (kind.isFromRight()) {
+            return fromRight(chain);
         }
         Object result = evaluate(chain.first());
         for (Link link : chain.links()) {
@@ -202,21 +202,21 @@ public final class ExpressionEvaluator {
     }
 
     /**
-     * Applies powers, from the right (AMB-27).
+     * Applies operators that group from the right (AMB-11, AMB-27). The values are calculated from the left.
      *
      * @param chain the values
      * @return the result
      */
-    private Object powers(Expression.Chain chain) {
-        List<Object> bases = new ArrayList<>();
-        bases.add(evaluate(chain.first()));
+    private Object fromRight(Expression.Chain chain) {
+        List<Object> values = new ArrayList<>();
+        values.add(evaluate(chain.first()));
         for (Link link : chain.links()) {
-            bases.add(evaluate(link.operand()));
+            values.add(evaluate(link.operand()));
         }
-        Object result = bases.removeLast();
+        Object result = values.removeLast();
         for (Link link : chain.links().reversed()) {
             limits.countStep(0);
-            result = Operations.binary(Operator.POWER, bases.removeLast(), result, link.operand().location());
+            result = Operations.binary(link.operator(), values.removeLast(), result, link.operand().location());
         }
         return result;
     }

@@ -294,7 +294,7 @@ class EncodingContractTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            while (a) { uint8 b; } | a loop
+            break; | a 'break'
             uint8[a] b; | a size
             uint8[*] b; | a size
             raw(*) b; | a size
@@ -322,9 +322,8 @@ class EncodingContractTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             byte_order little_endian; uint12 b; | UNSUPPORTED_BYTE_ORDER
-            uint4 a; byte_order little_endian; uint16 b; | UNSUPPORTED_BYTE_ORDER
+            uint4 a; byte_order little_endian; uint15 b; | UNSUPPORTED_BYTE_ORDER
             uint4 a; raw(1) b; | UNSUPPORTED_CONSTRUCT
-            uint4 a; string b; | UNSUPPORTED_CONSTRUCT
             """)
     void refusesWrongPositions(String content, ErrorCode code) {
         EncodeException error = assertThrows(EncodeException.class,

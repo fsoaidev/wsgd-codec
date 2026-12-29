@@ -66,7 +66,7 @@ final class HeaderCheck implements FieldHandler {
         this.reader = BitReader.of(message);
         this.description = description;
         this.fields = new ValueReader(description, reader);
-        this.walker = new ContentWalker(description, this);
+        this.walker = new ContentWalker(description, this, description.firstOrder());
         this.header = description.header();
     }
 
@@ -75,8 +75,9 @@ final class HeaderCheck implements FieldHandler {
      *
      * @param selection how a reader chooses the content, if there is a choice
      * @param written the content that was written, if there is a choice
+     * @return the byte order in effect at the end of the header, with which a reader starts the content (AMB-30)
      */
-    void run(Optional<Selection> selection, Optional<SwitchTable.Choice> written) {
+    ByteOrder run(Optional<Selection> selection, Optional<SwitchTable.Choice> written) {
         try {
             walker.walk(header);
         } catch (CodecFailure failure) {
@@ -91,6 +92,7 @@ final class HeaderCheck implements FieldHandler {
             throw CodecFailure.because(ErrorCode.IDENTIFIER_REQUIRED,
                     "a reader of the header would not find the identifier of this message").build();
         }
+        return walker.order();
     }
 
     /**
@@ -184,6 +186,16 @@ final class HeaderCheck implements FieldHandler {
     @Override
     public Seen variable(ResolvedType type, FieldValue value) {
         return new Seen("", null, 0);
+    }
+
+    /**
+     * Tells how much is read.
+     *
+     * @return the number of bits
+     */
+    @Override
+    public long position() {
+        return reader.position();
     }
 
     /** Has no effect: the content reports its own switches. */

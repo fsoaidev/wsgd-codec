@@ -52,7 +52,7 @@ class ValueEncodingTest {
             big    | float32 f;                     | f=1.5d            | `3fc00000 | `
             little | float64 f;                     | f=-2.0d           | `00000000000000c0 | `
             big    | bool8 a; bool16 b; bool8 c;    | a=true, b=true, c=false | `01000100 | `
-            big    | char c; uint8 n;               | c='A', n=1        | `4101 | `
+            big    | char c; uint8 n;               | c=65, n=1         | `4101 | `
             big    | string s; uint8 n;             | s='ab', n=1       | `61620001 | `
             big    | string(4) s; uint8 n;          | s='ab', n=1       | `6162000001 | `
             big    | string_nl s; uint8 n;          | s='ab', n=1       | `61620a01 | `
@@ -162,7 +162,9 @@ class ValueEncodingTest {
             string(2)                    | 'abc'    | VALUE_DOES_NOT_FIT
             string(2)                    | 1        | WRONG_VALUE_TYPE
             string                       | <00>     | WRONG_VALUE_TYPE
-            char                         | 'ab'     | VALUE_DOES_NOT_FIT
+            char                         | 'a'      | WRONG_VALUE_TYPE
+            char                         | 128      | VALUE_DOES_NOT_FIT
+            char                         | -1       | ff
             raw(2)                       | <01>     | VALUE_DOES_NOT_FIT
             raw(1)                       | 'a'      | WRONG_VALUE_TYPE
             Kind                         | 'one'    | 01

@@ -84,6 +84,9 @@ final class FieldFinder implements FieldHandler {
     /** Number of conditions whose contents are being searched. */
     private int openBranches;
 
+    /** Number of loops whose contents are being searched. */
+    private int openLoops;
+
     /** Ranks of the fields wanted that were met. */
     private final Set<Integer> met = new HashSet<>();
 
@@ -179,7 +182,7 @@ final class FieldFinder implements FieldHandler {
      * Compares a field with those wanted. It hides those that precede it: a reader would take it instead of them.
      *
      * <p>If a condition decides whether one of several fields is there, only a message tells which one a reader takes,
-     * and which key it has: none is kept.
+     * and which key it has: none is kept. The same holds for a field in a loop.
      *
      * @param field the field
      * @param isPlaced true if it is in the message, false for a variable
@@ -192,7 +195,7 @@ final class FieldFinder implements FieldHandler {
                 if (openBranches > 0) {
                     metInBranch.add(index);
                 }
-                if (isPlaced && (isFirst || !metInBranch.contains(index))) {
+                if (isPlaced && openLoops == 0 && (isFirst || !metInBranch.contains(index))) {
                     found.put(index, field);
                 } else {
                     found.remove(index);
@@ -239,22 +242,29 @@ final class FieldFinder implements FieldHandler {
     }
 
     /**
-     * Goes after a condition: from here on, the places depend on it.
+     * Goes after a condition or a loop: from here on, the places depend on it.
      *
-     * @param place statement of the condition
+     * @param place its statement
+     * @param isLoop true for a loop
      */
     @Override
-    public void openBranches(Optional<SourceLocation> place) {
+    public void openBranches(Optional<SourceLocation> place, boolean isLoop) {
         texts.append(bits).append(FieldPlace.CONDITION).append(place);
         bits = 0;
         isConditional = true;
         openBranches++;
+        openLoops += isLoop ? 1 : 0;
     }
 
-    /** Notes the end of the contents of a condition. */
+    /**
+     * Notes the end of the contents of a condition or of a loop.
+     *
+     * @param isLoop true for a loop
+     */
     @Override
-    public void closeBranches() {
+    public void closeBranches(boolean isLoop) {
         openBranches--;
+        openLoops -= isLoop ? 1 : 0;
     }
 
     /**

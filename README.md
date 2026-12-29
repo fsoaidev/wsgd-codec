@@ -180,7 +180,7 @@ in the [public API](docs/api/public-api.md).
 
 ### What the next version does not handle yet
 
-- Loops, functions, position commands and decoders
+- Functions, position commands and decoders
 - Arrays and texts whose size depends on another field, or on the end of the
   message
 

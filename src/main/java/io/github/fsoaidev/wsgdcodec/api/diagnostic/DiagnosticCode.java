@@ -61,6 +61,9 @@ public enum DiagnosticCode {
     /** Bytes remain at the end of the message. */
     REMAINING_BYTES(DiagnosticLevel.WARNING),
 
+    /** The last iteration of a loop went past the size of this loop. */
+    LOOP_SIZE_EXCEEDED(DiagnosticLevel.WARNING),
+
     /** The header does not have the stated length. */
     HEADER_LENGTH_MISMATCH(DiagnosticLevel.WARNING),
 

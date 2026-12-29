@@ -177,7 +177,8 @@ final class ContentEncoder implements FieldHandler {
                 throw failure.locatedAt(place.location(), failure.key(), place.start());
             }
             throw failure.locatedAt(failure.location().or(walker::location),
-                    known(currentKey == null ? walker.path() : currentKey), writer.position());
+                    failure.key().or(() -> known(currentKey == null ? walker.path() : currentKey)),
+                    writer.position());
         }
         reportUnusedKeys();
         return (int) Math.ceilDiv(writer.position(), Byte.SIZE);
@@ -290,13 +291,58 @@ final class ContentEncoder implements FieldHandler {
             Encoded encoded = converter.bits(type, value);
             writer.write(encoded.bits(), type.bits(), order);
             report(encoded, start);
-            seen = converter.seen(type, value, encoded.bits());
+            seen = seen(type, value, encoded);
         } else {
             converter.writeBytes(type, value, writer);
             seen = converter.seen(type, value, 0);
         }
         currentKey = null;
         return new Seen(key, seen, start);
+    }
+
+    /**
+     * Gives the value that a reader will see.
+     *
+     * @param type its type, made of bits
+     * @param value the value of the map, or {@code null} if it is missing
+     * @param encoded what is written
+     * @return the value
+     */
+    private Object seen(ResolvedType type, Object value, Encoded encoded) {
+        Object seen = converter.seen(type, value, encoded.bits());
+        return value == null ? new DefaultValue(currentKey, seen) : seen;
+    }
+
+    /**
+     * Value written for one that the map does not give. A condition can use it, but not the size of a loop (ADR 0030).
+     *
+     * @param key key of the field
+     * @param suppose the value
+     */
+    private record DefaultValue(String key, Object suppose) implements Pending {
+
+        /** Has no effect: the value is written, so it is right. */
+        @Override
+        public void rely() {
+            // Nothing to check in the end.
+        }
+
+        /** Fails: only the caller knows the size. */
+        @Override
+        public void relyForSize() {
+            throw CodecFailure.because(ErrorCode.LENGTH_REQUIRED,
+                    "the size of a loop depends on this value, and the map does not give it").key(key).build();
+        }
+
+        /**
+         * Tells that this value replaces a missing one.
+         *
+         * @return true
+         */
+        @Override
+        public boolean isDefault() {
+            return true;
+        }
     }
 
     /**
@@ -399,7 +445,7 @@ final class ContentEncoder implements FieldHandler {
             Encoded encoded = converter.bits(type, value);
             unit |= (encoded.bits() & -1L >>> Long.SIZE - size) << usedBits;
             report(encoded, writer.position());
-            seen = converter.seen(type, value, encoded.bits());
+            seen = seen(type, value, encoded);
         }
         usedBits += size;
         currentKey = null;
@@ -426,6 +472,23 @@ final class ContentEncoder implements FieldHandler {
     public void noMatchingCase() {
         report(DiagnosticCode.NO_MATCHING_CASE, "no case of the switch matches, and there is no default",
                 walker.path(), writer.position());
+    }
+
+    /**
+     * Tells how much is written.
+     *
+     * @return the number of bits
+     */
+    @Override
+    public long position() {
+        return writer.position();
+    }
+
+    /** Refuses a content that does not end with the size of its loop (FR-ENC-023). */
+    @Override
+    public void loopSizeExceeded() {
+        throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT,
+                "the last iteration goes past the size of the loop").build();
     }
 
     /** Writes the current bitfield. */

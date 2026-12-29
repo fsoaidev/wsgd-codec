@@ -89,7 +89,11 @@ final class Descriptions {
             "Header header;", "var uint8 w = kind * 2;", "if (kind > 1) { uint8 a; } else { int16 b; }",
             "set kind = 3;", "switch (kind) { case 1 : uint8 a; default : Point p; }", "if (size > 3) { uint8 c; }",
             "switch_expr { case (kind < 1) : uint8 b; case (kind + size == 7) : }", "Later l;", "Other(kind + 1) o;",
-            "var int64 s = size - 2;", "var Two t = kind; if (t > 2) { char d; }"
+            "var int64 s = size - 2;", "while (kind > 0) { uint8 kind; }",
+            "do { uint8 a; if (a == 3) { break; } } while (a);", "loop_size_bytes size { Point p; }",
+            "loop_size_bits kind * 8 { uint8 a; if (a) { continue; } int16 b; }", "while (1) { }",
+            "loop_size_bytes 3 { uint8 x; loop_size_bytes x { char c; } }", "do { string q; } while (q != \"\");",
+            "var Two t = kind; if (t > 2) { char d; }"
     };
 
     /** Values of the cases of a switch. */
@@ -103,7 +107,8 @@ final class Descriptions {
 
     /** What precedes the identifier in the header. */
     private static final String[] HEADER_STARTS = {
-            "", "", "byte_order little_endian; ", "uint8 pre; if (pre > 1) { uint8 pad; } "
+            "", "", "byte_order little_endian; ", "uint8 pre; if (pre > 1) { uint8 pad; } ",
+            "uint8 pre; loop_size_bytes pre { uint8 pad; } "
     };
 
     /** Limits low enough to be reached often. */

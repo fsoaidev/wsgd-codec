@@ -221,10 +221,10 @@ class MainTypeEncodingTest {
     /** When a construct hides the identifier of a case, the failure names this construct. */
     @Test
     void namesTheConstructThatHidesTheIdentifier() {
-        WsgdCodec codec = codec("struct Header { uint8 kind; }"
-                + " switch Any { case 1 : Header a; default : while (1 == 1) { Header a; } }");
+        WsgdCodec codec = codec("function void nothing () { return; } struct Header { uint8 kind; }"
+                + " switch Any { case 1 : Header a; default : call nothing (); Header a; }");
         EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "a.kind=2"));
-        assertEquals("a loop is not supported yet", error.getMessage());
+        assertEquals("'call' is not supported yet", error.getMessage());
         assertEquals(4, error.location().orElseThrow().line());
     }
 
@@ -234,7 +234,7 @@ class MainTypeEncodingTest {
         assertEquals("UNSUPPORTED_CONSTRUCT rest",
                 failure(codec("Body", "struct Header { uint8 kind; uint8[kind] rest; } struct Body { uint8 a; }"), ""));
         assertEquals("UNSUPPORTED_CONSTRUCT -", failure(codec("Body",
-                "struct Header { uint8 kind; while (kind == 1) { uint8 b; } } struct Body { uint8 a; }"), ""));
+                "struct Header { uint8 kind; move_position_bits 1; } struct Body { uint8 a; }"), ""));
     }
 
     /** A switch without any case chooses nothing. */
@@ -296,7 +296,7 @@ class MainTypeEncodingTest {
             Any(data)     | switch Any { case 1 : uint8 kind; }               | UNSUPPORTED_CONSTRUCT -
             Any(kind)     | switch Any { case "a" : uint8 kind; }             | EVALUATION_FAILED kind
             Any           | switch_expr Any { case (kind == 2) : uint8 kind; } | NO_MATCHING_CASE kind
-            Body          | struct Body { uint8 kind; while (kind == 1) { uint8 a; } } | UNSUPPORTED_CONSTRUCT -
+            Body          | struct Body { uint8 kind; move_position_bits 1; } | UNSUPPORTED_CONSTRUCT -
             Body          | struct Body { uint8[kind] kind; }                 | UNSUPPORTED_CONSTRUCT kind
             Body          | struct Body { uint4 kind; }                       | LENGTH_INCONSISTENT -
             """)

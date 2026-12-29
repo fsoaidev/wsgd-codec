@@ -62,6 +62,19 @@ public final class ContentWalker {
     /** Place of the statement being processed. */
     private Optional<SourceLocation> location = Optional.empty();
 
+    /** What follows a statement. */
+    private enum Flow {
+
+        /** The next statement. */
+        NEXT,
+
+        /** The next iteration of the loop. */
+        CONTINUE,
+
+        /** What follows the loop. */
+        BREAK
+    }
+
     /**
      * Prepares a walk.
      *
@@ -98,7 +111,7 @@ public final class ContentWalker {
         order = mainType.specifications().byteOrder().orElse(order);
         // Never left: this content is the whole message.
         limits.enterStructure();
-        statements(content);
+        refuseJump(statements(content));
     }
 
     /**
@@ -204,26 +217,110 @@ public final class ContentWalker {
      * Processes a content.
      *
      * @param body the content
+     * @return what follows it: a jump leaves the rest of the content
      */
-    private void statements(List<Statement> body) {
+    private Flow statements(List<Statement> body) {
         for (Statement statement : body) {
             if (handler.isDone()) {
-                return;
+                return Flow.NEXT;
             }
             begin(statement);
+            Flow flow = Flow.NEXT;
             switch (statement) {
                 case Statement.Field field -> field(field);
                 case Statement.ByteOrderChange change -> order = change.order();
                 case Statement.ReportedProblem _ -> handler.reportedProblem();
                 case Statement.Variable variable -> variable(variable);
                 case Statement.Assignment assignment -> assignment(assignment);
-                case Statement.If choice -> choice(choice);
+                case Statement.If choice -> flow = choice(choice);
                 case Statement.ValueSwitch one ->
-                        chosen(description.selection(one.selector(), one.cases(), one.location()));
-                case Statement.ConditionSwitch one -> chosen(new Selection.ByCondition(one.cases()));
+                        flow = chosen(description.selection(one.selector(), one.cases(), one.location()));
+                case Statement.ConditionSwitch one -> flow = chosen(new Selection.ByCondition(one.cases()));
+                case Statement.Loop loop -> loop(loop);
+                case Statement.Jump jump -> flow = jump(jump);
                 default -> throw Unsupported.construct(nameOf(statement));
             }
+            if (flow != Flow.NEXT) {
+                return flow;
+            }
         }
+        return Flow.NEXT;
+    }
+
+    /**
+     * Leaves an iteration, or a loop. Without any message, goes on: a condition may precede the jump.
+     *
+     * @param jump the command
+     * @return what follows it
+     */
+    private Flow jump(Statement.Jump jump) {
+        if (!handler.hasMessage()) {
+            return Flow.NEXT;
+        }
+        return jump.leaves() ? Flow.BREAK : Flow.CONTINUE;
+    }
+
+    /**
+     * Refuses a jump that no loop of the same type receives (AMB-53).
+     *
+     * @param flow what follows a type
+     */
+    private static void refuseJump(Flow flow) {
+        if (flow != Flow.NEXT) {
+            throw Unsupported.construct("a 'break' or a 'continue' outside the loops of its structure");
+        }
+    }
+
+    /**
+     * Goes through a loop (FR-DEC-014, FR-ENC-023). Without any message, goes once through its content.
+     *
+     * @param loop the loop
+     */
+    private void loop(Statement.Loop loop) {
+        if (!handler.hasMessage()) {
+            handler.openBranches(location, true);
+            branch(loop.body());
+            handler.closeBranches(true);
+            return;
+        }
+        Optional<SourceLocation> place = location;
+        boolean isSized = loop.kind() == Statement.LoopKind.SIZE_IN_BYTES
+                || loop.kind() == Statement.LoopKind.SIZE_IN_BITS;
+        long size = isSized ? size(loop) : 0;
+        long start = handler.position();
+        boolean isFirst = true;
+        boolean isLeft = false;
+        keys.openLoop();
+        while (!isLeft && (isSized ? handler.position() - start < size
+                : isFirst && loop.kind() == Statement.LoopKind.DO_WHILE || evaluator.holds(loop.control()))) {
+            // Counted first: a loop without any field has no other limit.
+            limits.countIterations(1);
+            keys.enterIteration();
+            isLeft = branch(loop.body()) == Flow.BREAK;
+            isFirst = false;
+            location = place;
+        }
+        keys.closeLoop();
+        if (isSized && !isLeft && handler.position() - start > size) {
+            handler.loopSizeExceeded();
+        }
+    }
+
+    /**
+     * Calculates the size of a loop, once for all its iterations.
+     *
+     * @param loop the loop
+     * @return its size in bits, not negative
+     */
+    private long size(Statement.Loop loop) {
+        Expression control = loop.control();
+        if (!(PlainValues.comparable(values.size(() -> evaluator.evaluate(control))) instanceof Long size)
+                || size < 0) {
+            throw Operations.noResult("the size of a loop must be a whole number, not negative", control.location());
+        }
+        // No message is so large: the exact product does not matter beyond 64 bits.
+        return loop.kind() == Statement.LoopKind.SIZE_IN_BITS ? size
+                : Math.min(size, Long.MAX_VALUE / Byte.SIZE) * Byte.SIZE;
     }
 
     /**
@@ -234,10 +331,9 @@ public final class ContentWalker {
      */
     private static String nameOf(Statement statement) {
         return switch (statement) {
-            case Statement.Loop _ -> "a loop";
             case Statement.Invocation _ -> "'call'";
             case Statement.DecoderChange _ -> "'decoder'";
-            // The commands that end a loop or a function are never reached before it.
+            // A command that ends a function is never reached before it.
             default -> "a position command";
         };
     }
@@ -256,57 +352,60 @@ public final class ContentWalker {
      * Goes through the first content whose condition holds. Without any message, goes through all of them.
      *
      * @param choice the contents
+     * @return what follows them
      */
-    private void choice(Statement.If choice) {
+    private Flow choice(Statement.If choice) {
         if (!handler.hasMessage()) {
-            handler.openBranches(location);
+            handler.openBranches(location, false);
             for (Statement.Branch branch : choice.branches()) {
                 branch(branch.body());
             }
             branch(choice.otherwise());
-            handler.closeBranches();
-            return;
+            handler.closeBranches(false);
+            return Flow.NEXT;
         }
         for (Statement.Branch branch : choice.branches()) {
             if (evaluator.holds(branch.condition())) {
-                branch(branch.body());
-                return;
+                return branch(branch.body());
             }
         }
-        branch(choice.otherwise());
+        return branch(choice.otherwise());
     }
 
     /**
      * Goes through the content that a switch chooses. Without any message, goes through all of them.
      *
      * @param selection the switch
+     * @return what follows it
      */
-    private void chosen(Selection selection) {
+    private Flow chosen(Selection selection) {
         if (!handler.hasMessage()) {
-            handler.openBranches(location);
+            handler.openBranches(location, false);
             for (SwitchTable.Choice one : selection.choices()) {
                 branch(one.content());
             }
-            handler.closeBranches();
-            return;
+            handler.closeBranches(false);
+            return Flow.NEXT;
         }
         Optional<SwitchTable.Choice> chosen = selection.choose(evaluator);
         if (chosen.isPresent()) {
-            branch(chosen.get().content());
-        } else {
-            handler.noMatchingCase();
+            return branch(chosen.get().content());
         }
+        handler.noMatchingCase();
+        return Flow.NEXT;
     }
 
     /**
      * Goes through a branch. Branches can be nested, and use the stack as structures do.
      *
      * @param body its content
+     * @return what follows it
      */
-    private void branch(List<Statement> body) {
+    private Flow branch(List<Statement> body) {
         limits.enterStructure();
-        statements(body);
+        Flow flow = statements(body);
         limits.leaveStructure();
+        return flow;
     }
 
     /**
@@ -518,8 +617,8 @@ public final class ContentWalker {
         switch (definition) {
             case TypeDefinition.Enumeration _ -> keep(type, handler.value(type, order.toJava()));
             case TypeDefinition.Bitfield bitfield -> bitfield(bitfield);
-            case TypeDefinition.Structure structure -> branch(structure.body());
-            case TypeDefinition.Switch one -> chosen(description.selection(type, one));
+            case TypeDefinition.Structure structure -> refuseJump(branch(structure.body()));
+            case TypeDefinition.Switch one -> refuseJump(chosen(description.selection(type, one)));
             case TypeDefinition.Alias _ -> throw new IllegalStateException("the resolver follows the aliases");
         }
     }

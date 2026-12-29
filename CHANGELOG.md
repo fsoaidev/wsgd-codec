@@ -14,9 +14,13 @@ from one minor version to the next.
   it is calculated again, and its value in the map is ignored without a diagnostic.
 - `if` and `else`, and switches at every place where a type is allowed, `switch_expr`
   included. When encoding, the values written choose the branch.
+- Loops: `while`, `do`, `loop_size_bytes` and `loop_size_bits`, with `break` and `continue`.
+  The keys have the number of the iteration: `sample[0]`. When encoding, the values written
+  decide how many iterations there are, and the size of a loop must be in the map.
+- Diagnostic code `LOOP_SIZE_EXCEEDED`.
 - Global data, which start again with each message.
 - An identifier of the message calculated by an expression on the header, or placed after a
-  condition.
+  condition or a loop.
 - A content that depends on the total length needs this length in the map when encoding.
   Without it the code is `LENGTH_REQUIRED`, and with a wrong one `BRANCH_CHANGED_BY_LENGTH`.
 

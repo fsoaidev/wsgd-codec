@@ -159,7 +159,7 @@ class RoundTripPropertyTest {
      */
     private static void content(RandomGenerator random, StringBuilder content, StringBuilder message, int depth) {
         for (int index = random.nextInt(6); index > 0; index--) {
-            int form = random.nextInt(depth > 0 ? 9 : 6);
+            int form = random.nextInt(depth > 0 ? 11 : 6);
             // The length of the text makes the name unique.
             String name = "c" + content.length() + "_" + depth;
             int control = random.nextInt(4);
@@ -196,11 +196,49 @@ class RoundTripPropertyTest {
                     content(random, content, control < 2 ? message : unused, depth - 1);
                     content.append("} ");
                 }
+                case 9 -> {
+                    content.append("uint8 %1$s; var uint8 v%1$s = 0; while (v%1$s < %1$s) { set v%1$s = v%1$s + 1; "
+                            .formatted(name));
+                    message.append(hex(2, control));
+                    repeated(random, content, message, control);
+                }
+                case 10 -> {
+                    // Its last field ends the loop, whose size is given first.
+                    StringBuilder bytes = new StringBuilder();
+                    content.append("uint8 %1$s; %2$s ".formatted(name, random.nextBoolean()
+                            ? "loop_size_bytes " + name + " {" : "loop_size_bits " + name + " * 8 {"));
+                    repeated(random, content, bytes, control);
+                    message.append(hex(2, bytes.length() / 2)).append(bytes);
+                }
                 default -> {
                     Kind kind = KINDS.get(random.nextInt(KINDS.size()));
                     content.append(kind.text().formatted("f" + random.nextInt(4))).append(' ');
                     message.append(kind.bytes().apply(random));
                 }
+            }
+        }
+    }
+
+    /**
+     * Adds the content of a loop: fields whose size is not always the same, and a condition that can skip the last one.
+     *
+     * @param random source of the choices
+     * @param content receives the statements, and the end of the loop
+     * @param message receives the bytes of the iterations in hexadecimal
+     * @param count number of iterations
+     */
+    private static void repeated(RandomGenerator random, StringBuilder content, StringBuilder message, int count) {
+        Kind first = KINDS.get(random.nextInt(KINDS.size()));
+        Kind last = KINDS.get(random.nextInt(KINDS.size()));
+        String control = "k" + content.length();
+        content.append(first.text().formatted("f" + random.nextInt(4)))
+                .append(" uint8 %1$s; if (%1$s > 1) { continue; } ".formatted(control))
+                .append(last.text().formatted("f" + random.nextInt(4))).append(" } ");
+        for (int index = 0; index < count; index++) {
+            int value = random.nextInt(4);
+            message.append(first.bytes().apply(random)).append(hex(2, value));
+            if (value < 2) {
+                message.append(last.bytes().apply(random));
             }
         }
     }

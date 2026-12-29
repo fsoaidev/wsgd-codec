@@ -96,16 +96,35 @@ public interface FieldHandler {
     }
 
     /**
-     * Notes that, without any message, contents follow of which a message holds one at most.
+     * Tells how much of the message is processed.
      *
-     * @param place statement that chooses between them
+     * @return the number of bits since its start
      */
-    default void openBranches(Optional<SourceLocation> place) {
+    default long position() {
+        throw new IllegalStateException("there is no message");
+    }
+
+    /** Notes that the last iteration of a loop went past the size of this loop (AMB-50). */
+    default void loopSizeExceeded() {
+        // Only what the caller sees must tell it.
+    }
+
+    /**
+     * Notes that, without any message, contents follow of which a message holds one at most, or that it repeats.
+     *
+     * @param place statement that chooses between them, or that repeats them
+     * @param isLoop true if they can be repeated
+     */
+    default void openBranches(Optional<SourceLocation> place, boolean isLoop) {
         throw new IllegalStateException("there is a message");
     }
 
-    /** Notes the end of these contents. */
-    default void closeBranches() {
+    /**
+     * Notes the end of these contents.
+     *
+     * @param isLoop true if they can be repeated
+     */
+    default void closeBranches(boolean isLoop) {
         throw new IllegalStateException("there is a message");
     }
 

@@ -277,6 +277,23 @@ final class ContentDecoder implements FieldHandler {
                 reader.position());
     }
 
+    /**
+     * Tells how much is read.
+     *
+     * @return the number of bits
+     */
+    @Override
+    public long position() {
+        return reader.position();
+    }
+
+    /** Reports a loop whose last iteration went past its size (AMB-50). */
+    @Override
+    public void loopSizeExceeded() {
+        report(DiagnosticCode.LOOP_SIZE_EXCEEDED, "the last iteration goes past the size of the loop",
+                walker.path(), reader.position());
+    }
+
     /** Reports a switch that has no case for its value (AMB-15). */
     @Override
     public void noMatchingCase() {

@@ -290,11 +290,9 @@ class MatrixLoadingTest {
                     while (count % 20 < 2**3) { int8 a; } do { int8 b; } while (to_string(b) + "20" != print("%d",
                     5));
                     """)
-                    .later(4),
-            new Row("F-34").content("loop_size_bytes count + 20 { int8 a; } loop_size_bits 12 { bool1 b; }")
                     .later(2),
-            new Row("F-35").content("while (1) { if (count) { continue; } break; }")
-                    .later(1),
+            new Row("F-34").content("loop_size_bytes count + 20 { int8 a; } loop_size_bits 12 { bool1 b; }"),
+            new Row("F-35").content("while (1) { if (count) { continue; } break; }"),
             new Row("F-36"),
             new Row("F-37").content("byte_order little_endian; uint16 a;"),
             new Row("F-38").content("byte_order as_host; uint16{byte_order=as_host} a;").expect(MACHINE_DEPENDENT, 2),

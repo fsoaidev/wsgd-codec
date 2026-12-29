@@ -488,6 +488,7 @@ class ConditionTest {
             if (n == 5) { uint8 kind; }             | h.n=5, h.kind=1, one=3                      | 050103
             if (n == 5) { uint8 kind; }             | h.kind=1, one=3                 | IDENTIFIER_REQUIRED -
             if (n) { uint8 pad; } uint8 kind; uint8 kind; | h.kind=9, h.kind#2=1, one=3           | 00090103
+            switch (n) { default : } uint8 kind; uint8 kind; | h.kind=9, h.kind#2=1, one=3        | 00090103
             uint8 kind; uint8 kind;                 | h.kind=9, h.kind#2=1, one=3                 | 00090103
             """)
     void findsTheIdentifierAfterACondition(String header, String values, String expected) {
@@ -556,6 +557,7 @@ class ConditionTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             uint8 n; if (n) { uint8 kind; } uint8 kind;         | 00 01
+            uint8 n; switch (n) { case 1 : uint8 kind; default : } uint8 kind; | 00 01
             uint8 n; if (n) { uint8 kind; } else { uint8 kind; } | 00 01
             uint8 n; if (n) { var uint8 kind = 1; } uint8 kind; | 00 01
             uint8 kind; uint8 n; if (n) { uint8 kind; }         | 00 01 01

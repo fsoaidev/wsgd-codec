@@ -72,6 +72,10 @@ Verified by the tests of FR-MAP-001, FR-MAP-003.
 | Same name met again at the same place, outside a loop | The second name takes `#2`, the third `#3`, in message order | `mode`, `mode#2`; `point.x`, `point#2.x` |
 | Same name in two unnamed structures at the same place | Same rule: both are at the place of their parent | `x`, `x#2` |
 | Two unnamed arrays at the same place | No name to number: the number ends the key | `[0].x`, `[0].x#2` |
+| Same name twice in one iteration | The number comes before the index | `sample[0]`, `sample#2[0]` |
+| Same name in two loops at the same place | The second loop numbers the name, in all its iterations | `sample[0]`, `sample[1]`, then `sample#2[0]` |
+| Same name outside a loop and in it | No number: the index is enough to tell them | `tag`, then `tag[0]` |
+| Array, then a loop with the same name | No other way to tell them: the number ends the key | `a[0]`, then `a[0]#2` |
 | Same name in exclusive branches | Same key, since only one is present | `mode` |
 | Variable | Same rules as a field | `ratio` |
 | Global data | Not in the map | |

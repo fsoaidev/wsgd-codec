@@ -20,9 +20,8 @@ import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -49,7 +48,7 @@ final class MessageValues {
     private final LimitGuard limits;
 
     /** Uncertain values used by the current calculation, or {@code null} if its result decides of the content. */
-    private List<Pending> supposed;
+    private Set<Pending> supposed;
 
     /**
      * Creates an empty message.
@@ -134,11 +133,11 @@ final class MessageValues {
      * @param supposed uncertain values that it used
      * @param <T> type of the result
      */
-    record Supposition<T>(T value, CodecFailure failure, List<Pending> supposed) {
+    record Supposition<T>(T value, CodecFailure failure, Set<Pending> supposed) {
 
-        /** Copies the list. */
+        /** Copies the set. */
         Supposition {
-            supposed = List.copyOf(supposed);
+            supposed = Set.copyOf(supposed);
         }
 
         /**
@@ -169,6 +168,16 @@ final class MessageValues {
                 @Override
                 public void rely() {
                     supposed.forEach(Pending::rely);
+                }
+
+                /**
+                 * Gives the values used.
+                 *
+                 * @return the values
+                 */
+                @Override
+                public Set<Pending> sources() {
+                    return supposed;
                 }
             };
         }
@@ -275,9 +284,26 @@ final class MessageValues {
         if (supposed == null) {
             pending.rely();
         } else {
-            supposed.add(pending);
+            for (Pending source : pending.sources()) {
+                // One default value is enough: a loop could add any number of them.
+                if (!source.isDefault() || supposed.stream().noneMatch(Pending::isDefault)) {
+                    supposed.add(source);
+                }
+            }
         }
         return value;
+    }
+
+    /**
+     * Calculates the size of a loop. It cannot come from a missing value: the size would be 0 without a word.
+     *
+     * @param work the calculation
+     * @return the result
+     */
+    Object size(Supplier<Object> work) {
+        Supposition<Object> found = suppose(work, null);
+        found.supposed().forEach(Pending::relyForSize);
+        return found.value();
     }
 
     /**
@@ -285,12 +311,12 @@ final class MessageValues {
      * missing.
      *
      * @param work the calculation
-     * @param accepted code of the failures that wait until the variable is used
+     * @param accepted code of the failures that wait until the variable is used, or {@code null} for none
      * @param <T> type of the result
      * @return the result
      */
     <T> Supposition<T> suppose(Supplier<T> work, ErrorCode accepted) {
-        supposed = new ArrayList<>();
+        supposed = new HashSet<>();
         try {
             return new Supposition<>(work.get(), null, supposed);
         } catch (CodecFailure failure) {

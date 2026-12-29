@@ -186,6 +186,16 @@ final class HeaderCheck implements FieldHandler {
         return new Seen("", null, 0);
     }
 
+    /**
+     * Tells how much is read.
+     *
+     * @return the number of bits
+     */
+    @Override
+    public long position() {
+        return reader.position();
+    }
+
     /** Has no effect: the content reports its own switches. */
     @Override
     public void noMatchingCase() {

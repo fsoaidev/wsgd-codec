@@ -17,6 +17,7 @@ The last column tells the result:
 | Safer | On some cases, WSGD gives a wrong value or stops: the library does not follow it |
 | Wider | The library also accepts what WSGD refuses |
 | Scope | WSGD sees a packet, the library one message |
+| Not yet | Not compared |
 
 | ID | Question | What the documentation says | Interpretation | Compared with WSGD |
 |---|---|---|---|---|
@@ -72,3 +73,4 @@ The last column tells the result:
 | AMB-50 | What if the last iteration goes past the size of a `loop_size` loop? | The loop repeats until the size has been read | The iteration ends normally, with a `WARNING`. When encoding, this is an error | Same |
 | AMB-51 | How long do global data live? | One instance for each packet, which may hold several messages | One message: the library receives one message at a time | Same, scope |
 | AMB-52 | Which element does `set` change when the name is an array? | Not described | `set` needs an index, except for a single value | Same |
+| AMB-53 | What do `break` and `continue` do outside a loop, or in a structure that a loop holds? | Shown only directly in loops | They stop the operation that reaches them, with `UNSUPPORTED_CONSTRUCT`, and give a `WARNING` at load. In an `if` or in a switch of the loop, they concern the innermost loop | Not yet |

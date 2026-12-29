@@ -41,6 +41,7 @@ class RefusedMessageTest {
     private static final String TYPES = """
             byte_order big_endian;
             struct Empty { }
+            switch Leave { case 1 : break; }
             function void nothing () { return; }
             """;
 
@@ -53,10 +54,11 @@ class RefusedMessageTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            while (a) { uint8 b; } | @8 | a loop
-            do { uint8 b; } while (a); | @8 | a loop
-            loop_size_bytes 1 { uint8 b; } | @8 | a loop
-            loop_size_bits 8 { uint8 b; } | @8 | a loop
+            break; | @8 | a 'break'
+            while (a == 9) { } break; | @8 | a 'break'
+            while (a) { Leave(1) b; } | b[0]@8 | a 'break'
+            if (a) { continue; } | @8 | a 'break'
+            while (a) { struct { break; } b; } | b[0]@8 | a 'break'
             decoder decoder_utf8; | @8 | 'decoder'
             save_position here; | @8 | a position
             goto_position here; save_position here; | @8 | a position

@@ -380,7 +380,7 @@ E (encode).
 | `UNSUPPORTED_BYTE_ORDER` | L, D, E | Little endian on several bytes that are not whole | AMB-04 |
 | `DIRECTION_REQUIRED` | D, E | The description needs a direction | FR-DEC-005 |
 | `ENVIRONMENT_REFUSED` | D, E | `getenv` asked for a name that is not allowed | FR-CFG-003 |
-| `EVALUATION_FAILED` | L, D, E | An expression has no result, such as a division by zero | FR-DEC-015, QR-REL-001 |
+| `EVALUATION_FAILED` | L, D, E | An expression has no result, such as a division by zero, or a variable cannot hold it | FR-DEC-026, FR-DEC-027 |
 | `ARITHMETIC_OVERFLOW` | L, D, E | An integer result exceeds 64 bits | QR-SEC-005 |
 | `INVALID_FORMAT` | L, D, E | A printf conversion is not supported | QR-SEC-009 |
 | `POSITION_OUT_OF_MESSAGE` | D, E | A command moves out of the message | FR-DEC-017 |

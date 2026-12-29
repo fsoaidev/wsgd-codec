@@ -55,7 +55,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | W-14 | `MSG_MAIN_TYPE` | Full | Full | Cond | Must | Entry point: switch with parameter, struct, or header type. As invertible as its content. AMB-14 |
 | W-15 | `MSG_FROM_MAIN_TYPE`, `MSG_TO_MAIN_TYPE` | Full | Full | Cond | Should | The caller gives the message direction. AMB-01 |
 | W-16 | `SUBFIELD`, with or without `from` | Skip | Skip | n/a | Won't | EXC-05. `INFO` at load |
-| W-17 | `GLOBAL_DATA_TYPE` and the `global.` prefix | Full | Full | n/a | Should | One instance per message. Variables only |
+| W-17 | `GLOBAL_DATA_TYPE` and the `global.` prefix | Full | Full | n/a | Should | One instance per message (AMB-51). Variables only |
 | W-18 | `STATISTICS` | Skip | Skip | n/a | Won't | EXC-02 |
 | W-19 | `PROTO_TYPE_DEFINITIONS` | n/a | n/a | n/a | Must | Starts the type definitions, at the end of the file |
 | W-20 | `DEBUG` | Skip | Skip | n/a | Won't | EXC-02 |
@@ -114,7 +114,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 |---|---|---|---|---|---|---|
 | F-32 | `if`, `else` | Full | Full | Cond | Must | The condition must use values known at that point |
 | F-33 | `while`, `do ... while` | Full | Full | Cond | Should | Iteration limit applies. Fields repeat under one name: key rule in [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
-| F-34 | `loop_size_bytes`, `loop_size_bits` | Full | Partial | Cond | Should | Iterations come from the map; the size is computed as for arrays |
+| F-34 | `loop_size_bytes`, `loop_size_bits` | Full | Partial | Cond | Should | Encoded if the size is constant, or given by the map and equal to the content ([ADR 0030](../adr/0030-content-chosen-by-written-values.md)). Later, computed as for arrays |
 | F-35 | `continue`, `break` | Full | Full | Cond | Should | As for the enclosing loop |
 
 ### 3.5 Declarations and expressions
@@ -124,12 +124,12 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | F-36 | `include` | n/a | n/a | n/a | Must | Kept inside one root directory. Cycles are an error |
 | F-37 | `byte_order big_endian`, `little_endian` | Full | Full | Yes | Must | AMB-10 for the default, AMB-30 for the scope |
 | F-38 | `byte_order as_host` | Full | Full | Yes | Could | Result depends on the machine: `WARNING` |
-| F-39 | `var`, scalar or array | Full | Full | n/a | Must | In the decoded map; recomputed when encoding, never read from the map |
-| F-40 | `set` | Full | Full | n/a | Must | Changes later expressions only. The map keeps the value read |
+| F-39 | `var`, scalar or array | Full | Full | n/a | Must | In the decoded map; recomputed when encoding, never read from the map. AMB-47 to AMB-49 |
+| F-40 | `set` | Full | Full | n/a | Must | Changes later expressions. The map keeps the value read from a field, and gets the last value of a variable |
 | F-41 | `const` | Full | Full | n/a | Must | |
 | F-42 | `system::os`, `system::bits`, `system::osbits` | Full | Full | n/a | Could | Result depends on the machine: `WARNING` |
 | F-43 | `shark::` directory constants | Fail | Fail | n/a | Won't | EXC-09 |
-| F-44 | Operators, `?:`, literals | Full | Full | Cond | Must | Invertible forms in [ADR 0018](../adr/0018-invertible-length-expressions.md). AMB-11 |
+| F-44 | Operators, `?:`, literals | Full | Full | Cond | Must | Rules in [ADR 0028](../adr/0028-expressions.md), invertible forms in [ADR 0018](../adr/0018-invertible-length-expressions.md). AMB-11, AMB-43 to AMB-46 |
 | F-45 | Full and partial names | Full | Full | n/a | Must | The last match wins. AMB-12 |
 | F-46 | `function`, `return`, `call` | Full | Partial | Cond | Should | Calculation: both directions. A function that reads message data: decoding only. Recursion limit applies |
 | F-47 | `this_msg`, `nil` | Fail | Fail | n/a | Won't | EXC-08 |

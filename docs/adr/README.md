@@ -32,6 +32,9 @@ replaces it.
 | [0025](0025-model-check.md) | Check the SysML model with the pilot implementation | accepted |  |
 | [0026](0026-public-packages.md) | Split the public types into api and spi packages | accepted | D31 |
 | [0027](0027-publication.md) | Publish signed versions on Maven Central by hand, from a checked tag | accepted | D27, D33 |
+| [0028](0028-expressions.md) | Calculate expressions exactly, and fail rather than guess | accepted | - |
+| [0029](0029-constants-at-load.md) | Calculate constants once, right after reading the description | accepted | D29 |
+| [0030](0030-content-chosen-by-written-values.md) | Choose the content to encode from the values written | accepted | - |
 
 `Dn` are the decisions of the project owner, cited as sources by the
 [requirements](../requirements/functional-requirements.md).

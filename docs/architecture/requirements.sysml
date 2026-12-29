@@ -53,6 +53,8 @@ package WsgdRequirements {
         requirement <'FR-DEC-023'> reportDiscardedBits;
         requirement <'FR-DEC-024'> checkHeaderLength;
         requirement <'FR-DEC-025'> resolveAliases;
+        requirement <'FR-DEC-026'> refuseImpossibleResults;
+        requirement <'FR-DEC-027'> checkAssignedValues;
     }
     requirement encoding {
         doc /* Encoding */
@@ -78,6 +80,7 @@ package WsgdRequirements {
         requirement <'FR-ENC-020'> roundTrip;
         requirement <'FR-ENC-021'> reportInvalidDefaults;
         requirement <'FR-ENC-022'> requireMessageIdentifier;
+        requirement <'FR-ENC-023'> encodeLoops;
     }
     requirement reporting {
         doc /* Diagnostics and errors */

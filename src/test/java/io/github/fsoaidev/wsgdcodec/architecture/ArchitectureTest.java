@@ -99,6 +99,10 @@ class ArchitectureTest {
             Map.entry("limits", Set.of("failure")),
             Map.entry("failure", Set.of())));
 
+    /** Internal packages that the entry points may use (ADR 0029). */
+    private static final Set<String> ALLOWED_FOR_API = Set.of(
+            "model", "loader", "evaluator", "decoder", "encoder", "failure", "diagnostics");
+
     /** Exceptions that only the entry points create (ADR 0023). */
     private static final Set<String> PUBLIC_EXCEPTIONS = Set.of(
             API + ".WsgdException", API + ".DescriptionException", API + ".DecodeException", API + ".EncodeException");
@@ -225,6 +229,14 @@ class ArchitectureTest {
     void onlyEntryPointsUseInternalPackages() {
         check(noClasses().that().resideInAnyPackage(API + "..", SPI + "..").and(isNot(ENTRY_POINTS))
                 .should().dependOnClassesThat().resideInAPackage(INTERNAL + ".."));
+    }
+
+    /** The entry points use only the internal packages allowed by the model. */
+    @Test
+    void entryPointsUseOnlyAllowedPackages() {
+        String[] forbidden = ALLOWED.keySet().stream().filter(name -> !ALLOWED_FOR_API.contains(name))
+                .map(name -> INTERNAL + "." + name + "..").toArray(String[]::new);
+        check(noClasses().that().resideInAPackage(API).should().dependOnClassesThat().resideInAnyPackage(forbidden));
     }
 
     /** The internal packages use three types of the package {@code api}, which depend on nothing. */

@@ -61,8 +61,8 @@ Verified by the tests of FR-DEC-007, FR-DEC-025, FR-DSC-010.
 - **Value**: a constant expression. It must fit the type, or loading fails: 65535
   is refused on an `int16`, whose raw value would be -1.
 - **Check at load**: a number written directly, with or without a sign, is checked
-  when loading. Any other expression is kept as it is, and checked once the
-  library can evaluate expressions. The same applies to a zero quantum.
+  by the loader. Any other expression is calculated just after it, then checked
+  ([ADR 0029](0029-constants-at-load.md)). The same applies to a zero quantum.
 - **Floats**: the value is first rounded to the size of the field, then compared.
   NaN matches any NaN.
 - **Aliases** pass their value on. If the field sets its own, that one wins.

@@ -79,11 +79,17 @@ public final class MessageEncoder {
             Map<String, ?> values, ByteBuffer buffer, Optional<MessageDirection> direction,
             Consumer<Diagnostic> diagnostics) {
         MainType main = description.mainType(direction);
+        // Seen as objects: a map made without generics can hold keys of any type.
+        for (Object key : ((Map<?, ?>) values).keySet()) {
+            if (key == null) {
+                throw CodecFailure.because(ErrorCode.INVALID_KEY, "a key of the map is null").build();
+            }
+            if (!(key instanceof String)) {
+                throw CodecFailure.because(ErrorCode.INVALID_KEY, "a key of the map is not a String").build();
+            }
+        }
         // A copy: another map could change meanwhile, or have its own idea of what equal keys are.
         Map<String, Object> given = new LinkedHashMap<>(values);
-        if (given.containsKey(null)) {
-            throw CodecFailure.because(ErrorCode.INVALID_KEY, "a key of the map is null").build();
-        }
         boolean isTo = direction.equals(Optional.of(MessageDirection.TO));
         ContentChooser chooser = isTo ? toSide : fromSide;
         Optional<SwitchTable.Choice> choice = chooser.choose(given);

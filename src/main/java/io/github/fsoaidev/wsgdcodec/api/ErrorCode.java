@@ -85,7 +85,7 @@ public enum ErrorCode {
     /** The total length is impossible, or goes past the limit. Used when decoding. */
     INVALID_MESSAGE_LENGTH,
 
-    /** A key is {@code null}. Used when encoding. */
+    /** A key is {@code null}, or is not a {@code String}. Used when encoding. */
     INVALID_KEY,
 
     /** The Java type does not suit the field. Used when encoding. */

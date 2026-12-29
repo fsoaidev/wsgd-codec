@@ -23,6 +23,9 @@ import java.util.List;
  *
  * <p>At most {@link Limit#KEPT_DIAGNOSTICS} are kept. The counts include the others.
  *
+ * <p>Created by the library only. A minor version may add components: do not call the constructor, and do not use a
+ * record pattern.
+ *
  * @param kept first diagnostics, in the order of emission; cannot be modified, never {@code null}
  * @param infoCount number of diagnostics of level {@link DiagnosticLevel#INFO}, kept or not
  * @param warningCount number of diagnostics of level {@link DiagnosticLevel#WARNING}, kept or not

@@ -45,6 +45,9 @@ public abstract sealed class WsgdException extends RuntimeException
     /** Stable code. */
     private final ErrorCode code;
 
+    /** The details for people. */
+    private final String summary;
+
     /** Limit that was exceeded, or {@code null}. */
     private final Limit exceededLimit;
 
@@ -68,6 +71,7 @@ public abstract sealed class WsgdException extends RuntimeException
     WsgdException(ErrorDetails details) {
         super(details.text(), details.cause());
         code = details.code();
+        summary = details.summary();
         exceededLimit = details.limit().orElse(null);
         place = details.location().orElse(null);
         fieldKey = details.key().orElse(null);
@@ -127,5 +131,17 @@ public abstract sealed class WsgdException extends RuntimeException
      */
     public Diagnostics diagnostics() {
         return earlierDiagnostics == null ? new Diagnostics(List.of(), 0, 0) : earlierDiagnostics;
+    }
+
+    /**
+     * Gives the name of the class, the message, then what is known of the code, the key, the offset and the place.
+     *
+     * <p>Names are escaped and cut, unlike those of {@link #key()} and {@link #location()}: this text can go to a log.
+     *
+     * @return one line of text, never {@code null}
+     */
+    @Override
+    public String toString() {
+        return super.toString() + " (" + summary + ")";
     }
 }

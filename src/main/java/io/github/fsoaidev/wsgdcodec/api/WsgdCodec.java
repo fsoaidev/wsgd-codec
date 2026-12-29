@@ -22,6 +22,7 @@ import io.github.fsoaidev.wsgdcodec.internal.decoder.MessageDecoder;
 import io.github.fsoaidev.wsgdcodec.internal.diagnostics.DiagnosticCollector;
 import io.github.fsoaidev.wsgdcodec.internal.encoder.MessageEncoder;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import io.github.fsoaidev.wsgdcodec.internal.loader.DescriptionLoader;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
 import io.github.fsoaidev.wsgdcodec.spi.DescriptionSource;
@@ -33,13 +34,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.StringJoiner;
 
 /**
- * A loaded description with its options.
+ * A loaded description with its options. Decodes and encodes messages.
  *
  * <p>Immutable: threads can share it. The files of the description are read once, by {@code load}.
  *
- * <p>This version loads descriptions and decodes messages. Encoding comes with version 0.3.0.
+ * <p>This version handles messages of a fixed structure. An operation that reaches a construct of a later version
+ * fails with the code {@link ErrorCode#UNSUPPORTED_CONSTRUCT}, and loading announces it with a warning.
  */
 public final class WsgdCodec {
 
@@ -166,9 +169,14 @@ public final class WsgdCodec {
     /**
      * Encodes one message, at the position of a buffer.
      *
-     * <p>The keys are those that {@link #decode(ByteBuffer)} gives. A value that is absent or {@code null} is written
+     * <p>The keys and the types are those that {@link #decode(ByteBuffer)} gives: see {@link DecodeResult}. Any integer
+     * type of Java is accepted in place of {@code Long}, {@code BigInteger} included, and any integer type or
+     * {@code Float} in place of {@code Double}. An enum takes the name of a member, or an integer.
+     *
+     * <p>A value that is absent or {@code null} is written
      * as the no-statement value of the field, or as 0 if it has none. The identifier that chooses the content of the
-     * message is the exception: it must be given. A key that matches no field gives a diagnostic.
+     * message is the exception: it must be given. The total length needs no value: it is computed. A key that matches
+     * no field gives a diagnostic.
      *
      * <p>After success, the position is just after the message. After a failure, it has not moved, but the bytes
      * between it and the limit may have changed. The byte order of the buffer has no effect.
@@ -283,7 +291,13 @@ public final class WsgdCodec {
      * @return the details
      */
     private static ErrorDetails details(CodecFailure failure, Diagnostics diagnostics) {
-        return new ErrorDetails(failure.code(), failure.getMessage(), failure.limit(), failure.location(),
+        StringJoiner summary = new StringJoiner(", ").add(failure.code().name());
+        failure.key().ifPresent(key -> summary.add("key '" + SafeText.of(key) + "'"));
+        failure.bitOffset().ifPresent(offset -> summary.add("bit " + offset));
+        failure.location().ifPresent(place -> summary.add(
+                SafeText.of(place.file()) + ":" + place.line() + ":" + place.column()));
+        return new ErrorDetails(failure.code(), failure.getMessage(), summary.toString(), failure.limit(),
+                failure.location(),
                 failure.key(), failure.bitOffset(), diagnostics, failure.getCause());
     }
 }

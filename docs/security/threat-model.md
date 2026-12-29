@@ -1,6 +1,6 @@
 # Threat model
 
-Status: accepted. Version: 0.2.0.
+Status: accepted. Version: 0.3.0.
 
 Scope: the library, as bounded in the [context](../requirements/context.md).
 Method: data flows and trust boundaries, then threats classified with STRIDE and
@@ -137,6 +137,31 @@ approval of the owner, and two decisions by hand before a version is public.
 
 This model is reviewed when an entry point, a dependency or a construct is
 added, and before each minor version.
+
+### Review of version 0.3.0
+
+Date: 2026-12-29. New entry point: `WsgdCodec.encode`. It belongs to the boundary
+TB-3, already in the model. First publication on Maven Central. No new threat.
+
+| Threats | State |
+|---|---|
+| TH-17 | Not reachable by the keys: this version encodes arrays of fixed size only. A key such as `a[2000000000]` matches no field, and gives a `WARNING` |
+| TH-18 | Treated: a value that does not fit, or that a reader would not get back, is refused |
+| TH-19 | Treated for the total length: computed, then checked with the sum that the decoder uses. Sizes of arrays and texts are not handled yet |
+| TH-20 | Treated: the space is checked before each write. Tested for each smaller buffer, and with guard bytes under fuzzing |
+| TH-23 | Treated: the bits that nothing sets are 0. Tested under fuzzing with two buffers that hold other bytes |
+| TH-15, TH-24 | Treated for encoding too: fuzzing, and tests with parallel encoding |
+| TH-21, TH-22 | Treated for encoding: a text gives types, sizes and escaped names, and never a value |
+| TH-27, TH-28 | Treated by the workflow `publish`, whose checks are tried in each release check. The first real sending remains to be done |
+| Others | As in version 0.2.0 |
+
+Findings of this version:
+
+- **TH-21:** the text of a `DecodeResult` gave every value of the message, and could
+  bring them to a log. It gives their number only.
+- **TH-22:** the text of a `SourceLocation` did not escape the name of the file.
+- **TH-26:** a content that does not hold the header could give a message that nobody
+  can read. The header is now read again in each message written.
 
 ### Review of version 0.2.0
 

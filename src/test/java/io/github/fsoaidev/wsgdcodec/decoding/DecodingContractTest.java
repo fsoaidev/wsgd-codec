@@ -252,4 +252,14 @@ class DecodingContractTest {
         }
         assertEquals(expected, found);
     }
+
+    /** The text of a result does not give the content of the message, which could be secret (QR-SEC-006). */
+    @Test
+    void hidesTheValuesInTheText() {
+        DecodeResult result = Message.body("big", "uint8 kind; string(6) secret;")
+                .decode(Message.bytes("01 68 69 64 64 65 6e"));
+        assertEquals("DecodeResult[values=2, diagnostics=Diagnostics[kept=[], infoCount=0, warningCount=0]]",
+                result.toString());
+        assertEquals("hidden", result.values().get("secret"));
+    }
 }

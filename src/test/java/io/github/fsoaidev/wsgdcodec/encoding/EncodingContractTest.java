@@ -138,6 +138,12 @@ class EncodingContractTest {
         values.put(null, 1);
         assertEquals(ErrorCode.INVALID_KEY,
                 assertThrows(EncodeException.class, () -> codec.encode(values, buffer)).code());
+        // Without generics, a map can hold anything.
+        @SuppressWarnings("unchecked")
+        Map<String, Object> numbers = (Map<String, Object>) (Map<?, ?>) Map.of(1, 2);
+        EncodeException error = assertThrows(EncodeException.class, () -> codec.encode(numbers, buffer));
+        assertEquals(ErrorCode.INVALID_KEY, error.code());
+        assertEquals("a key of the map is not a String", error.getMessage());
         assertEquals(0, buffer.position());
     }
 
@@ -168,6 +174,20 @@ class EncodingContractTest {
         assertEquals(1, text.lines().count());
         assertTrue(text.length() < 250);
         assertEquals(Optional.of(forged), found.getLast().key());
+    }
+
+    /** The text of an exception, which stack traces show, tells the field and its place on one line. */
+    @Test
+    void explainsAFailureInOneLine() {
+        WsgdCodec codec = Message.body("big", "uint8 a; uint8 size;");
+        EncodeException error = assertThrows(EncodeException.class,
+                () -> codec.encode(Map.of("size", 300), ByteBuffer.allocate(9)));
+        assertEquals("io.github.fsoaidev.wsgdcodec.api.EncodeException: the value is outside the bounds of the field"
+                + " (VALUE_DOES_NOT_FIT, key 'size', bit 8, sample.wsgd:7:24)", error.toString());
+        Map<String, Object> noKey = new HashMap<>();
+        noKey.put(null, 1);
+        assertEquals("io.github.fsoaidev.wsgdcodec.api.EncodeException: a key of the map is null (INVALID_KEY)",
+                assertThrows(EncodeException.class, () -> codec.encode(noKey, ByteBuffer.allocate(9))).toString());
     }
 
     /** What was said before a failure remains available, in order. */

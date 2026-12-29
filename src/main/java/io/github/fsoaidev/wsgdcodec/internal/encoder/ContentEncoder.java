@@ -57,6 +57,9 @@ final class ContentEncoder implements FieldHandler {
     /** What the messages of the description share. */
     private final PreparedDescription description;
 
+    /** Receives the message, from its position. */
+    private final ByteBuffer buffer;
+
     /** Writes the message. */
     private final BitWriter writer;
 
@@ -126,6 +129,8 @@ final class ContentEncoder implements FieldHandler {
         this.description = description;
         this.plan = plan;
         plan.ifPresent(one -> one.fields().forEach(field -> lengthKeys.add(field.content().key())));
+        // Another view, which has its own position.
+        this.buffer = buffer.slice();
         this.writer = BitWriter.of(buffer);
         this.values = values;
         this.diagnostics = diagnostics;
@@ -157,6 +162,7 @@ final class ContentEncoder implements FieldHandler {
             if (plan.isPresent()) {
                 writeLength(plan.get());
             }
+            new HeaderCheck(description, buffer.slice(0, (int) Math.ceilDiv(writer.position(), Byte.SIZE))).run();
         } catch (CodecFailure failure) {
             if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
                 Reserved place = reserved.get(failure.key().get());

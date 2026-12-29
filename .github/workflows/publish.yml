@@ -89,6 +89,7 @@ jobs:
           mkdir "$RUNNER_TEMP/first"
           cp target/wsgd-codec-*.jar "$RUNNER_TEMP/first/"
       # Before anything is sent. The fingerprint is public: it is a variable, not a secret.
+      # The server gives the identity of the key, which gpg needs, only if its address was confirmed.
       - name: Get the public key
         env:
           FINGERPRINT: ${{ vars.GPG_KEY_FINGERPRINT }}
@@ -99,7 +100,7 @@ jobs:
           fi
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
             --output "$RUNNER_TEMP/public.asc" \
-            "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x$FINGERPRINT"
+            "https://keys.openpgp.org/vks/v1/by-fingerprint/$FINGERPRINT"
       # The only step that receives the secrets. It runs no test. It fails if Maven Central refuses the bundle.
       - name: Sign, send, and wait for the validation
         env:

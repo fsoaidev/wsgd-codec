@@ -1,6 +1,6 @@
 # Language ambiguities
 
-Status: accepted. Version: 0.2.0.
+Status: accepted. Version: 0.3.0.
 
 Points that the WSGD documentation leaves open, with the interpretation proposed
 for the library. Each one should be compared with the behaviour of WSGD in

@@ -1,6 +1,6 @@
 # Public Java API
 
-Status: accepted. Version: 0.2.0.
+Status: accepted. Version: 0.3.0.
 
 Signatures and contracts only. The Javadoc of the code carries these contracts
 from version 0.1.0.
@@ -70,7 +70,11 @@ none. Lengths are left out: the library computes them.
   read-only buffer for encoding. The byte order set on the buffer is ignored and
   left unchanged: the description decides.
 - **Evolution.** A minor version may add enum constants. A `switch` on them needs
-  a `default` branch.
+  a `default` branch. It may also add components to a record: applications do not
+  call the constructors, which the library uses, and do not use record patterns.
+- **Texts.** `toString()` of an exception gives the message, the code, the key, the
+  offset and the place, with names escaped. That of a `SourceLocation` escapes the
+  name of the file too. These texts may change between versions.
 
 ## 3. Entry point
 
@@ -140,8 +144,8 @@ public final class WsgdCodec {
 | Before | The position is where the message must start |
 | After success | The position is just after the message |
 | After failure | The position is the initial one. Bytes between it and the limit may have changed |
-| Map | Read only, never changed. May hold `null` values. A `null` key gives the code `INVALID_KEY` |
-| Message identifier | If the header chooses the content, the map must give the identifier, with the key that it has in the chosen case, such as `header.kind`. Missing, or given for two messages: `IDENTIFIER_REQUIRED`. Without any case for it: `NO_MATCHING_CASE` |
+| Map | Read only, never changed. May hold `null` values. A key that is `null`, or that is not a `String`, gives the code `INVALID_KEY` |
+| Message identifier | If the header chooses the content, the map must give the identifier, with the key that it has in the chosen case, such as `header.kind`. Missing, or given for two messages: `IDENTIFIER_REQUIRED`. Without any case for it: `NO_MATCHING_CASE`. A case that does not hold the identifier on the same bits as the header cannot be encoded: `UNSUPPORTED_CONSTRUCT`, or the message of another case if one of its keys is the identifier there |
 | Total length | Computed: the map may leave it out. A wrong value is replaced, with `LENGTH_REPLACED`. If it is a sum of several fields, the map must give all of them, or all but one: otherwise `LENGTH_REQUIRED`. If they do not match the content, or if the field is too small: `LENGTH_INCONSISTENT` |
 | Read-only buffer | `ReadOnlyBufferException` |
 | Failure | `EncodeException` |
@@ -383,7 +387,7 @@ E (encode).
 | `EMPTY_ARRAY` | D, E | `[+]` has no element | FR-DEC-012 |
 | `TRUNCATED_MESSAGE` | D | The message ends inside a field | FR-DEC-020 |
 | `INVALID_MESSAGE_LENGTH` | D | The total length is impossible, or goes past the limit | FR-DEC-006 |
-| `INVALID_KEY` | E | A key is `null` | FR-ENC-011 |
+| `INVALID_KEY` | E | A key is `null`, or is not a `String` | FR-ENC-011 |
 | `WRONG_VALUE_TYPE` | E | The Java type does not suit the field | FR-ENC-011 |
 | `UNKNOWN_ENUM_MEMBER` | E | The name is not a member of the enum | FR-ENC-011 |
 | `VALUE_DOES_NOT_FIT` | E | The field cannot hold the value, or a reader would get another one | FR-ENC-009 |

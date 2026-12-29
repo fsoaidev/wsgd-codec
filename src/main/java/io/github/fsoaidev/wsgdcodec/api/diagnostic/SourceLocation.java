@@ -23,7 +23,10 @@ import java.util.Objects;
  * Place in a description. It can be serialized only because exceptions hold one.
  *
  * <p>The name of the file is exact, as the description or the caller gives it. It may hold any
- * character: escape it before writing it to a log.
+ * character: escape it before writing it to a log. {@link #toString()} does it.
+ *
+ * <p>Created by the library only. A minor version may add components: do not call the constructor, and do not use a
+ * record pattern.
  *
  * @param file name of the file, never {@code null}
  * @param line line, from 1
@@ -46,5 +49,24 @@ public record SourceLocation(String file, int line, int column) implements Seria
         if (line < 1 || column < 1) {
             throw new IllegalArgumentException("line and column start at 1, not " + line + ":" + column);
         }
+    }
+
+    /**
+     * Gives the name of the file, the line and the column, such as {@code main.wsgd:4:2}.
+     *
+     * @return one line of text, where the characters of the name that could change its layout are escaped; never
+     *     {@code null}
+     */
+    @Override
+    public String toString() {
+        StringBuilder text = new StringBuilder();
+        file.codePoints().forEach(character -> {
+            switch (Character.getType(character)) {
+                case Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
+                        Character.SURROGATE -> text.append(String.format("\\u{%X}", character));
+                default -> text.append(character == '\\' ? "\\\\" : Character.toString(character));
+            }
+        });
+        return text + ":" + line + ":" + column;
     }
 }

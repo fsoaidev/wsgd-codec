@@ -1,0 +1,200 @@
+/*
+ * Copyright 2026 fsoaidev
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.github.fsoaidev.wsgdcodec.api;
+
+import com.code_intelligence.jazzer.api.FuzzedDataProvider;
+import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
+import io.github.fsoaidev.wsgdcodec.api.option.Limit;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+
+/**
+ * Makes descriptions for the fuzzing of messages. They are made of whole definitions and statements, so that most of
+ * them load.
+ */
+final class Descriptions {
+
+    /** Values of the setting of the main type. */
+    private static final String[] MAIN_TYPES = {
+            "Any(kind)", "Any(kind)", "Any(size)", "Any(last)", "Any(1)", "Other(kind)", "Body", "Header", "Bits",
+            "Later"
+    };
+
+    /** Other settings. */
+    private static final String[] SETTINGS = {
+            "", "", "MSG_TOTAL_LENGTH size\n", "MSG_TOTAL_LENGTH size + 4\n", "MSG_TOTAL_LENGTH size - kind\n",
+            "MSG_TOTAL_LENGTH size + 9223372036854775807\n", "MSG_TOTAL_LENGTH last\n", "MSG_HEADER_LENGTH 3\n",
+            "MSG_TOTAL_LENGTH 5\n"
+    };
+
+    /** Definitions that the statements use. Each structure can hold the next ones, or itself. */
+    private static final String DEFINITIONS = """
+            const uint8 Limits::one = 1;
+            enum8 Kind { none 0 one 1 two 2 minus -1 }
+            enum16 Wide expand Kind { many 0x100 }
+            enum3 Small { off 0 on 5 }
+            struct Empty { }
+            struct Point { int8 x; int8 y; }
+            struct Node { Kind kind; Node next; }
+            bitfield16 Bits { uint4{q=2:max=6} a; Small b; bool1 c; uint2 ""; uint5{ns=31} d; }
+            alias Two uint16{q=2:ns=0xffff};
+            alias Three Two{o=0.5}{min=1:max=9};
+            struct Double { Empty a; Empty b; }
+            struct Four { Double a; Double b; }
+            """;
+
+    /** Types of fields. */
+    private static final String[] TYPES = {
+            "uint8", "int8", "schar", "uchar", "char", "bool8", "bool1", "bool16", "bool32", "uint1", "uint3", "int5",
+            "uint7", "uint12", "int16", "uint16", "uint24", "uint32", "uint40", "int48", "int64", "float32", "float64",
+            "string", "string_nl", "string(3)", "string_nl(4)", "string(0)", "raw(2)", "raw(0)", "raw(70000)",
+            "raw(9223372036854775807)", "string(9223372036854775807)", "spare", "padding_bits", "Kind", "Wide",
+            "Small", "Point", "Node", "Empty", "Bits", "Two", "Three", "Four", "uint8{ns=1}", "int8{q=0.5:o=-4}",
+            "int64{q=9223372036854775807}", "uint8{min=1:max=2}{min=9}", "float32{ns=0:max=1}",
+            "uint16{byte_order=little_endian}", "Point{byte_order=little_endian}", "uint12{byte_order=big_endian}",
+            "subproto(1)", "struct { uint8 z; }", "bitfield8 { uint5 h; }", "bitfield32 { uint32 h; }",
+            "uint8{tei=this}", "raw(*)", "Other(kind)"
+    };
+
+    /** Dimensions of fields. */
+    private static final String[] DIMENSIONS = {
+            "", "", "", "", "", "", "[0]", "[1]", "[2]", "[2][3]", "[70000]", "[9223372036854775807]", "[*]", "[kind]"
+    };
+
+    /** Names of fields. */
+    private static final String[] NAMES = {"a", "b", "x", "kind", "\"\""};
+
+    /** Statements that are not fields. */
+    private static final String[] COMMANDS = {
+            "byte_order little_endian;", "byte_order big_endian;", "byte_order as_host;", "error \"e\";",
+            "fatal \"f\";", "var uint8 v = 1;", "if (1) { uint8 a; }", "move_position_bytes 1;", "Header header;"
+    };
+
+    /** Values of the cases of a switch. */
+    private static final String[] CASES = {
+            "case 0 :", "case 1 :", "case 0x80 :", "case -1 :", "case Kind::two :", "case Wide::many :",
+            "case Limits::one :", "case \"a\" :", "default :"
+    };
+
+    /** Limits low enough to be reached often. */
+    private static final CodecOptions OPTIONS = CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 20_000)
+            .withLimit(Limit.LOOP_ITERATIONS, 5_000).withLimit(Limit.MAP_ENTRIES, 2_000)
+            .withLimit(Limit.KEPT_DIAGNOSTICS, 50);
+
+    /** Not used: this class has only static methods. */
+    private Descriptions() {
+    }
+
+    /**
+     * Chooses the options.
+     *
+     * @param data bytes chosen by the fuzzer
+     * @return low limits most of the time, otherwise the default ones
+     */
+    static CodecOptions options(FuzzedDataProvider data) {
+        return data.consumeInt(0, 15) == 0 ? CodecOptions.defaults() : OPTIONS;
+    }
+
+    /**
+     * Loads a new description.
+     *
+     * @param data bytes chosen by the fuzzer
+     * @param options the options
+     * @return the codec, or empty if some pieces do not suit each other: the loading has its own fuzzing
+     */
+    static Optional<WsgdCodec> load(FuzzedDataProvider data, CodecOptions options) {
+        String text = description(data);
+        try {
+            return Optional.of(WsgdCodec.load(
+                    _ -> new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), "a.wsgd", options));
+        } catch (DescriptionException _) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Fails if a rule is broken.
+     *
+     * @param isTrue the rule
+     * @param text what is wrong otherwise
+     */
+    static void check(boolean isTrue, String text) {
+        if (!isTrue) {
+            throw new AssertionError(text);
+        }
+    }
+
+    /**
+     * Makes a description.
+     *
+     * @param data bytes chosen by the fuzzer
+     * @return the text of a protocol file
+     */
+    private static String description(FuzzedDataProvider data) {
+        StringBuilder text = new StringBuilder("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\n");
+        if (data.consumeInt(0, 7) == 0) {
+            text.append("MSG_FROM_MAIN_TYPE ").append(data.pickValue(MAIN_TYPES))
+                    .append("\nMSG_TO_MAIN_TYPE ").append(data.pickValue(MAIN_TYPES)).append('\n');
+        } else {
+            text.append("MSG_MAIN_TYPE ").append(data.pickValue(MAIN_TYPES)).append('\n');
+        }
+        text.append(data.pickValue(SETTINGS)).append("PROTO_TYPE_DEFINITIONS\n").append(DEFINITIONS)
+                .append("struct Header { ").append(data.pickValue(new String[] {"", "byte_order little_endian; "}))
+                .append(data.pickValue(new String[] {"uint8", "int8", "Kind", "Wide", "char", "bool8", "uint8{q=2}"}))
+                .append(" kind; ")
+                .append(data.pickValue(new String[] {"uint8", "int16", "uint8{q=0.5}", "int64", "uint8{ns=3:q=2}"}))
+                .append(" size; ")
+                .append(data.pickValue(new String[] {"string", "raw(1)", "float32", "uint4", "spare", "uint8[2]"}))
+                .append(" last; }\nswitch Other { ");
+        cases(data, text);
+        text.append("}\nswitch_expr Later { case (kind == 1) : uint8 a; }\nstruct Body { ");
+        statements(data, text);
+        text.append("}\nswitch Any { ");
+        cases(data, text);
+        return text.append("}\n").toString();
+    }
+
+    /**
+     * Adds the cases of a switch.
+     *
+     * @param data bytes chosen by the fuzzer
+     * @param text receives them
+     */
+    private static void cases(FuzzedDataProvider data, StringBuilder text) {
+        for (int count = data.consumeInt(1, 4); count > 0; count--) {
+            text.append(data.pickValue(CASES)).append(' ');
+            statements(data, text);
+        }
+    }
+
+    /**
+     * Adds statements.
+     *
+     * @param data bytes chosen by the fuzzer
+     * @param text receives them
+     */
+    private static void statements(FuzzedDataProvider data, StringBuilder text) {
+        for (int count = 6 - data.consumeInt(0, 6); count > 0; count--) {
+            if (data.consumeInt(0, 7) == 0) {
+                text.append(data.pickValue(COMMANDS)).append(' ');
+            } else {
+                text.append(data.pickValue(TYPES)).append(data.pickValue(DIMENSIONS)).append(' ')
+                        .append(data.pickValue(NAMES)).append("; ");
+            }
+        }
+    }
+}

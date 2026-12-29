@@ -20,6 +20,9 @@ import java.util.Objects;
 /**
  * Names stated by the protocol file, exactly as written. A name that is not stated is an empty string.
  *
+ * <p>Created by the library only. A minor version may add components: do not call the constructor, and do not use a
+ * record pattern.
+ *
  * @param name full name, never {@code null}
  * @param shortName short name, never {@code null}
  * @param abbreviation abbreviation, never {@code null}

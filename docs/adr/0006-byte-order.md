@@ -28,7 +28,7 @@ no bit order. The order given for a field wins over the global one.
 ### Consequences
 
 - Good: one rule for all multi-byte types
-- Bad: when no order is given, big endian applies with a `WARNING` (AMB-10)
+- Bad: when no order is given, little endian applies, with a `WARNING` (AMB-10)
 
 ### Confirmation
 
@@ -48,4 +48,7 @@ Verified by the tests of FR-DEC-003, FR-DEC-011.
 
 ## More Information
 
-Project owner decision: D8.
+The default was big endian up to version 0.3.0. WSGD reads little endian, so the library
+does too ([ADR 0031](0031-observed-behaviour.md)).
+
+Project owner decisions: D8, D34.

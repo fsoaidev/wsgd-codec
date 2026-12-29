@@ -31,7 +31,8 @@ alias is only another name for its type. The rules are given below.
 ### Consequences
 
 - Good: faults are found at load
-- Bad: a description that sets `ns` on an enum is refused, with a location
+- Bad: `ns` has no effect on an enum. WSGD accepts it there, so the library does too, with
+  a `WARNING` (AMB-07, [ADR 0031](0031-observed-behaviour.md))
 
 ### Confirmation
 

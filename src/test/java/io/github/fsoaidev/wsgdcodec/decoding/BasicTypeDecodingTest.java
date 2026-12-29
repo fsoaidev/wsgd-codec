@@ -119,7 +119,7 @@ class BasicTypeDecodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            char a; char b; | 41 e9 | `a='A', b='\u00e9' | `
+            char a; char b; | 41 e9 | `a=65, b=-23 | `
             string a; uint8 b; | 41 42 00 07 | `a='AB', b=7 | `
             string a; uint8 b; | 00 07 | `a='', b=7 | `
             string a; uint8 b; | 41 0d 0a 00 07 | `a='A\r\n', b=7 | `
@@ -191,9 +191,9 @@ class BasicTypeDecodingTest {
                 "byte_order as_host; struct Body { uint16 v; }"), "01 02"));
     }
 
-    /** Without any order, big endian applies (AMB-10). */
+    /** Without any order, little endian applies (AMB-10). */
     @Test
-    void usesBigEndianByDefault() {
-        assertEquals("v=258", Message.decode(Message.codec("struct Body { uint16 v; }"), "01 02"));
+    void usesLittleEndianByDefault() {
+        assertEquals("v=513", Message.decode(Message.codec("struct Body { uint16 v; }"), "01 02"));
     }
 }

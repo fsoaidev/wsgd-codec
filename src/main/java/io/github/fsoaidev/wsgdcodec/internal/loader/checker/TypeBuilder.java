@@ -16,6 +16,7 @@
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
@@ -140,6 +141,9 @@ final class TypeBuilder {
     Checked alias(TypeUseContext syntax) {
         Checked checked = build(syntax, find(syntax));
         TypeShape shape = checked.shape().withDimensions(checked.type().dimensions());
+        if (!checked.type().specifications().ranges().isEmpty()) {
+            shape = shape.withRanges();
+        }
         return new Checked(checked.type(), checked.type().argument().isEmpty() ? shape : shape.withArgument());
     }
 
@@ -175,6 +179,10 @@ final class TypeBuilder {
                 .map(one -> argument(one, shape));
         Specifications specifications =
                 new SpecificationsBuilder(expressions, remarks, shape).build(syntax.attributes());
+        if (shape.hasRanges() && !specifications.ranges().isEmpty()) {
+            remarks.add(DiagnosticCode.IGNORED_SPECIFICATION,
+                    "these ranges have no effect: those of the alias apply", expressions.locate(syntax));
+        }
         // Those of the field come first: it is an array of what the alias names (AMB-34).
         List<Extent> dimensions = new ArrayList<>(dimensions(syntax.dimension()));
         dimensions.addAll(shape.dimensions());

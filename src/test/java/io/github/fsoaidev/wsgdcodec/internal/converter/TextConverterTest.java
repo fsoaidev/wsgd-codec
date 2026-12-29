@@ -96,21 +96,25 @@ class TextConverterTest {
         assertArrayEquals(new byte[] {(byte) 0xC3, (byte) 0xA9}, wide.sizedText("\u00e9", 2, false));
         assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the text takes 2 bytes, and the field has 1",
                 () -> wide.sizedText("\u00e9", 1, false));
-        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the text takes 2 bytes, and the field has 1",
-                () -> wide.letter("\u00e9"));
-        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the text takes 0 bytes, and the field has 1",
-                () -> LATIN.letter(""));
-        assertArrayEquals(new byte[] {(byte) 0xE9}, LATIN.letter("\u00e9"));
-        assertArrayEquals(new byte[] {0}, LATIN.letter("\0"));
         assertRefused(ErrorCode.WRONG_VALUE_TYPE, "the field needs a String, not a java.lang.Integer",
-                () -> LATIN.letter(65));
+                () -> LATIN.sizedText(65, 1, false));
+    }
+
+    /** A text that the message ends keeps all its characters, with a warning (AMB-05). */
+    @Test
+    void readsTextsWithoutEndMark() {
+        assertEquals("A\r", LATIN.unterminatedText(new byte[] {'A', '\r'}).value());
+        assertEquals(List.of(DiagnosticCode.UNTERMINATED_TEXT), LATIN.unterminatedText(new byte[] {'A'}).remarks());
+        assertEquals(List.of(DiagnosticCode.MALFORMED_TEXT, DiagnosticCode.UNTERMINATED_TEXT),
+                new TextConverter(StandardCharsets.UTF_8).unterminatedText(new byte[] {(byte) 0xE9}).remarks());
     }
 
     /** No character is ever replaced. */
     @Test
     void refusesCharactersOutsideTheCharset() {
         assertRefused(ErrorCode.VALUE_DOES_NOT_FIT,
-                "the charset ISO-8859-1 cannot hold every character of the text", () -> LATIN.letter("\u20ac"));
+                "the charset ISO-8859-1 cannot hold every character of the text",
+                () -> LATIN.endedText("\u20ac", false));
         assertRefused(ErrorCode.VALUE_DOES_NOT_FIT, "the charset UTF-8 cannot hold every character of the text",
                 () -> new TextConverter(StandardCharsets.UTF_8).endedText("a\ud800", false));
     }
@@ -119,7 +123,7 @@ class TextConverterTest {
     @Test
     void refusesCharsetsWithoutEncoder() {
         assertRefused(ErrorCode.UNSUPPORTED_CONSTRUCT, "the charset x-JISAutoDetect can only be read",
-                () -> new TextConverter(Charset.forName("x-JISAutoDetect")).letter("a"));
+                () -> new TextConverter(Charset.forName("x-JISAutoDetect")).endedText("a", false));
     }
 
     /** Whatever the text and the charset, what is written is read again, or refused. */

@@ -115,9 +115,9 @@ class MainTypeDecodingTest {
             uint8{q=0.5} kind; | 04 | case 2 : uint8 a; case 4 : uint8 b; | a=4
             uint8{q=0.5} kind; | 03 | case 1 : uint8 a; case 2 : uint8 b; default : uint8 c; | c=3
             uint8{q=2:ns=2} kind; | 02 | case 2 : uint8 a; case 4 : uint8 b; | a=2
-            bool8 kind; | 02 | case 2 : uint8 a; case 1 : uint8 b; | b=2
+            bool8 kind; | 02 | case 2 : uint8 a; case 1 : uint8 b; | a=2
             bool8 kind; | 00 | case 0 : uint8 a; case 1 : uint8 b; | a=0
-            char kind; | 41 | case "B" : uint8 a; case "A" : uint8 b; | b=65
+            char kind; | 41 | case 0x42 : uint8 a; case 0x41 : uint8 b; | b=65
             string(2) kind; | 41 42 | case "A" : uint16 a; case "AB" : uint16 b; | b=16706
             float32 kind; | 40 00 00 00 | case 2 : uint32 a; | a=1073741824
             float64 kind; | 43 e0 00 00 00 00 00 00 | case 0x7fffffffffffffff : uint8 a; default : uint8 b; | b=67
@@ -435,10 +435,10 @@ class MainTypeDecodingTest {
         assertEquals("UNUSUAL_BOOLEAN kind@0", Message.show(error.diagnostics()));
     }
 
-    /** The byte order set by the header alone has no effect on the main type, which starts again (AMB-30). */
+    /** The main type starts with the byte order that the header leaves (AMB-30). */
     @Test
-    void startsAgainWithTheFirstByteOrder() {
-        assertEquals("a=258", Message.decode(codec("Body", "", "byte_order big_endian;"
+    void keepsTheByteOrderOfTheHeader() {
+        assertEquals("a=513", Message.decode(codec("Body", "", "byte_order big_endian;"
                 + " struct Header { byte_order little_endian; uint16 kind; } struct Body { uint16 a; }"), "01 02"));
     }
 }

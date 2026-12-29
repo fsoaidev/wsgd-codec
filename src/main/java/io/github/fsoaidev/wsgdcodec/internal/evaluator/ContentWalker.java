@@ -20,12 +20,12 @@ import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.keys.KeyBuilder;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
-import io.github.fsoaidev.wsgdcodec.internal.model.ByteOrder;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
+import java.nio.ByteOrder;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -59,6 +59,12 @@ public final class ContentWalker {
     /** Byte order in effect at this point of the message (AMB-30). */
     private ByteOrder order;
 
+    /** False if, without any message, a condition decides of the byte order. */
+    private boolean isOrderSure = true;
+
+    /** Number of conditions and loops that hold the current statement, without any message. */
+    private int openBranches;
+
     /** Place of the statement being processed. */
     private Optional<SourceLocation> location = Optional.empty();
 
@@ -80,14 +86,15 @@ public final class ContentWalker {
      *
      * @param description what the messages of the description share
      * @param handler does something with each field
+     * @param order byte order in effect at the first byte
      */
-    public ContentWalker(PreparedDescription description, FieldHandler handler) {
+    public ContentWalker(PreparedDescription description, FieldHandler handler, ByteOrder order) {
         this.description = description;
         this.handler = handler;
         this.limits = new LimitGuard(description.options());
         this.values = new MessageValues(description.usedNames(), limits);
         this.evaluator = description.evaluator(values::value, limits);
-        this.order = description.firstOrder();
+        this.order = order;
     }
 
     /**
@@ -108,7 +115,7 @@ public final class ContentWalker {
      */
     public void walk(ResolvedType mainType, List<Statement> content) {
         start(mainType);
-        order = mainType.specifications().byteOrder().orElse(order);
+        order = mainType.specifications().byteOrder().map(one -> one.toJava()).orElse(order);
         // Never left: this content is the whole message.
         limits.enterStructure();
         refuseJump(statements(content));
@@ -130,6 +137,24 @@ public final class ContentWalker {
             keys.leave(mark);
         }
         location = type.definition().map(TypeDefinition::location);
+    }
+
+    /**
+     * Byte order in effect. The main type starts with the one of the end of the header (AMB-30).
+     *
+     * @return the order
+     */
+    public ByteOrder order() {
+        return order;
+    }
+
+    /**
+     * Tells whether the byte order is the same for every message. Of use without any message.
+     *
+     * @return false if a condition or a loop decides of it
+     */
+    public boolean isOrderSure() {
+        return isOrderSure;
     }
 
     /** Notes that what follows does not come from a statement. */
@@ -228,7 +253,10 @@ public final class ContentWalker {
             Flow flow = Flow.NEXT;
             switch (statement) {
                 case Statement.Field field -> field(field);
-                case Statement.ByteOrderChange change -> order = change.order();
+                case Statement.ByteOrderChange change -> {
+                    order = change.order().toJava();
+                    isOrderSure = openBranches == 0;
+                }
                 case Statement.ReportedProblem _ -> handler.reportedProblem();
                 case Statement.Variable variable -> variable(variable);
                 case Statement.Assignment assignment -> assignment(assignment);
@@ -278,9 +306,9 @@ public final class ContentWalker {
      */
     private void loop(Statement.Loop loop) {
         if (!handler.hasMessage()) {
-            handler.openBranches(location, true);
+            openBranches(true);
             branch(loop.body());
-            handler.closeBranches(true);
+            closeBranches(true);
             return;
         }
         Optional<SourceLocation> place = location;
@@ -356,12 +384,12 @@ public final class ContentWalker {
      */
     private Flow choice(Statement.If choice) {
         if (!handler.hasMessage()) {
-            handler.openBranches(location, false);
+            openBranches(false);
             for (Statement.Branch branch : choice.branches()) {
                 branch(branch.body());
             }
             branch(choice.otherwise());
-            handler.closeBranches(false);
+            closeBranches(false);
             return Flow.NEXT;
         }
         for (Statement.Branch branch : choice.branches()) {
@@ -380,11 +408,11 @@ public final class ContentWalker {
      */
     private Flow chosen(Selection selection) {
         if (!handler.hasMessage()) {
-            handler.openBranches(location, false);
+            openBranches(false);
             for (SwitchTable.Choice one : selection.choices()) {
                 branch(one.content());
             }
-            handler.closeBranches(false);
+            closeBranches(false);
             return Flow.NEXT;
         }
         Optional<SwitchTable.Choice> chosen = selection.choose(evaluator);
@@ -393,6 +421,26 @@ public final class ContentWalker {
         }
         handler.noMatchingCase();
         return Flow.NEXT;
+    }
+
+    /**
+     * Notes that, without any message, contents follow that a message may not hold.
+     *
+     * @param isLoop true if they can be repeated
+     */
+    private void openBranches(boolean isLoop) {
+        openBranches++;
+        handler.openBranches(location, isLoop);
+    }
+
+    /**
+     * Notes the end of these contents.
+     *
+     * @param isLoop true if they can be repeated
+     */
+    private void closeBranches(boolean isLoop) {
+        openBranches--;
+        handler.closeBranches(isLoop);
     }
 
     /**
@@ -426,7 +474,7 @@ public final class ContentWalker {
             Object content = found.content(value == null ? null : value.inExpressions());
             elements(variable.type().dimensions(), 0, () -> {
                 Seen seen = handler.variable(type, value);
-                values.addVariable(keys.name(), type, new Seen(seen.key(), content, seen.bitOffset()));
+                values.add(keys.name(), new Seen(seen.key(), content, seen.bitOffset()));
             });
         }
         keys.leave(mark);
@@ -444,7 +492,7 @@ public final class ContentWalker {
         MessageValues.Supposition<FieldValue> found =
                 values.suppose(() -> calculated(type, variable.value()), ErrorCode.UNSUPPORTED_CONSTRUCT);
         Object content = found.content(found.value() == null ? null : found.value().inExpressions());
-        elements(variable.type().dimensions(), 0, () -> values.addGlobal(keys.name(), type, new Seen("", content, 0)));
+        elements(variable.type().dimensions(), 0, () -> values.addGlobal(keys.name(), new Seen("", content, 0)));
         keys.leave(mark);
     }
 
@@ -472,7 +520,7 @@ public final class ContentWalker {
     }
 
     /**
-     * Changes a value for the expressions that follow (FR-DEC-015).
+     * Changes a value for the expressions that follow, and for them only (FR-DEC-015, AMB-47).
      *
      * @param assignment the command
      */
@@ -483,14 +531,9 @@ public final class ContentWalker {
         }
         MessageValues.Slot slot = values.find(assignment.target(), evaluator.nameOf(assignment.target()));
         Expression expression = assignment.value();
-        MessageValues.Supposition<FieldValue> found = values.suppose(() ->
-                description.changed(slot.type(), evaluator.evaluate(expression), expression.location()),
-                ErrorCode.LENGTH_REQUIRED);
-        FieldValue value = found.value();
-        slot.change(found.content(value == null ? null : value.inExpressions()));
-        if (slot.isVariable()) {
-            handler.changeVariable(slot.seen().key(), value);
-        }
+        MessageValues.Supposition<Object> found =
+                values.suppose(() -> evaluator.evaluate(expression), ErrorCode.LENGTH_REQUIRED);
+        slot.change(found.content(found.value()));
     }
 
     /**
@@ -555,7 +598,8 @@ public final class ContentWalker {
         Specifications specifications = type.specifications();
         refuseLater(specifications);
         ByteOrder outside = order;
-        order = specifications.byteOrder().orElse(order);
+        boolean wasSure = isOrderSure;
+        order = specifications.byteOrder().map(one -> one.toJava()).orElse(order);
         if (type.basic().isPresent()) {
             basic(type, type.basic().get());
         } else {
@@ -563,6 +607,7 @@ public final class ContentWalker {
         }
         if (specifications.byteOrder().isPresent()) {
             order = outside;
+            isOrderSure = wasSure;
         }
     }
 
@@ -591,7 +636,7 @@ public final class ContentWalker {
             // Only the padding has no size of its own: it ends with the byte.
             handler.skip(basic.bits());
         } else {
-            keep(type, handler.value(type, order.toJava()));
+            keep(type, handler.value(type, order));
         }
     }
 
@@ -603,7 +648,7 @@ public final class ContentWalker {
      */
     private void keep(ResolvedType type, Seen seen) {
         if (seen != null) {
-            values.add(keys.name(), type, seen);
+            values.add(keys.name(), seen);
         }
     }
 
@@ -615,7 +660,7 @@ public final class ContentWalker {
      */
     private void defined(ResolvedType type, TypeDefinition definition) {
         switch (definition) {
-            case TypeDefinition.Enumeration _ -> keep(type, handler.value(type, order.toJava()));
+            case TypeDefinition.Enumeration _ -> keep(type, handler.value(type, order));
             case TypeDefinition.Bitfield bitfield -> bitfield(bitfield);
             case TypeDefinition.Structure structure -> refuseJump(branch(structure.body()));
             case TypeDefinition.Switch one -> refuseJump(chosen(description.selection(type, one)));
@@ -630,7 +675,7 @@ public final class ContentWalker {
      */
     private void bitfield(TypeDefinition.Bitfield bitfield) {
         Optional<SourceLocation> place = location;
-        handler.openBitfield(bitfield.bits(), order.toJava());
+        handler.openBitfield(bitfield.bits(), order);
         for (Statement statement : bitfield.members()) {
             begin(statement);
             // The loader accepts nothing else.

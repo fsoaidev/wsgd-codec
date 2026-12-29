@@ -102,12 +102,14 @@ final class FieldFinder implements FieldHandler {
      * @param description what the messages of the description share
      * @param wanted tells each field wanted. If several fields suit, the last one is kept
      * @param last places after which nothing is searched, or empty to go through everything
+     * @param order byte order in effect at the first byte
      */
     FieldFinder(
-            PreparedDescription description, List<Predicate<FieldPlace.Field>> wanted, List<FieldPlace> last) {
+            PreparedDescription description, List<Predicate<FieldPlace.Field>> wanted, List<FieldPlace> last,
+            ByteOrder order) {
         this.wanted = List.copyOf(wanted);
         this.last = List.copyOf(last);
-        this.walker = new ContentWalker(description, this);
+        this.walker = new ContentWalker(description, this, order);
     }
 
     /**

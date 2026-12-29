@@ -376,7 +376,7 @@ class ModelContentTest {
         }
         assertEquals(Optional.of(new BasicType(BasicType.Kind.UNSIGNED, 8)), BasicType.of("uchar"));
         assertEquals(Optional.of(new BasicType(BasicType.Kind.SIGNED, 8)), BasicType.of("schar"));
-        assertEquals(Optional.of(new BasicType(BasicType.Kind.CHARACTER, 8)), BasicType.of("char"));
+        assertEquals(Optional.of(new BasicType(BasicType.Kind.SIGNED, 8)), BasicType.of("char"));
         assertEquals(Optional.of(new BasicType(BasicType.Kind.SKIPPED, 8)), BasicType.of("spare"));
         assertEquals(Optional.of(new BasicType(BasicType.Kind.SKIPPED, 0)), BasicType.of("padding_bits"));
         for (String name : List.of("raw", "subproto", "insproto")) {

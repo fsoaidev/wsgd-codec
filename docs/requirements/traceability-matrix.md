@@ -189,7 +189,7 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 102 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 72 are verified in full, and 30 in part.
+to date with the code: 80 are verified in full, and 22 in part.
 Some rules were changed by ADR 0031, and the code follows them step by step.
 
 A test checks the first table against the code: it lists every test class that
@@ -200,36 +200,36 @@ cites a requirement.
 | FR-DSC-001 | `IncludeTest`, `ModelContentTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-002 | `ConstructSyntaxTest`, `MatrixLoadingTest`, `ModelContentTest`, `ObservedRulesTest` | Full | - |
 | FR-DSC-003 | `DescriptionFaultsTest`, `SyntaxErrorTest` | Full | - |
-| FR-DSC-004 | `ConditionTest`, `DescriptionFaultsTest` | Partial | Variables of the same name |
+| FR-DSC-004 | `ConditionTest`, `DescriptionFaultsTest` | Full | - |
 | FR-DSC-005 | `IgnoredConstructTest`, `MatrixLoadingTest` | Full | - |
 | FR-DSC-006 | `ConstantTest`, `EncodingContractTest`, `MainTypeDecodingTest`, `MainTypeEncodingTest`, `MatrixLoadingTest`, `RefusedMessageTest` | Full | - |
 | FR-DSC-007 | `IncludeTest` | Full | - |
 | FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest`, `ValueEncodingTest` | Full | - |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
-| FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest` | Partial | `ns` on an enum |
+| FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest`, `ObservedValuesTest` | Full | - |
 | FR-MAP-001 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-002 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-003 | `KeyBuilderTest`, `LoopTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-004 | `BasicTypeDecodingTest` | Full | - |
 | FR-MAP-005 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
 | FR-MAP-006 | `StructureDecodingTest` | Full | - |
-| FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map; first value of a variable |
-| FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei`; `char` as a number |
+| FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map |
+| FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei` |
 | FR-DEC-001 | `DecodingContractTest`, `ReadmeExampleTest`, `StructureDecodingTest` | Full | - |
-| FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `RefusedMessageTest`, `TextConverterTest` | Partial | Texts without a zero byte, and fields inside a byte |
-| FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `MainTypeDecodingTest`, `StructureDecodingTest` | Partial | Default order, and order set by the header |
+| FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `ObservedValuesTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
+| FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `MainTypeDecodingTest`, `ObservedValuesTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-004 | `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-006 | `DecodingContractTest`, `MainTypeDecodingTest` | Partial | Content up to the end, before the trailer |
 | FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
 | FR-DEC-008 | `NumberConverterTest`, `TransformationTest` | Partial | Transformation by an expression |
-| FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `TransformationTest` | Partial | Ranges of enums |
+| FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `ObservedValuesTest`, `TransformationTest` | Full | - |
 | FR-DEC-010 | `EnumConverterTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-011 | `StructureDecodingTest` | Full | - |
 | FR-DEC-012 | `StructureDecodingTest` | Partial | Sizes that are computed or open |
 | FR-DEC-013 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-014 | `LoopTest` | Full | - |
-| FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions; booleans and `set` as in WSGD |
+| FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions |
 | FR-DEC-016 | `ConditionTest` | Full | - |
 | FR-DEC-018 | `BasicTypeDecodingTest` | Full | - |
 | FR-DEC-020 | `BitReaderTest`, `DecodingContractTest` | Full | - |
@@ -237,10 +237,10 @@ cites a requirement.
 | FR-DEC-022 | `DecodingContractTest`, `DecodingFuzz`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-023 | `BasicTypeDecodingTest`, `StructureDecodingTest`, `TextConverterTest` | Full | - |
 | FR-DEC-024 | `MainTypeDecodingTest` | Full | - |
-| FR-DEC-025 | `StructureDecodingTest`, `TransformationTest` | Partial | Ranges in an alias and in its field |
+| FR-DEC-025 | `ObservedValuesTest`, `StructureDecodingTest`, `TransformationTest` | Full | - |
 | FR-DEC-026 | `ConditionTest`, `ConstantTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Full | - |
-| FR-DEC-027 | `ConditionTest`, `ConstantTest` | Partial | Values given by `set` |
-| FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
+| FR-DEC-027 | `ConditionTest`, `ConstantTest` | Full | - |
+| FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `ObservedValuesTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-004 | `RoundTripPropertyTest`, `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |
@@ -249,7 +249,7 @@ cites a requirement.
 | FR-ENC-007 | `TotalLengthEncodingTest` | Partial | Expressions other than sums: their value in the map is not accepted yet |
 | FR-ENC-008 | `NumberEncoderTest`, `ValueEncodingTest` | Partial | Transformation by an expression |
 | FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
-| FR-ENC-010 | `ConstantTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-010 | `ConstantTest`, `ObservedValuesTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-011 | `EncodingContractTest`, `EncodingFuzz`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-012 | `EncodingContractTest`, `ReadmeExampleTest` | Full | - |
 | FR-ENC-013 | `ConditionTest` | Full | - |
@@ -269,9 +269,9 @@ cites a requirement.
 | FR-CFG-002 | `CodecOptionsTest`, `LimitGuardTest`, `RefusedMessageTest` | Partial | Effect of the limit on internal frames |
 | FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
 | FR-CFG-004 | `MatrixLoadingTest` | Full | - |
-| FR-CFG-005 | `CodecOptionsTest`, `SourceReaderTest` | Partial | Default charset |
+| FR-CFG-005 | `CodecOptionsTest`, `ObservedValuesTest`, `SourceReaderTest` | Full | - |
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
-| QR-COM-001 | `WsgdComparisonTest` | Partial | Rules on the values of the messages, and constructs of the later versions |
+| QR-COM-001 | `WsgdComparisonTest` | Partial | Constructs of the later versions |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
 | QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
 | QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |

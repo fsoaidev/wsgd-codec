@@ -27,7 +27,6 @@ import io.github.fsoaidev.wsgdcodec.internal.converter.TextConverter;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
-import io.github.fsoaidev.wsgdcodec.internal.model.ByteOrder;
 import io.github.fsoaidev.wsgdcodec.internal.model.ConstantDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
@@ -36,6 +35,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
+import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,7 +111,8 @@ public final class PreparedDescription {
         types = new TypeResolver(description.types());
         enums = new EnumConverter(description.types().values());
         texts = new TextConverter(options.stringCharset());
-        firstOrder = description.byteOrder().orElse(ByteOrder.BIG_ENDIAN);
+        firstOrder = description.byteOrder()
+                .map(one -> one.toJava()).orElse(ByteOrder.LITTLE_ENDIAN);
         plainValues = new PlainValues(types, enums);
         // Calculated just after the loading. The others stop the operation that needs them (ADR 0029).
         for (ConstantDefinition one : description.constants().values()) {
@@ -216,38 +217,6 @@ public final class PreparedDescription {
     }
 
     /**
-     * Gives a new value to a variable or to a field, for {@code set}. It is the final value: no transformation applies
-     * to it.
-     *
-     * @param type its type
-     * @param value the value
-     * @param location its place
-     * @return the new value
-     */
-    FieldValue changed(ResolvedType type, Object value, SourceLocation location) {
-        Specifications specifications = type.specifications();
-        if (specifications.quantum().isPresent() || specifications.offset().isPresent()) {
-            boolean isInteger = PlainValues.number(specifications.quantum(), 1L) instanceof Long
-                    && PlainValues.number(specifications.offset(), 0L) instanceof Long
-                    && type.basic().orElseThrow().isInteger();
-            Object plain = isInteger ? PlainValues.comparable(value) : value;
-            if (!(plain instanceof Number number) || isInteger && !(plain instanceof Long)) {
-                throw misfit(location);
-            }
-            Number result = isInteger ? (Number) number.longValue() : (Number) number.doubleValue();
-            return new FieldValue(Converted.of(result), result);
-        }
-        Object raw = fitted(type, value, location);
-        if (type.definition().orElse(null) instanceof TypeDefinition.Enumeration enumeration) {
-            return new FieldValue(enums.name(enumeration, (Long) raw), raw);
-        }
-        if (type.basic().orElseThrow().kind() == BasicType.Kind.BOOLEAN) {
-            return new FieldValue(Converted.of(raw.equals(1L)), raw);
-        }
-        return new FieldValue(Converted.of(raw), raw);
-    }
-
-    /**
      * Gives a value to a type, and checks that it fits (FR-DEC-027).
      *
      * @param type the type
@@ -323,7 +292,8 @@ public final class PreparedDescription {
         }
         BasicType basic = type.basic().orElseThrow();
         if (basic.kind() == BasicType.Kind.BOOLEAN) {
-            return new FieldValue(NumberConverter.booleanValue(bits), bits == 0 ? 0L : 1L);
+            // The expressions see the raw value: 2 stays 2 (AMB-03).
+            return new FieldValue(NumberConverter.booleanValue(bits), bits);
         }
         Number raw = NumberConverter.rawValue(basic, bits);
         Specifications specifications = type.specifications();

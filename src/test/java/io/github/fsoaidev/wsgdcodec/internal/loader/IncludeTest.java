@@ -151,15 +151,6 @@ class IncludeTest {
         assertEquals(Sample.PRELUDE.lines().count() + 20, failure.location().orElseThrow().line());
     }
 
-    /** A description without byte order loads with a warning, placed in the protocol file (AMB-10). */
-    @Test
-    void warnsWithoutByteOrder() {
-        List<Diagnostic> kept = Sample.load(Sample.withContent("byte_order big_endian;")
-                .replaceFirst("byte_order big_endian;", "")).diagnostics().kept();
-        assertEquals(List.of(DiagnosticCode.BYTE_ORDER_NOT_STATED), kept.stream().map(Diagnostic::code).toList());
-        assertEquals(Optional.of(new SourceLocation(Sample.PROTOCOL_FILE, 1, 1)), kept.getFirst().location());
-    }
-
     /** Commands that stand outside the types are reached when loading (EXC-02, EXC-03). */
     @Test
     void reportsCommandsOutsideTypes() {

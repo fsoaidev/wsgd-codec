@@ -26,11 +26,14 @@ include greenhouse.fdesc;
 and at least one format file, here `greenhouse.fdesc`, in the same folder:
 
 ```text
-byte_order big_endian;
-
 enum8 Kind { climate 1  door 2 }
 
-struct Header { Kind kind; uint8 sensor; }
+struct Header
+{
+  byte_order big_endian;
+  Kind kind;
+  uint8 sensor;
+}
 
 struct Climate
 {
@@ -47,6 +50,9 @@ switch Message
   case Kind::door    : Door "";
 }
 ```
+
+The order set in the header stays in effect for the rest of the message. The library follows
+the behaviour of WSGD in Wireshark, down to its default byte order, which is little endian.
 
 This code loads the description and lists what the library has to say about it. The
 types come from the packages `io.github.fsoaidev.wsgdcodec.api` and
@@ -79,7 +85,7 @@ INFO IGNORED_CONSTRUCT: 'MSG_TITLE' has no effect in this library
 
 `MSG_TITLE` only concerns the display in Wireshark, hence the diagnostic. With
 `uint61` in place of `uint16` for the humidity, the result would be
-`greenhouse.fdesc:11:3: UNDEFINED_NAME: type 'uint61' is not defined`.
+`greenhouse.fdesc:14:3: UNDEFINED_NAME: type 'uint61' is not defined`.
 
 ### Decoding
 

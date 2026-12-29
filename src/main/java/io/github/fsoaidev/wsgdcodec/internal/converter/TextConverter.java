@@ -56,6 +56,19 @@ public final class TextConverter {
     }
 
     /**
+     * Gives a text that the end of the message ends, without any end mark (AMB-05).
+     *
+     * @param bytes all the bytes of the text
+     * @return the text, with a remark
+     */
+    public Converted unterminatedText(byte[] bytes) {
+        Converted text = text(bytes);
+        List<DiagnosticCode> remarks = new ArrayList<>(text.remarks());
+        remarks.add(DiagnosticCode.UNTERMINATED_TEXT);
+        return new Converted(text.value(), remarks);
+    }
+
+    /**
      * Gives the text held by a field of fixed size. It stops at the first end mark, or fills the field (F-08).
      *
      * @param field all the bytes of the field
@@ -80,20 +93,6 @@ public final class TextConverter {
         List<DiagnosticCode> remarks = new ArrayList<>(text.remarks());
         remarks.add(DiagnosticCode.DISCARDED_BITS);
         return new Converted(text.value(), remarks);
-    }
-
-    /**
-     * Gives the byte of a letter.
-     *
-     * @param value value of the map
-     * @return an array of one byte
-     */
-    public byte[] letter(Object value) {
-        byte[] bytes = encode(MapValue.text(value));
-        if (bytes.length != 1) {
-            throw MapValue.doesNotFit("the text takes " + bytes.length + " bytes, and the field has 1");
-        }
-        return bytes;
     }
 
     /**

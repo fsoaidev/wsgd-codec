@@ -24,6 +24,7 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -50,6 +51,9 @@ final class LengthFinder {
     /** The main type. */
     private final MainType main;
 
+    /** Byte order in effect at its first byte. */
+    private final ByteOrder order;
+
     /** What was found, by the rank of the case. */
     private final Map<Integer, LengthPlan> plans = new ConcurrentHashMap<>();
 
@@ -58,8 +62,10 @@ final class LengthFinder {
      *
      * @param description what the messages of the description share
      * @param main the main type
+     * @param order byte order in effect at its first byte
      */
-    LengthFinder(PreparedDescription description, MainType main) {
+    LengthFinder(PreparedDescription description, MainType main, ByteOrder order) {
+        this.order = order;
         this.description = description;
         this.main = main;
     }
@@ -105,7 +111,7 @@ final class LengthFinder {
         for (String name : identifiers) {
             wanted.add(field -> FieldNames.isNamed(field.key(), name));
         }
-        FieldFinder header = new FieldFinder(description, wanted, List.of());
+        FieldFinder header = new FieldFinder(description, wanted, List.of(), description.firstOrder());
         header.walker().walk(description.header());
         Set<FieldPlace.Field> chosenBy = new HashSet<>();
         for (int index = names.size(); index < wanted.size(); index++) {
@@ -169,7 +175,7 @@ final class LengthFinder {
             wanted.add(field::isSameAs);
         }
         FieldFinder finder = new FieldFinder(
-                description, wanted, fields.stream().map(FieldPlace.Field::place).toList());
+                description, wanted, fields.stream().map(FieldPlace.Field::place).toList(), order);
         try {
             if (choice.isPresent()) {
                 finder.walker().walk(main.type(), choice.get().content());

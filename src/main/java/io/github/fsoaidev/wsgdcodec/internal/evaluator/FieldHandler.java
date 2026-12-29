@@ -69,16 +69,6 @@ public interface FieldHandler {
      */
     Seen variable(ResolvedType type, FieldValue value);
 
-    /**
-     * Handles a new value given to a variable.
-     *
-     * @param key key of the variable
-     * @param value its new value; {@code null} if it is not known
-     */
-    default void changeVariable(String key, FieldValue value) {
-        // Only a handler that fills a map keeps it.
-    }
-
     /** Handles a problem that the description reports. */
     void reportedProblem();
 

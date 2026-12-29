@@ -23,6 +23,8 @@ import io.github.fsoaidev.wsgdcodec.api.DecodeException;
 import io.github.fsoaidev.wsgdcodec.api.DescriptionException;
 import io.github.fsoaidev.wsgdcodec.api.EncodeException;
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
 import io.github.fsoaidev.wsgdcodec.api.WsgdException;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
@@ -79,7 +81,7 @@ class ConditionTest {
             bool8 b; if (b) { uint8 x; } | 01 05 | b=true, x=5
             string s; if (s == "ab") { uint8 x; } | 61 62 00 05 | s='ab', x=5
             string(3) s; if (s == "ab") { uint8 x; } | 61 62 00 05 | s='ab', x=5
-            char c; if (c == "a") { uint8 x; } | 61 05 | c='a', x=5
+            char c; if (c == 0x61) { uint8 x; } | 61 05 | c=97, x=5
             float32 f; if (f > 1) { uint8 x; } | 3f c0 00 00 05 | f=1.5d, x=5
             int8{q=0.5} t; if (t < -1) { uint8 x; } | fd 05 | t=-1.5d, x=5
             uint8{ns=255} n; if (n == 255) { uint8 x; } | ff 05 | n=null, x=5
@@ -107,7 +109,7 @@ class ConditionTest {
             uint8 n; switch (n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; } | 01 05 | n=1, a=5
             uint8 n; switch (n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; } | 02 | n=2
             int8 n; switch(n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; }|03 01 00|n=3, b=256
-            uint8 n; switch (n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; } | 04 61 | n=4, c='a'
+            uint8 n; switch (n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; } | 04 61 | n=4, c=97
             uint8 n; switch_expr { default : uint8 c; case (n > 5) : uint8 a; } | 06 07 | n=6, a=7
             uint8 n; switch_expr { default : uint8 c; case (n > 5) : uint8 a; } | 05 07 | n=5, c=7
             uint8 n; if (n) { byte_order little_endian; } uint16 v; | 01 01 00 | n=1, v=1
@@ -118,7 +120,8 @@ class ConditionTest {
     }
 
     /**
-     * Variables are in the map with their last value, and take no byte.
+     * Variables are in the map with their first value, and take no byte. What {@code set} changes is seen by the
+     * expressions alone, and can be any value (AMB-47).
      *
      * @param content content of the main type
      * @param message its bytes
@@ -134,23 +137,29 @@ class ConditionTest {
             uint8 n; var bool8 big = n > 9; if (big) { uint8 a; } | 0a 04 | n=10, big=true, a=4
             uint8 n; var string s = "x"; if (s + "y" == "xy") { uint8 a; } | 01 04 | n=1, s='x', a=4
             uint8 n; var string(2) s = "xy"; | 01 | n=1, s='xy'
-            uint8 n; var char c = "x"; | 01 | n=1, c='x'
+            uint8 n; var char c = 0xff - 256; | 01 | n=1, c=-1
             uint8 n; var uint32{q=3} x = 23; if (x == 69) { uint8 a; } | 01 04 | n=1, x=69, a=4
             uint8 n; var int8{q=0.5:o=1} x = 3; | 01 | n=1, x=2.5d
             uint8 n; var uint8{ns=7} x = 7; if (x == 7) { uint8 a; } | 01 04 | n=1, x=null, a=4
             uint8 n; var uint8[2] v = n + 1; if (v[0] + v[1] == 4) { uint8 a; } | 01 04 | n=1, v[0]=2, v[1]=2, a=4
-            uint8 n; var uint8 v = 1; set v = v + n; set v = v * 2; uint8 a; | 03 04 | n=3, v=8, a=4
-            uint8 n; var uint8[2] v = 0; set v[n] = 5; | 01 | n=1, v[0]=0, v[1]=5
-            uint8 n; var Kind k = 0; set k = 2; | 01 | n=1, k='rain'
-            uint8 n; var bool8 b = 0; set b = n; | 01 | n=1, b=true
-            uint8 n; var uint8{q=3} x = 1; set x = x + 1; | 01 | n=1, x=4
-            uint8 n; var uint8{q=0.5} x = 1; set x = 2; | 01 | n=1, x=2.0d
+            uint8 n; var uint8 v = 1; set v = v + n; set v = v * 2; uint8 a; | 03 04 | n=3, v=1, a=4
+            uint8 n; var uint8[2] v = 0; set v[n] = 5; | 01 | n=1, v[0]=0, v[1]=0
+            uint8 n; var Kind k = 0; set k = 2; if (k == 2) { uint8 a; } | 01 04 | n=1, k='none', a=4
+            uint8 n; var bool8 b = 0; set b = n; if (b) { uint8 a; } | 01 04 | n=1, b=false, a=4
+            uint8 n; var uint8{q=3} x = 1; set x = x + 1; if (x == 4) { uint8 a; } | 01 04 | n=1, x=3, a=4
+            uint8 n; var uint8{q=0.5} x = 1; set x = 2; if (x == 2) { uint8 a; } | 01 04 | n=1, x=0.5d, a=4
             uint8 n; set n = n + 1; if (n == 2) { uint8 a; } | 01 04 | n=1, a=4
             Kind k; set k = 3; if (k == Kind::snow) { uint8 a; } | 02 04 | k='rain', a=4
             Point p; set p.x = 9; if (p.x == 9) { uint8 a; } | 01 02 04 | p.x=1, p.y=2, a=4
             uint8 n; set n = 9; uint8 n; if (n == 2) { uint8 a; } | 01 02 04 | n=1, n#2=2, a=4
             struct { uint8 n; var uint8 d = n * 2; } a; if (d == 6) { uint8 z; } | 03 04 | a.n=3, a.d=6, z=4
-            bitfield8 { uint4 lo; var uint8 t = lo * 2; set t = t + 1; uint4 hi; } b; | 21 | b.lo=1, b.t=3, b.hi=2
+            bitfield8 { uint4 lo; var uint8 t = lo * 2; set t = t + 1; uint4 hi; } b; | 21 | b.lo=1, b.t=2, b.hi=2
+            uint8 n; set n = 256; if (n == 256) { uint8 a; } | 03 04 | n=3, a=4
+            uint8 n; var uint8{q=2} v = 1; set v = 1.5; if (v == 1.5) { uint8 a; } | 03 04 | n=3, v=2, a=4
+            uint8 n; var uint8 v = 1; set v = "a"; if (v == "a") { uint8 a; } | 03 04 | n=3, v=1, a=4
+            uint8[2] v; if (v == 5) { uint8 a; } | 04 05 06 | v[0]=4, v[1]=5, a=6
+            uint8[2][2] v; if (v == 4 && v[0][1] == 2) { uint8 a; } | 01 02 03 04 05 \
+            | v[0][0]=1, v[0][1]=2, v[1][0]=3, v[1][1]=4, a=5
             struct { var uint8 v = 1; } a; struct { var uint8 v = 2; } b; uint8 n; | 05 | a.v=1, b.v=2, n=5
             uint8 n; if (n) { var uint8 v = 1; } else { var uint8 v = 2; } | 00 | n=0, v=2
             """)
@@ -177,7 +186,7 @@ class ConditionTest {
         assertEquals("00 | UNUSED_KEY a@-", Message.encode(codec("uint8 n; if (n) { uint8 a; }"), "a=5"));
         assertEquals("0005 | ", Message.encode(codec("string s; if (s == \"\") { uint8 a; }"), "a=5"));
         assertEquals("000005 | ", Message.encode(codec("string(2) s; if (s == \"\") { uint8 a; }"), "a=5"));
-        assertEquals("0005 | ", Message.encode(codec("char c; if (c != \"a\") { uint8 a; }"), "a=5"));
+        assertEquals("0005 | ", Message.encode(codec("char c; if (c == 0) { uint8 a; }"), "a=5"));
         assertEquals("0005 | ", Message.encode(codec("Kind k; if (k == Kind::none) { uint8 a; }"), "a=5"));
         assertEquals("ff05 | ", Message.encode(codec("int8 n; if (n < 0) { uint8 a; }"), "n=-1, a=5"));
         assertEquals("0f05 | ", Message.encode(
@@ -200,7 +209,7 @@ class ConditionTest {
             uint8 n; if (n) { error "e"; } | 01 | REPORTED_BY_DESCRIPTION@8 | REPORTED_BY_DESCRIPTION@8
             uint8 n; var uint8{max=5} v = n; | 09 | VALUE_OUT_OF_RANGE v@8 | ``
             uint8 n; var Kind k = n; | 09 | UNKNOWN_ENUM_VALUE k@8 | ``
-            uint8 n; var Kind k = 0; set k = 9; | 01 | UNKNOWN_ENUM_VALUE k@8 | ``
+            uint8 n; var Kind k = 0; set k = 9; | 01 | `` | ``
             """)
     void reports(String content, String message, String decoding, String encoding) {
         WsgdCodec codec = codec(content);
@@ -225,16 +234,11 @@ class ConditionTest {
             uint8 n; var uint8 v = n / 2.0; | 03 | n=3 | EVALUATION_FAILED | 24
             uint8 n; var string v = n; | 03 | n=3 | EVALUATION_FAILED | 25
             uint8 n; var string(1) v = "ab"; | 03 | n=3 | EVALUATION_FAILED | 28
-            uint8 n; set n = 256; | 03 | n=3 | EVALUATION_FAILED | 18
-            uint8 n; var uint8{q=2} v = 1; set v = 1.5; | 03 | n=3 | EVALUATION_FAILED | 40
-            uint8 n; var uint8{q=2} v = 1; set v = "a"; | 03 | n=3 | EVALUATION_FAILED | 40
-            uint8 n; var uint8{q=0.5} v = 1; set v = "a"; | 03 | n=3 | EVALUATION_FAILED | 42
             uint8 n; if (n) { uint8 a; } if (a) { } | 00 | n=0 | EVALUATION_FAILED | 34
             uint8 n; if (n) { uint8 a; } set a = 1; | 00 | n=0 | EVALUATION_FAILED | 34
             uint8[2] v; if (v[2]) { } | 01 02 | v[0]=1, v[1]=2 | EVALUATION_FAILED | 17
             uint8[2] v; if (v[0 - 1]) { } | 01 02 | v[0]=1, v[1]=2 | EVALUATION_FAILED | 19
             uint8[2] v; if (v[0.5]) { } | 01 02 | v[0]=1, v[1]=2 | EVALUATION_FAILED | 19
-            uint8[2] v; if (v) { } | 01 02 | v[0]=1, v[1]=2 | EVALUATION_FAILED | 17
             Point p; if (p) { } | 01 02 | p.x=1, p.y=2 | EVALUATION_FAILED | 14
             raw(1) r; if (r) { } | 01 | r=<01> | EVALUATION_FAILED | 15
             uint8 n; switch (n) { case "a" : uint8 a; } | 01 | n=1 | EVALUATION_FAILED | 28
@@ -321,7 +325,7 @@ class ConditionTest {
     }
 
     /**
-     * A variable cannot take a name that already exists in the same sequence of statements (AMB-48).
+     * A variable that takes a name already used in the same sequence of statements is reported (AMB-48).
      *
      * @param content content of the main type
      */
@@ -331,12 +335,21 @@ class ConditionTest {
         "struct { } v; var uint8 »v = 1;", "bitfield8 { } v; var uint8 »v = 1;",
         "bitfield8 { uint4 v; var uint8 »v = 1; } b;", "uint8 n; if (n) { uint8 v; var uint8 »v = 1; }"
     })
-    void refusesRepeatedVariables(String content) {
+    void reportsRepeatedVariables(String content) {
         String marked = "struct Body { " + content + " }";
-        DescriptionException error =
-                assertThrows(DescriptionException.class, () -> Message.codec(TYPES + marked.replace("»", "")));
-        assertEquals(ErrorCode.DUPLICATE_NAME, error.code());
-        assertEquals(marked.indexOf('»') + 1, error.location().orElseThrow().column());
+        var kept = Message.codec(TYPES + marked.replace("»", "")).loadDiagnostics().kept();
+        assertEquals(List.of(DiagnosticCode.DISCOURAGED_NAME), kept.stream().map(Diagnostic::code).toList());
+        assertEquals("the documentation of WSGD forbids a variable that takes the name 'v', already used",
+                kept.getFirst().text());
+        assertEquals(marked.indexOf('»') + 1, kept.getFirst().location().orElseThrow().column());
+    }
+
+    /** Such a variable takes the place of the first value, as a second field does (AMB-48). */
+    @Test
+    void usesTheLastOfTwoNames() {
+        WsgdCodec codec = codec("uint8 n; var uint8 n = n + 1; if (n == 2) { uint8 a; }");
+        assertEquals("n=1, n#2=2, a=4", Message.decode(codec, "01 04"));
+        assertEquals("0104 | ", Message.encode(codec, "n=1, a=4"));
     }
 
     /** Global data start again with each message, can change within it, and are not in the map (FR-DEC-016). */
@@ -431,7 +444,7 @@ class ConditionTest {
                 + " var uint8 other = left;");
         assertEquals("010305", encodeOrFail(codec, "h.kind=1, a=5"));
         assertEquals("010305 | LENGTH_REPLACED h.size@8", Message.encode(codec, "h.kind=1, h.size=9, a=5"));
-        assertEquals("h.kind=1, h.size=3, a=5, left=3, other=3", Message.decode(codec, "01 03 05"));
+        assertEquals("h.kind=1, h.size=3, a=5, left=2, other=3", Message.decode(codec, "01 03 05"));
     }
 
     /**

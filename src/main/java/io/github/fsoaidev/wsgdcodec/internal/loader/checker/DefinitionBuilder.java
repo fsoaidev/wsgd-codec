@@ -41,6 +41,7 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.TextCo
 import io.github.fsoaidev.wsgdcodec.internal.loader.parser.SourceText;
 import io.github.fsoaidev.wsgdcodec.internal.model.ConstantDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.FunctionDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.FunctionDefinition.Direction;
 import io.github.fsoaidev.wsgdcodec.internal.model.FunctionDefinition.Parameter;
@@ -376,10 +377,11 @@ public final class DefinitionBuilder {
             }
             needsDefault = one.expression() != null;
             remarks.checkName(name, location);
-            registry.declareField(name);
             Direction direction = one.IN() != null ? Direction.IN
                     : one.OUT() != null ? Direction.OUT : Direction.IN_OUT;
-            parameters.add(new Parameter(direction, types.parameter(one.typeUse()), name,
+            FieldType.Named type = types.parameter(one.typeUse());
+            registry.declareField(name, !type.dimensions().isEmpty());
+            parameters.add(new Parameter(direction, type, name,
                     Optional.ofNullable(one.expression()).map(expressions::build)));
         }
         return parameters;

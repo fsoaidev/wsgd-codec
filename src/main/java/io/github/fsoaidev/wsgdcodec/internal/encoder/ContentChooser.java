@@ -26,6 +26,7 @@ import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,6 +52,9 @@ final class ContentChooser {
 
     /** The main type. */
     private final MainType main;
+
+    /** Byte order in effect at its first byte. */
+    private final ByteOrder order;
 
     /** What was found in the description, or {@code null} before the first message. */
     private volatile Findings findings;
@@ -79,8 +83,10 @@ final class ContentChooser {
      *
      * @param description what the messages of the description share
      * @param main the main type
+     * @param order byte order in effect at its first byte
      */
-    ContentChooser(PreparedDescription description, MainType main) {
+    ContentChooser(PreparedDescription description, MainType main, ByteOrder order) {
+        this.order = order;
         this.description = description;
         this.main = main;
     }
@@ -210,7 +216,7 @@ final class ContentChooser {
             }
         }
         // A construct that is not supported may hide the identifier: its own failure tells more.
-        FieldFinder finder = new FieldFinder(description, List.of(), List.of());
+        FieldFinder finder = new FieldFinder(description, List.of(), List.of(), order);
         try {
             finder.walker().walk(main.type(), choice.content());
         } catch (CodecFailure failure) {
@@ -296,7 +302,7 @@ final class ContentChooser {
         for (String name : names.keySet()) {
             wanted.add(field -> FieldNames.isNamed(field.key(), name));
         }
-        FieldFinder header = new FieldFinder(description, wanted, List.of());
+        FieldFinder header = new FieldFinder(description, wanted, List.of(), description.firstOrder());
         try {
             header.walker().walk(description.header());
         } catch (CodecFailure failure) {
@@ -332,7 +338,7 @@ final class ContentChooser {
         // The search in one case has its own limits. This guard limits the sum of all of them (QR-SEC-002).
         LimitGuard total = new LimitGuard(description.options());
         for (SwitchTable.Choice choice : main.selection().orElseThrow().choices()) {
-            FieldFinder finder = new FieldFinder(description, wanted, places);
+            FieldFinder finder = new FieldFinder(description, wanted, places, order);
             try {
                 finder.walker().walk(main.type(), choice.content());
             } catch (CodecFailure _) {

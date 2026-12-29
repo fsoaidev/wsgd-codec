@@ -37,8 +37,11 @@ public enum DiagnosticCode {
     /** A length may have to be given when encoding. */
     LENGTH_MAY_BE_REQUIRED(DiagnosticLevel.WARNING),
 
-    /** Big endian is assumed. */
+    /** A field of several bytes can be read before any byte order is stated: little endian is assumed. */
     BYTE_ORDER_NOT_STATED(DiagnosticLevel.WARNING),
+
+    /** A specification has no effect here. */
+    IGNORED_SPECIFICATION(DiagnosticLevel.WARNING),
 
     /** The documentation of WSGD forbids this name, or this repetition of a name. */
     DISCOURAGED_NAME(DiagnosticLevel.WARNING),
@@ -48,6 +51,9 @@ public enum DiagnosticCode {
 
     /** A description file, or a text of a message, does not match its charset. */
     MALFORMED_TEXT(DiagnosticLevel.WARNING),
+
+    /** The message ends before the end mark of a text. */
+    UNTERMINATED_TEXT(DiagnosticLevel.WARNING),
 
     /** A decoded value is outside its ranges. */
     VALUE_OUT_OF_RANGE(DiagnosticLevel.WARNING),

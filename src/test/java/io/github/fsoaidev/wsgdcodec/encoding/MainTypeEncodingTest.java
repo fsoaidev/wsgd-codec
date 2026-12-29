@@ -121,7 +121,9 @@ class MainTypeEncodingTest {
             float32 kind;             | case 2 : float32 a;                     | a=2.0d       | 40000000
             uint16 kind;              | case 513 : uint16{byte_order=little_endian} a; | a=258 | 0201
             uint16{byte_order=little_endian} kind; | case 513 : uint16 a;       | a=258        | 0102
-            char kind;                | case "A" : char a;                      | a='A'        | 41
+            char kind;                | case 65 : char a;                       | a=65         | 41
+            uint8 kind;               | case 65 : char a;                       | a=65         | 41
+            char kind;                | case -2 : uint8 a;                      | a=254        | fe
             string(2) kind;           | case "AB" : string(2) a;                | a='AB'       | 4142
             string(2) kind;           | case "A" : string(2) a;                 | a='A'        | 4100
             string kind;              | case "AB" : string a; uint8 n;          | a='AB', n=1  | 41420001
@@ -199,8 +201,6 @@ class MainTypeEncodingTest {
     @CsvSource(delimiter = '|', textBlock = """
             uint8 kind;            | uint4 a; uint4 b;
             uint8 kind;            | uint16 a;
-            uint8 kind;            | char a;
-            char kind;             | uint8 a;
             char kind;             | string(1) a;
             string(2) kind;        | string(3) a;
             string kind;           | string_nl a;
@@ -328,7 +328,7 @@ class MainTypeEncodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            string last;                     | kind=1, a=258 | LENGTH_INCONSISTENT -
+            string last;                     | kind=1, a=258 | `010102 | `
             string last;                     | kind=1, a=256 | `010100 | `
             string_nl last;                  | kind=1, a=266 | `01010a | `
             string(3) last;                  | kind=1, a=0   | LENGTH_INCONSISTENT -
@@ -337,7 +337,7 @@ class MainTypeEncodingTest {
             char c; char d;                  | kind=1, a=258 | `010102 | `
             uint4 c; padding_bits p; spare s; | kind=1, a=0  | `010000 | `
             error "e"; bitfield16 { uint4 c; } d; | kind=1, a=0 | `010000 | `
-            uint4 c; uint8{byte_order=little_endian} d; uint4 e; | kind=1, a=0 | UNSUPPORTED_BYTE_ORDER -
+            uint4 c; byte_order little_endian; uint12 d; | kind=1, a=0 | UNSUPPORTED_BYTE_ORDER -
             """)
     void refusesAMessageWithoutAWholeHeader(String last, String values, String expected) {
         WsgdCodec codec = codec("Body", "struct Header { uint8 kind; " + last + " } struct Body { uint8 kind;"

@@ -76,6 +76,9 @@ final class ContentEncoder implements FieldHandler {
     /** Finds the fields. */
     private final ContentWalker walker;
 
+    /** Byte order at the end of the header, once the message is written. */
+    private ByteOrder orderOfHeader;
+
     /** Converts the values. */
     private final ValueWriter converter;
 
@@ -126,12 +129,13 @@ final class ContentEncoder implements FieldHandler {
      *
      * @param description what the messages of the description share
      * @param buffer receives the message, from its position to its limit
+     * @param order byte order in effect at the first byte
      * @param values values by key, never changed
      * @param plan how the content gives the total length, or empty if the description states none
      * @param diagnostics receives the diagnostics
      */
     ContentEncoder(
-            PreparedDescription description, ByteBuffer buffer, Map<String, Object> values,
+            PreparedDescription description, ByteBuffer buffer, ByteOrder order, Map<String, Object> values,
             Optional<LengthPlan> plan, Consumer<Diagnostic> diagnostics) {
         this.description = description;
         this.plan = plan;
@@ -141,7 +145,7 @@ final class ContentEncoder implements FieldHandler {
         this.writer = BitWriter.of(buffer);
         this.values = values;
         this.diagnostics = diagnostics;
-        this.walker = new ContentWalker(description, this);
+        this.walker = new ContentWalker(description, this, order);
         this.converter = new ValueWriter(description, walker::countSteps);
     }
 
@@ -169,8 +173,8 @@ final class ContentEncoder implements FieldHandler {
             if (plan.isPresent()) {
                 writeLength(plan.get());
             }
-            new HeaderCheck(description, buffer.slice(0, (int) Math.ceilDiv(writer.position(), Byte.SIZE)))
-                    .run(main.selection(), choice);
+            int size = (int) Math.ceilDiv(writer.position(), Byte.SIZE);
+            orderOfHeader = new HeaderCheck(description, buffer.slice(0, size)).run(main.selection(), choice);
         } catch (CodecFailure failure) {
             if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
                 Reserved place = reserved.get(failure.key().get());
@@ -182,6 +186,16 @@ final class ContentEncoder implements FieldHandler {
         }
         reportUnusedKeys();
         return (int) Math.ceilDiv(writer.position(), Byte.SIZE);
+    }
+
+    /**
+     * Byte order at the end of the header. A reader starts the content with it: the message is right only if it was
+     * written with the same one (AMB-30).
+     *
+     * @return the order, once the message is written
+     */
+    ByteOrder orderOfHeader() {
+        return orderOfHeader;
     }
 
     /**

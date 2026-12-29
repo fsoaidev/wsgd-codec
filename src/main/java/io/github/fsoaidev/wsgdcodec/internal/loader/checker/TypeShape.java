@@ -29,10 +29,11 @@ import java.util.Optional;
  * @param bits size, or 0 if it is not fixed
  * @param hasArgument true if an alias already gives the size, or the value of the switch
  * @param dimensions dimensions of the array that an alias names, none otherwise (AMB-34)
+ * @param hasRanges true if an alias gives ranges
  */
 record TypeShape(
         Category category, String root, Optional<BasicType> basic, int bits, boolean hasArgument,
-        List<Extent> dimensions) {
+        List<Extent> dimensions, boolean hasRanges) {
 
     /** Copies the list. */
     TypeShape {
@@ -71,7 +72,7 @@ record TypeShape(
      * @return its shape
      */
     static TypeShape of(String name, BasicType type) {
-        return new TypeShape(Category.BASIC, name, Optional.of(type), type.bits(), false, List.of());
+        return new TypeShape(Category.BASIC, name, Optional.of(type), type.bits(), false, List.of(), false);
     }
 
     /**
@@ -83,7 +84,7 @@ record TypeShape(
      * @return its shape
      */
     static TypeShape of(Category category, String name, int bits) {
-        return new TypeShape(category, name, Optional.empty(), bits, false, List.of());
+        return new TypeShape(category, name, Optional.empty(), bits, false, List.of(), false);
     }
 
     /**
@@ -92,7 +93,7 @@ record TypeShape(
      * @return the shape of the alias
      */
     TypeShape withArgument() {
-        return new TypeShape(category, root, basic, bits, true, dimensions);
+        return new TypeShape(category, root, basic, bits, true, dimensions, hasRanges);
     }
 
     /**
@@ -102,7 +103,16 @@ record TypeShape(
      * @return the shape of the alias
      */
     TypeShape withDimensions(List<Extent> all) {
-        return new TypeShape(category, root, basic, bits, hasArgument, all);
+        return new TypeShape(category, root, basic, bits, hasArgument, all, hasRanges);
+    }
+
+    /**
+     * Describes an alias of this type that has ranges (AMB-39).
+     *
+     * @return the shape of the alias
+     */
+    TypeShape withRanges() {
+        return new TypeShape(category, root, basic, bits, hasArgument, dimensions, true);
     }
 
     /**

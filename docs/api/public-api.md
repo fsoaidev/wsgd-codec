@@ -185,7 +185,7 @@ without a value apart:
 /** Immutable options. Each method returns a changed copy. */
 public final class CodecOptions {
 
-    /** ISO-8859-1 strings, UTF-8 descriptions, default limits, no environment name allowed. */
+    /** ISO-8859-1 strings and descriptions, default limits, no environment name allowed. */
     public static CodecOptions defaults();
 
     /** Charset of the strings in messages. */
@@ -316,10 +316,12 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `REPORTED_BY_DESCRIPTION` | `WARNING` | An `error` or `fatal` command was reached | FR-DSC-005 |
 | `UNSUPPORTED_CONSTRUCT` | `WARNING` | A construct will stop any operation that reaches it | FR-DSC-006 |
 | `LENGTH_MAY_BE_REQUIRED` | `WARNING` | A length may have to be given when encoding | FR-ENC-005, FR-ENC-007 |
-| `BYTE_ORDER_NOT_STATED` | `WARNING` | Big endian is assumed | AMB-10 |
+| `BYTE_ORDER_NOT_STATED` | `WARNING` | A field of several bytes can be read before any byte order is stated: little endian is assumed | AMB-10 |
+| `IGNORED_SPECIFICATION` | `WARNING` | A specification has no effect here: `ns` on an enum, or ranges that an alias already gives | AMB-07, AMB-39 |
 | `DISCOURAGED_NAME` | `WARNING` | The documentation of WSGD forbids this name, or this repetition of a name | AMB-25, AMB-48 |
 | `MACHINE_DEPENDENT` | `WARNING` | The result depends on the machine | FR-CFG-004 |
 | `MALFORMED_TEXT` | `WARNING` | A description file, or a text of a message, does not match its charset | FR-CFG-005, AMB-05 |
+| `UNTERMINATED_TEXT` | `WARNING` | The message ends before the end mark of a text | AMB-05 |
 | `VALUE_OUT_OF_RANGE` | `WARNING` | A decoded value is outside its ranges | FR-DEC-009 |
 | `UNKNOWN_ENUM_VALUE` | `WARNING` | A number is not a member of its enum | FR-DEC-010, FR-ENC-011 |
 | `UNUSUAL_BOOLEAN` | `WARNING` | A boolean is neither 0 nor 1 | AMB-03 |
@@ -380,7 +382,7 @@ E (encode).
 | `INCLUDE_REFUSED` | L | An include leads out of the root folder | QR-SEC-004 |
 | `LIMIT_EXCEEDED` | L, D, E | A limit was reached; see `limit()` | QR-SEC-002 |
 | `UNSUPPORTED_CONSTRUCT` | D, E | A construct that is excluded, or not handled yet, was reached | FR-DSC-006 |
-| `UNSUPPORTED_BYTE_ORDER` | L, D, E | Little endian on several bytes that are not whole | AMB-04 |
+| `UNSUPPORTED_BYTE_ORDER` | L, D, E | Little endian on several bytes, whose number is not whole | AMB-04 |
 | `DIRECTION_REQUIRED` | D, E | The description needs a direction | FR-DEC-005 |
 | `ENVIRONMENT_REFUSED` | D, E | `getenv` asked for a name that is not allowed | FR-CFG-003 |
 | `EVALUATION_FAILED` | L, D, E | An expression has no result, such as a division by zero, or a variable cannot hold it | FR-DEC-026, FR-DEC-027 |

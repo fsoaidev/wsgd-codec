@@ -30,7 +30,7 @@ public final class CodecOptions {
 
     /** Options used when the caller gives none. */
     private static final CodecOptions DEFAULTS =
-            new CodecOptions(StandardCharsets.ISO_8859_1, StandardCharsets.UTF_8, Map.of(), Set.of());
+            new CodecOptions(StandardCharsets.ISO_8859_1, StandardCharsets.ISO_8859_1, Map.of(), Set.of());
 
     /** Charset of the strings in messages. */
     private final Charset stringCharset;
@@ -64,7 +64,7 @@ public final class CodecOptions {
     }
 
     /**
-     * Default options: ISO-8859-1 strings, UTF-8 descriptions, default limits, no environment name allowed.
+     * Default options: ISO-8859-1 strings and descriptions, default limits, no environment name allowed.
      *
      * @return the options, never {@code null}
      */
@@ -85,7 +85,9 @@ public final class CodecOptions {
     }
 
     /**
-     * Sets the charset of the description files.
+     * Sets the charset of the description files. With the one of the strings, the texts of a description are compared
+     * with those of a message byte by byte, as WSGD does. The names that are not in ASCII, such as those of the members
+     * of an enum, are read with this charset too.
      *
      * @param charset the charset
      * @return a changed copy, never {@code null}
@@ -118,8 +120,8 @@ public final class CodecOptions {
     }
 
     /**
-     * Replaces the names that the function {@code getenv} may read. No effect yet: expressions are not
-     * evaluated in this version.
+     * Replaces the names that the function {@code getenv} may read. No effect yet: a later
+     * version runs this function.
      *
      * @param names names of environment variables; the set is copied
      * @return a changed copy, never {@code null}

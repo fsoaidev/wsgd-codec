@@ -61,6 +61,12 @@ final class Registry {
     /** Names of the fields, variables and parameters. */
     private final Set<String> fields = new HashSet<>();
 
+    /** Names of those that are not arrays, at one place at least. */
+    private final Set<String> singleFields = new HashSet<>();
+
+    /** Names that {@code set} changes without an index. */
+    private final Map<String, SourceLocation> changedNames = new LinkedHashMap<>();
+
     /** Names of the saved positions. */
     private final Set<String> positions = new HashSet<>();
 
@@ -220,9 +226,23 @@ final class Registry {
      * Records the name of a field, of a variable or of a parameter. Several may share a name (AMB-12).
      *
      * @param name the name
+     * @param isArray true if it names an array
      */
-    void declareField(String name) {
+    void declareField(String name, boolean isArray) {
         fields.add(name);
+        if (!isArray) {
+            singleFields.add(name);
+        }
+    }
+
+    /**
+     * Records a name that {@code set} changes without an index: it cannot be the one of an array (AMB-52).
+     *
+     * @param name the name
+     * @param location its place
+     */
+    void useWithoutIndex(String name, SourceLocation location) {
+        changedNames.putIfAbsent(name, location);
     }
 
     /**
@@ -326,6 +346,11 @@ final class Registry {
      */
     void checkUses() {
         uses.forEach((kind, names) -> names.forEach((name, location) -> check(kind, name, location)));
+        changedNames.forEach((name, location) -> {
+            if (!singleFields.contains(name) && fields.contains(name)) {
+                throw Problems.invalid(Problems.quoted(name) + " is an array: 'set' needs an index", location);
+            }
+        });
     }
 
     /**

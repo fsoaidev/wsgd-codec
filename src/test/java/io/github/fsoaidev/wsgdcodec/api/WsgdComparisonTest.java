@@ -17,7 +17,6 @@ package io.github.fsoaidev.wsgdcodec.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
@@ -62,16 +61,6 @@ class WsgdComparisonTest {
             "AMB-05_length_of_a_text", "AMB-06_sized_line_end", "AMB-13_rest_of_decoded", "AMB-13_switch_back",
             "AMB-13_whole_text", "AMB-35_insproto_star", "AMB-35_raw_star", "AMB-35_raw_star_without_length",
             "AMB-35_subproto_star");
-
-    /** Cases whose rule is not followed yet: the values of the messages change in the next step. */
-    private static final Set<String> NOT_YET = Set.of(
-            "AMB-02_char_above_127", "AMB-02_char_as_number", "AMB-02_char_as_text", "AMB-02_values",
-            "AMB-03_two_as_number", "AMB-04_little_not_aligned", "AMB-04_text_not_aligned", "AMB-05_no_zero",
-            "AMB-05_no_zero_in_a_length", "AMB-07_enum", "AMB-10_no_order", "AMB-12_no_index", "AMB-17_utf8_text",
-            "AMB-30_after_the_command", "AMB-30_next_message", "AMB-30_one_field", "AMB-31_range_on_enum",
-            "AMB-39_range_of_both", "AMB-39_range_wider_in_alias", "AMB-40_on_a_struct", "AMB-40_on_an_array",
-            "AMB-47_set_float_in_number", "AMB-47_set_text_in_number", "AMB-47_set_too_large",
-            "AMB-48_field_then_variable", "AMB-48_twice", "AMB-49_set_in_bitfield", "AMB-52_without_index");
 
     /** Results that the table tells in words: the values, then the diagnostics of the decoding, for each message. */
     private static final Map<String, String> IN_WORDS = Map.ofEntries(
@@ -168,20 +157,6 @@ class WsgdComparisonTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("cases")
     void givesTheResultWanted(Case one) throws IOException {
-        if (NOT_YET.contains(one.name())) {
-            assertThrows(AssertionError.class, () -> run(one), "remove this case from the list");
-        } else {
-            run(one);
-        }
-    }
-
-    /**
-     * Runs a case.
-     *
-     * @param one the case
-     * @throws IOException if a file cannot be read
-     */
-    private static void run(Case one) throws IOException {
         WsgdCodec codec;
         try {
             codec = load(one);

@@ -53,6 +53,7 @@ class DecodingContractTest {
 
     /** Description of a small message. */
     private static final String CONTENT = """
+            byte_order big_endian;
             struct Point { int8 x; int8 y; }
             struct Body { Header header; uint16 a; string b; Point[2] p; }
             """;
@@ -128,11 +129,14 @@ class DecodingContractTest {
         assertEquals("a=1, b=2 | REMAINING_BYTES@16", Message.show(codec.decode(Message.bytes("01 20 00"))));
     }
 
-    /** A message cut at any byte gives the key and the offset of the first field that is not complete. */
+    /**
+     * A message cut at any byte gives the key and the offset of the first field that is not complete.
+     * A text ends there.
+     */
     @Test
     void reportsWhereAMessageIsCut() {
         WsgdCodec codec = Message.codec(CONTENT);
-        List<String> places = List.of("kind@0", "a@8", "a@8", "b@24", "b@24", "b@24",
+        List<String> places = List.of("kind@0", "a@8", "a@8", "p[0].x@24", "p[0].x@32", "p[0].x@40",
                 "p[0].x@48", "p[0].y@56", "p[1].x@64", "p[1].y@72");
         List<String> found = new ArrayList<>();
         for (int size = 0; size < places.size(); size++) {

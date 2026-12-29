@@ -34,9 +34,6 @@ public final class DescriptionChecker {
     /** What the files share. */
     private final LoadContext context;
 
-    /** The protocol file. */
-    private final SourceText protocolFile;
-
     /** Reads the settings of the protocol file. */
     private final LayoutBuilder layout;
 
@@ -52,7 +49,6 @@ public final class DescriptionChecker {
             SourceText protocolFile, DescriptionParser parser, CodecOptions options,
             Consumer<Diagnostic> diagnostics) {
         this.context = new LoadContext(new Registry(), new Remarks(diagnostics), options);
-        this.protocolFile = protocolFile;
         this.layout = new LayoutBuilder(protocolFile, parser, context);
     }
 
@@ -81,14 +77,15 @@ public final class DescriptionChecker {
      * @return the description
      */
     public Description build() {
-        if (!context.registry().hasByteOrder()) {
-            context.remarks().add(DiagnosticCode.BYTE_ORDER_NOT_STATED,
-                    "no byte order is stated outside the types: big endian is assumed", protocolFile.start());
-        }
         MessageLayout message = layout.build();
         Description description = context.registry().toDescription(layout.protocol(), message);
         context.registry().checkUses();
         ScopeChecker.check(message, context.registry());
+        if (!context.registry().hasByteOrder()) {
+            OrderChecker.find(description.types().values(), message).ifPresent(place ->
+                    context.remarks().add(DiagnosticCode.BYTE_ORDER_NOT_STATED,
+                            "a message can hold this field before any byte order: little endian is assumed", place));
+        }
         return description;
     }
 }

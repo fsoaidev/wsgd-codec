@@ -15,6 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.BlockContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.BreakStatementContext;
@@ -135,20 +136,20 @@ final class StatementBuilder {
         List<Statement> statements = new ArrayList<>();
         Set<String> names = new HashSet<>();
         for (StatementContext one : syntax) {
-            refuseRepeated(one, names);
+            reportRepeated(one, names);
             build(one, holder).ifPresent(statements::add);
         }
         return statements;
     }
 
     /**
-     * Refuses a variable whose name already exists in the same sequence of statements (AMB-48). Two fields can share
-     * a name.
+     * Reports a variable whose name already exists in the same sequence of statements: the documentation forbids it
+     * (AMB-48). Two fields can share a name.
      *
      * @param syntax a statement
      * @param names names met so far in the sequence; receives the one of this statement
      */
-    private void refuseRepeated(StatementContext syntax, Set<String> names) {
+    private void reportRepeated(StatementContext syntax, Set<String> names) {
         WordContext word = switch (syntax) {
             case FieldStatementContext field -> field.fieldName().word();
             case InlineStructContext struct -> struct.fieldName().word();
@@ -157,7 +158,9 @@ final class StatementBuilder {
             default -> null;
         };
         if (word != null && !names.add(word.getText()) && syntax instanceof VarStatementContext) {
-            throw Problems.duplicate("variable", word.getText(), expressions.locate(word));
+            remarks.add(DiagnosticCode.DISCOURAGED_NAME,
+                    "the documentation of WSGD forbids a variable that takes the name '" + word.getText()
+                            + "', already used", expressions.locate(word));
         }
     }
 
@@ -177,7 +180,8 @@ final class StatementBuilder {
             case FieldStatementContext field -> {
                 reportHidden(field.HIDE(), location);
                 FieldType type = types.field(field.typeUse());
-                yield Optional.of(new Statement.Field(fieldName(field.fieldName()), type, location));
+                yield Optional.of(new Statement.Field(fieldName(field.fieldName(), !type.dimensions().isEmpty()),
+                            type, location));
             }
             case InlineStructContext struct -> {
                 reportHidden(struct.HIDE(), location);
@@ -187,14 +191,16 @@ final class StatementBuilder {
                 List<Statement> body = build(struct.block(), holder);
                 openLoops = outside;
                 FieldType type = new FieldType.InlineStruct(body, types.dimensions(struct.dimension()));
-                yield Optional.of(new Statement.Field(fieldName(struct.fieldName()), type, location));
+                yield Optional.of(new Statement.Field(fieldName(struct.fieldName(), !type.dimensions().isEmpty()),
+                            type, location));
             }
             case InlineBitfieldContext bitfield -> {
                 reportHidden(bitfield.HIDE(), location);
                 int bits = bitfieldSize(bitfield.BITFIELD_SIZE(), location);
                 FieldType type = new FieldType.InlineBitfield(bits, members(bitfield.block(), bits),
                         types.dimensions(bitfield.dimension()));
-                yield Optional.of(new Statement.Field(fieldName(bitfield.fieldName()), type, location));
+                yield Optional.of(new Statement.Field(fieldName(bitfield.fieldName(), !type.dimensions().isEmpty()),
+                            type, location));
             }
             case VarStatementContext variable -> Optional.of(variable(variable, location));
             case SetStatementContext set -> Optional.of(assignment(set, location));
@@ -292,7 +298,7 @@ final class StatementBuilder {
         Set<String> names = new HashSet<>();
         for (StatementContext syntax : block.statement()) {
             SourceLocation location = expressions.locate(syntax);
-            refuseRepeated(syntax, names);
+            reportRepeated(syntax, names);
             switch (syntax) {
                 case FieldStatementContext field -> {
                     reportHidden(field.HIDE(), location);
@@ -301,7 +307,8 @@ final class StatementBuilder {
                     if (used > bits) {
                         throw Problems.invalid("the members exceed the " + bits + " bits of the bitfield", location);
                     }
-                    members.add(new Statement.Field(fieldName(field.fieldName()), member.type(), location));
+                    members.add(new Statement.Field(fieldName(field.fieldName(), !member.type().dimensions().isEmpty()),
+                            member.type(), location));
                 }
                 case VarStatementContext variable -> members.add(variable(variable, location));
                 case SetStatementContext set -> members.add(assignment(set, location));
@@ -455,7 +462,7 @@ final class StatementBuilder {
         FieldType.Named type = types.variable(syntax.typeUse());
         String name = syntax.word().getText();
         remarks.checkName(name, expressions.locate(syntax.word()));
-        registry.declareField(name);
+        registry.declareField(name, !type.dimensions().isEmpty());
         return new Statement.Variable(name, type, expressions.build(syntax.expression()), location);
     }
 
@@ -468,6 +475,9 @@ final class StatementBuilder {
      */
     private Statement assignment(SetStatementContext syntax, SourceLocation location) {
         Expression.Reference target = expressions.reference(syntax.reference());
+        if (target.segments().getLast().indexes().isEmpty()) {
+            registry.useWithoutIndex(target.segments().getLast().name(), location);
+        }
         return new Statement.Assignment(target, expressions.build(syntax.expression()), location);
     }
 
@@ -533,15 +543,16 @@ final class StatementBuilder {
      * Reads the name of a field, and records it.
      *
      * @param syntax the name
+     * @param isArray true if the field is an array
      * @return the name, or empty for an unnamed field
      */
-    private Optional<String> fieldName(FieldNameContext syntax) {
+    private Optional<String> fieldName(FieldNameContext syntax, boolean isArray) {
         if (syntax.word() == null) {
             return Optional.empty();
         }
         String name = syntax.word().getText();
         remarks.checkName(name, expressions.locate(syntax));
-        registry.declareField(name);
+        registry.declareField(name, isArray);
         return Optional.of(name);
     }
 

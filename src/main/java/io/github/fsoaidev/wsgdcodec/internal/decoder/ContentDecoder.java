@@ -52,6 +52,7 @@ final class ContentDecoder implements FieldHandler {
     private static final Map<DiagnosticCode, String> EXPLANATIONS = Map.of(
             DiagnosticCode.DISCARDED_BITS, "bits that are not 0 are discarded",
             DiagnosticCode.MALFORMED_TEXT, "some bytes do not suit the charset: they are replaced",
+            DiagnosticCode.UNTERMINATED_TEXT, "the message ends before the end mark of the text",
             DiagnosticCode.UNKNOWN_ENUM_VALUE, "the number is not a member of its enum",
             DiagnosticCode.UNUSUAL_BOOLEAN, "the boolean is neither 0 nor 1: it is taken as true");
 
@@ -84,17 +85,18 @@ final class ContentDecoder implements FieldHandler {
      *
      * @param description what the messages of the description share
      * @param buffer holds the message, from its position to its limit; never changed
+     * @param order byte order in effect at the first byte
      * @param values receives the values, in the order of the message
      * @param diagnostics receives the diagnostics
      */
     ContentDecoder(
-            PreparedDescription description, ByteBuffer buffer, Map<String, Object> values,
+            PreparedDescription description, ByteBuffer buffer, ByteOrder order, Map<String, Object> values,
             Consumer<Diagnostic> diagnostics) {
         this.description = description;
         this.reader = BitReader.of(buffer);
         this.values = values;
         this.diagnostics = diagnostics;
-        this.walker = new ContentWalker(description, this);
+        this.walker = new ContentWalker(description, this, order);
         this.fields = new ValueReader(description, reader);
     }
 
@@ -107,6 +109,15 @@ final class ContentDecoder implements FieldHandler {
     long decodeHeader(ResolvedType type) {
         process(() -> walker.walk(type));
         return reader.position();
+    }
+
+    /**
+     * Byte order in effect after what was decoded (AMB-30).
+     *
+     * @return the order
+     */
+    ByteOrder order() {
+        return walker.order();
     }
 
     /**
@@ -248,18 +259,6 @@ final class ContentDecoder implements FieldHandler {
     @Override
     public Seen variable(ResolvedType type, FieldValue value) {
         return store(type, value, reader.position());
-    }
-
-    /**
-     * Changes a variable in the map.
-     *
-     * @param key its key
-     * @param value its new value
-     */
-    @Override
-    public void changeVariable(String key, FieldValue value) {
-        values.put(key, value.content().value());
-        reportRemarks(value.content(), key, reader.position());
     }
 
     /** Reports the bits of the current bitfield that have no member. */

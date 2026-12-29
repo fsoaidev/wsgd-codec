@@ -91,7 +91,7 @@ class DescriptionFaultsTest {
             new Fault(DUPLICATE_NAME, "member of the base",
                     withDefinitions("enum8 A expand Weather { snow 3 »rain 2 }")),
             new Fault(DUPLICATE_NAME, "parameter", withDefinitions("function void f (in int8 a, »in int8 a) { }")),
-            new Fault(INVALID_NO_STATEMENT, "enum", withContent("Weather{»ns=1} a;")),
+            new Fault(INVALID_DEFINITION, "whole array in a set", withContent("uint8[2] a; »set a = 1;")),
             new Fault(INVALID_NO_STATEMENT, "text", withContent("string{»ns=1} a;")),
             new Fault(INVALID_NO_STATEMENT, "too large", withContent("uint8{»ns=300} a;")),
             new Fault(INVALID_NO_STATEMENT, "just too large", withContent("uint8{»ns=256} a;")),

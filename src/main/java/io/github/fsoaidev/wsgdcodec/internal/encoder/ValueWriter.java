@@ -57,7 +57,9 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
             return defaultBits(type);
         }
         if (type.definition().orElse(null) instanceof TypeDefinition.Enumeration enumeration) {
-            return description.enums().encode(enumeration, value);
+            Encoded encoded = description.enums().encode(enumeration, value);
+            refuseOutOfRange(type, encoded.bits());
+            return encoded;
         }
         BasicType basic = type.basic().orElseThrow();
         if (basic.kind() == BasicType.Kind.BOOLEAN) {
@@ -69,13 +71,23 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
         specifications.noStatement().ifPresent(
                 one -> NumberEncoder.refuseNoStatement(basic, raw, PlainValues.number(one)));
         long bits = NumberEncoder.bits(basic, raw);
+        refuseOutOfRange(type, bits);
+        return new Encoded(bits, List.of());
+    }
+
+    /**
+     * Refuses a value that is outside its ranges, enums included (AMB-31).
+     *
+     * @param type its type
+     * @param bits its bits
+     */
+    private void refuseOutOfRange(ResolvedType type, long bits) {
         if (isOutOfRange(type, bits)) {
             // What counts is the value that a reader gets (FR-ENC-010).
             throw CodecFailure.because(ErrorCode.VALUE_OUT_OF_RANGE,
-                    "the value, once rounded for the field, is outside " + Ranges.show(specifications.ranges()))
-                    .build();
+                    "the value, once rounded for the field, is outside "
+                            + Ranges.show(type.specifications().ranges())).build();
         }
-        return new Encoded(bits, List.of());
     }
 
     /**
@@ -91,8 +103,8 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
             Number raw = PlainValues.number(noStatement.get());
             return new Encoded(NumberEncoder.bits(basic, raw), List.of());
         }
-        boolean isWrong = type.isEnum()
-                ? !description.value(type, 0).content().remarks().isEmpty() : isOutOfRange(type, 0);
+        boolean isWrong = isOutOfRange(type, 0)
+                || type.isEnum() && !description.value(type, 0).content().remarks().isEmpty();
         return new Encoded(0, isWrong ? List.of(DiagnosticCode.INVALID_DEFAULT) : List.of());
     }
 
@@ -115,7 +127,7 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
     }
 
     /**
-     * Writes a value that is made of bytes: a letter, a text or raw data. For a missing one, a text without a fixed
+     * Writes a value that is made of bytes: a text or raw data. For a missing one, a text without a fixed
      * size is empty, and the others are 0 (FR-ENC-002).
      *
      * @param type its type
@@ -124,11 +136,16 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
      */
     void writeBytes(ResolvedType type, Object value, BitWriter writer) {
         if (size(type).isEmpty()) {
-            writer.writeBytes(bytes(type, value == null ? "" : value));
+            byte[] text = bytes(type, value == null ? "" : value);
+            writer.writeText(text, text.length);
             return;
         }
         long size = size(type).getAsLong();
         byte[] bytes = value == null ? new byte[0] : bytes(type, value);
+        if (type.basic().orElseThrow().kind() == BasicType.Kind.TEXT) {
+            writer.writeText(bytes, size);
+            return;
+        }
         // The whole field, so that nothing is written if it does not fit.
         writer.requireBytes(size);
         writer.writeBytes(bytes);
@@ -136,7 +153,7 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
     }
 
     /**
-     * Gives the bytes of a letter, a text or raw data.
+     * Gives the bytes of a text or of raw data.
      *
      * @param type its type
      * @param value value of the map
@@ -145,12 +162,11 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
     byte[] bytes(ResolvedType type, Object value) {
         TextConverter texts = description.texts();
         OptionalLong size = size(type);
-        return switch (type.basic().orElseThrow().kind()) {
-            case CHARACTER -> texts.letter(value);
-            case TEXT -> size.isEmpty() ? texts.endedText(value, type.endsAtLine())
-                    : texts.sizedText(value, size.getAsLong(), type.endsAtLine());
-            default -> MapValue.bytes(value, size.orElseThrow());
-        };
+        if (type.basic().orElseThrow().kind() != BasicType.Kind.TEXT) {
+            return MapValue.bytes(value, size.orElseThrow());
+        }
+        return size.isEmpty() ? texts.endedText(value, type.endsAtLine())
+                : texts.sizedText(value, size.getAsLong(), type.endsAtLine());
     }
 
     /**
@@ -165,25 +181,21 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
         if (type.isMadeOfBits()) {
             return description.value(type, bits & -1L >>> Long.SIZE - type.bits()).inExpressions();
         }
-        return switch (type.basic().orElseThrow().kind()) {
-            // Written as they are, or refused: see bytes. A missing letter is a zero byte.
-            case CHARACTER -> value == null ? "\0" : value;
-            case TEXT -> value == null ? "" : value;
-            default -> new byte[0];
-        };
+        if (type.basic().orElseThrow().kind() != BasicType.Kind.TEXT) {
+            return new byte[0];
+        }
+        // Written as it is, or refused: see bytes.
+        return value == null ? "" : value;
     }
 
     /**
-     * Gives the size of a letter, a text or raw data.
+     * Gives the size of a text or of raw data.
      *
      * @param type its type
      * @return the size in bytes, or empty for a text that has its end mark
      */
     static OptionalLong size(ResolvedType type) {
-        if (type.argument().isPresent()) {
-            return OptionalLong.of(PlainValues.size(type.argument().get()));
-        }
-        return type.basic().orElseThrow().kind() == BasicType.Kind.CHARACTER
-                ? OptionalLong.of(1) : OptionalLong.empty();
+        return type.argument().isPresent()
+                ? OptionalLong.of(PlainValues.size(type.argument().get())) : OptionalLong.empty();
     }
 }

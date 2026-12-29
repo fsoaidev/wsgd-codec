@@ -201,19 +201,31 @@ class BitWriterTest {
     }
 
     /**
-     * Little endian is refused on several bytes that are not whole, as when reading.
+     * Little endian is refused on several bytes when their number is not whole, as when reading.
      *
      * @param skipped number of bits before
      * @param bits number of bits written
      */
     @ParameterizedTest
-    @CsvSource({"0, 12", "0, 9", "4, 16", "1, 8", "7, 2"})
+    @CsvSource({"0, 12", "0, 9", "4, 15", "1, 9", "7, 2"})
     void refusesLittleEndianOnPartialBytes(int skipped, int bits) {
         byte[] content = filled(8);
         BitWriter writer = BitWriter.of(ByteBuffer.wrap(content));
         writer.skip(skipped);
         assertUnchanged(ErrorCode.UNSUPPORTED_BYTE_ORDER, content, writer,
                 () -> writer.write(0, bits, ByteOrder.LITTLE_ENDIAN));
+    }
+
+    /** Whole bytes and texts can start anywhere, as when reading (AMB-04). */
+    @Test
+    void writesFromAnyBit() {
+        byte[] content = new byte[4];
+        BitWriter writer = BitWriter.of(ByteBuffer.wrap(content));
+        writer.write(1, 4, ByteOrder.BIG_ENDIAN);
+        writer.write(0x4523, 16, ByteOrder.LITTLE_ENDIAN);
+        writer.writeText(new byte[] {'A'}, 1);
+        writer.write(5, 4, ByteOrder.BIG_ENDIAN);
+        assertArrayEquals(new byte[] {0x12, 0x34, 0x54, 0x15}, content);
     }
 
     /** One bit too many is refused, and changes nothing. */

@@ -16,6 +16,7 @@
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.AttributeContext;
@@ -42,6 +43,9 @@ final class SpecificationsBuilder {
 
     /** Specifications that need an integer or a float, without {@code ns}, which has its own code. */
     private static final Set<String> NUMERIC = Set.of("q", "o", "tei", "tef", "min", "max");
+
+    /** Specifications that an enum accepts too (AMB-31). */
+    private static final Set<String> BOUNDS = Set.of("min", "max");
 
     /** Builds the values. */
     private final ExpressionBuilder expressions;
@@ -156,7 +160,8 @@ final class SpecificationsBuilder {
      * @param location place of the specification
      */
     private void readValue(String name, ExpressionContext syntax, SourceLocation location) {
-        if (NUMERIC.contains(name) && !shape.isNumber()) {
+        boolean isEnum = shape.category() == TypeShape.Category.ENUM;
+        if (NUMERIC.contains(name) && !shape.isNumber() && !(isEnum && BOUNDS.contains(name))) {
             throw Problems.invalid("'" + name + "' needs an integer or a float", location);
         }
         if ("decoder".equals(name)) {
@@ -165,6 +170,10 @@ final class SpecificationsBuilder {
         switch (name) {
             case "ns" -> {
                 Expression value = expressions.buildWithoutFields(syntax);
+                if (isEnum) {
+                    remarks.add(DiagnosticCode.IGNORED_SPECIFICATION, "'ns' has no effect on an enum", location);
+                    return;
+                }
                 checkNoStatement(value, location);
                 put(name, value, location);
             }

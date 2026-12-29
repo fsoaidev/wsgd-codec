@@ -31,8 +31,10 @@ import java.nio.CharBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -45,6 +47,9 @@ public final class SourceReader {
 
     /** Largest array that every virtual machine can create. */
     private static final long LARGEST_ARRAY = Integer.MAX_VALUE - 8L;
+
+    /** Bytes that some editors write before a text in UTF-8. In another charset, they would be three characters. */
+    private static final byte[] BYTE_ORDER_MARK = {(byte) 0xef, (byte) 0xbb, (byte) 0xbf};
 
     /** Gives the files. */
     private final DescriptionSource source;
@@ -152,11 +157,13 @@ public final class SourceReader {
                     .limit(Limit.DESCRIPTION_FILE_SIZE)
                     .build();
         }
+        int start = isMarked(bytes) && !StandardCharsets.UTF_8.equals(charset) ? BYTE_ORDER_MARK.length : 0;
+        ByteBuffer kept = ByteBuffer.wrap(bytes, start, bytes.length - start);
         CharsetDecoder decoder = charset.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT);
         CharBuffer valid = CharBuffer.allocate((int) Math.ceil(bytes.length * (double) decoder.maxCharsPerByte()));
-        if (decoder.decode(ByteBuffer.wrap(bytes), valid, true).isError()) {
+        if (decoder.decode(kept, valid, true).isError()) {
             diagnostics.accept(new Diagnostic(
                     DiagnosticCode.MALFORMED_TEXT,
                     "some bytes do not suit the charset " + charset.name() + ", and were replaced",
@@ -164,7 +171,18 @@ public final class SourceReader {
                     Optional.empty(),
                     OptionalLong.empty()));
         }
-        return new String(bytes, charset);
+        return new String(bytes, start, bytes.length - start, charset);
+    }
+
+    /**
+     * Tells whether a file starts with the mark that some editors write before a text in UTF-8.
+     *
+     * @param bytes the file
+     * @return true if it does
+     */
+    private static boolean isMarked(byte[] bytes) {
+        return bytes.length >= BYTE_ORDER_MARK.length
+                && Arrays.equals(bytes, 0, BYTE_ORDER_MARK.length, BYTE_ORDER_MARK, 0, BYTE_ORDER_MARK.length);
     }
 
     /**

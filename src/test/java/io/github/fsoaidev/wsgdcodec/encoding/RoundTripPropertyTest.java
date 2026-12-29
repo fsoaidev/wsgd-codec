@@ -65,7 +65,11 @@ class RoundTripPropertyTest {
             new Kind("float64{q=2:byte_order=big_endian} %s;",
                     random -> hex(16, Double.doubleToLongBits(random.nextGaussian()))),
             new Kind("bool8 %s;", random -> hex(2, random.nextInt(2))),
-            new Kind("char %s;", random -> letters(random, 1)),
+            new Kind("char %s;", random -> any(random, 1)),
+            new Kind("uint4 a%1$s; string %1$s; uint4 b%1$s;", random -> hex(1, random.nextInt(16))
+                    + letters(random, random.nextInt(4)) + "00" + hex(1, random.nextInt(16))),
+            new Kind("uint3 a%1$s; string_nl(2) %1$s; uint5 b%1$s;", _ -> "e8280c"),
+            new Kind("uint4 a%1$s; uint24{byte_order=little_endian} %1$s; uint4 b%1$s;", random -> any(random, 4)),
             new Kind("string %s;", random -> letters(random, random.nextInt(6)) + "00"),
             new Kind("string_nl %s;", random -> letters(random, random.nextInt(6)) + "0a"),
             new Kind("string(4) %s;", random -> pad(letters(random, random.nextInt(5)))),
@@ -77,8 +81,7 @@ class RoundTripPropertyTest {
             new Kind("Bits %s;", random -> any(random, 1)),
             new Kind("Wide %s;", random -> any(random, 2)),
             new Kind("uint8[3] %s;", random -> any(random, 3)),
-            new Kind("Row[2] %s;", random -> any(random, 1) + letters(random, 1) + any(random, 1)
-                    + letters(random, 1)));
+            new Kind("Row[2] %s;", random -> any(random, 4)));
 
     /**
      * Kind of field.

@@ -62,15 +62,9 @@ final class MessageValues {
     }
 
     /**
-     * Value of a field or of a variable. {@code set} can change it.
+     * Value of a field or of a variable. {@code set} can change it, for the expressions only.
      */
     static final class Slot {
-
-        /** Its type. */
-        private final ResolvedType type;
-
-        /** True for a variable that the map holds. */
-        private final boolean isVariable;
 
         /** Its key, and where it was found. */
         private Seen seen;
@@ -78,32 +72,10 @@ final class MessageValues {
         /**
          * Creates a value.
          *
-         * @param type its type
-         * @param isVariable true for a variable that the map holds
          * @param seen the value
          */
-        Slot(ResolvedType type, boolean isVariable, Seen seen) {
-            this.type = type;
-            this.isVariable = isVariable;
+        Slot(Seen seen) {
             this.seen = seen;
-        }
-
-        /**
-         * Its type.
-         *
-         * @return the type
-         */
-        ResolvedType type() {
-            return type;
-        }
-
-        /**
-         * Tells whether this is a variable that the map holds.
-         *
-         * @return false for a field, and for global data
-         */
-        boolean isVariable() {
-            return isVariable;
         }
 
         /**
@@ -118,7 +90,7 @@ final class MessageValues {
         /**
          * Changes the value.
          *
-         * @param content the new one
+         * @param content the new one, of any kind (AMB-47)
          */
         void change(Object content) {
             seen = new Seen(seen.key(), content, seen.bitOffset());
@@ -187,48 +159,42 @@ final class MessageValues {
      * Keeps the value of global data. It has its full name only.
      *
      * @param name its full name, with the indexes of its arrays
-     * @param type its type
      * @param seen the value
      */
-    void addGlobal(String name, ResolvedType type, Seen seen) {
-        slots.put(name, new Slot(type, false, seen));
+    void addGlobal(String name, Seen seen) {
+        slots.put(name, new Slot(seen));
     }
 
     /**
-     * Keeps the value of a field, if an expression can use it.
+     * Keeps the value of a field or of a variable, if an expression can use it, under each name that can designate it.
+     * Without its indexes, the name of an array gives the last element met (AMB-12).
      *
      * @param name its full name, with the indexes of its arrays
-     * @param type its type
      * @param seen the value
      */
-    void add(String name, ResolvedType type, Seen seen) {
-        add(name, new Slot(type, false, seen));
-    }
-
-    /**
-     * Keeps the value of a variable, if an expression can use it.
-     *
-     * @param name its full name, with the indexes of its arrays
-     * @param type its type
-     * @param seen the value
-     */
-    void addVariable(String name, ResolvedType type, Seen seen) {
-        add(name, new Slot(type, true, seen));
-    }
-
-    /**
-     * Keeps a value under each name that can designate it.
-     *
-     * @param name its full name, with the indexes of its arrays
-     * @param slot the value
-     */
-    private void add(String name, Slot slot) {
+    void add(String name, Seen seen) {
         int start = name.lastIndexOf('.') + 1;
         int index = name.indexOf('[', start);
         Integer parts = usedNames.get(name.substring(start, index < 0 ? name.length() : index));
         if (parts == null) {
             return;
         }
+        Slot slot = new Slot(seen);
+        add(name, parts, slot);
+        if (name.indexOf('[') >= 0) {
+            add(FieldNames.withoutIndexes(name), parts, slot);
+        }
+    }
+
+    /**
+     * Keeps a value under each end of a name.
+     *
+     * @param name the name
+     * @param parts largest number of parts that an expression uses
+     * @param slot the value
+     */
+    private void add(String name, int parts, Slot slot) {
+        int start = name.lastIndexOf('.') + 1;
         for (int part = 1; part < parts && start > 0; part++) {
             limits.countStep(name.length() - start);
             slots.put(name.substring(start), slot);

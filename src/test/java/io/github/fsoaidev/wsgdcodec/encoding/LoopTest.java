@@ -59,8 +59,8 @@ class LoopTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
             uint8 n; var uint8 i = 0; while (i < n) { uint8 s; set i = i + 1; } | 00 | n=0, i=0
-            uint8 n; var uint8 i = 0; while (i < n) { uint8 s; set i = i + 1; } | 01 05 | n=1, i=1, s[0]=5
-            uint8 n; var uint8 i = 0; while (i < n) { uint8 s; set i = i + 1; } | 02 05 06 | n=2, i=2, s[0]=5, s[1]=6
+            uint8 n; var uint8 i = 0; while (i < n) { uint8 s; set i = i + 1; } | 01 05 | n=1, i=0, s[0]=5
+            uint8 n; var uint8 i = 0; while (i < n) { uint8 s; set i = i + 1; } | 02 05 06 | n=2, i=0, s[0]=5, s[1]=6
             uint8 t; while (t != 0) { uint8 t; } uint8 z; | 02 01 00 09 | t=2, t[0]=1, t[1]=0, z=9
             do { uint8 x; } while (x != 0); | 00 | x[0]=0
             do { uint8 x; } while (x != 0); uint8 z; | 05 06 00 09 | x[0]=5, x[1]=6, x[2]=0, z=9
@@ -70,7 +70,7 @@ class LoopTest {
             uint8 n; loop_size_bytes n / 2.0 { uint8 v; } | 04 07 08 | n=4, v[0]=7, v[1]=8
             loop_size_bits 12 { uint4 v; } uint4 w; | 12 34 | v[0]=1, v[1]=2, v[2]=3, w=4
             uint8 n; loop_size_bytes n { set n = 9; uint8 v; } uint8 z; | 01 02 03 | n=1, v[0]=2, z=3
-            var uint8 i = 0; while (i < 3) { set i = i + 1; } uint8 z; | 05 | i=3, z=5
+            var uint8 i = 0; while (i < 3) { set i = i + 1; } uint8 z; | 05 | i=0, z=5
             loop_size_bytes 2 { uint8 k; var uint8 d = k * 2; } | 01 02 | k[0]=1, d[0]=2, k[1]=2, d[1]=4
             loop_size_bytes 4 { string s; } | 41 00 42 00 | s[0]='A', s[1]='B'
             uint8 k; while (k) { byte_order little_endian; uint8 k; } uint16 v; | 01 00 01 00 | k=1, k[0]=0, v=1

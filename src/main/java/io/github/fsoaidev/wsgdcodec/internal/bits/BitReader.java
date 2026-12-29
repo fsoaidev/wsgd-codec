@@ -86,7 +86,7 @@ public final class BitReader {
      *
      * @param bits size, from 1 to 64
      * @param order order of the bytes. It has no effect inside one byte. On several
-     *     bytes, little endian needs whole ones (AMB-04)
+     *     bytes, little endian needs a whole number of them, wherever they start (AMB-04)
      * @return the number
      */
     public long read(int bits, ByteOrder order) {
@@ -95,9 +95,9 @@ public final class BitReader {
         }
         boolean isInOneByte = position % Byte.SIZE + bits <= Byte.SIZE;
         boolean isLittle = order == ByteOrder.LITTLE_ENDIAN && !isInOneByte;
-        if (isLittle && (bits % Byte.SIZE != 0 || !isAligned())) {
+        if (isLittle && bits % Byte.SIZE != 0) {
             throw failure(ErrorCode.UNSUPPORTED_BYTE_ORDER,
-                    "little endian needs whole bytes, or bits of a single byte: "
+                    "little endian needs a whole number of bytes, or bits of a single byte: "
                             + bits + " bits at bit " + position);
         }
         requireBits(bits);
@@ -131,22 +131,42 @@ public final class BitReader {
     }
 
     /**
+     * Reads the bytes of a text, which can start inside a byte (AMB-04).
+     *
+     * @param count number of bytes, not negative
+     * @return a new array
+     */
+    public byte[] readTextBytes(long count) {
+        if (isAligned()) {
+            return readBytes(count);
+        }
+        requireBytes(count);
+        byte[] bytes = new byte[(int) count];
+        for (int index = 0; index < bytes.length; index++) {
+            bytes[index] = (byte) read(Byte.SIZE, ByteOrder.BIG_ENDIAN);
+        }
+        return bytes;
+    }
+
+    /**
      * Counts the bytes that precede one of two values, without moving.
      *
      * @param first a value that ends the search, from 0 to 255
      * @param second another one, which may be the same
-     * @return the number of bytes before it
+     * @return the number of bytes before it, or before the end of the message if there is none
      */
     public long countBytesBefore(int first, int second) {
-        requireAligned();
-        long start = position / Byte.SIZE;
-        for (long index = start; index < end / Byte.SIZE; index++) {
-            int current = unsignedByte(index);
+        long start = position;
+        long count = 0;
+        while (remaining() >= Byte.SIZE) {
+            long current = read(Byte.SIZE, ByteOrder.BIG_ENDIAN);
             if (current == first || current == second) {
-                return index - start;
+                break;
             }
+            count++;
         }
-        throw failure(ErrorCode.TRUNCATED_MESSAGE, "the message ends before the end of the text");
+        position = start;
+        return count;
     }
 
     /**
@@ -193,7 +213,7 @@ public final class BitReader {
     private void requireAligned() {
         if (!isAligned()) {
             throw failure(ErrorCode.UNSUPPORTED_CONSTRUCT,
-                    "bytes and texts must start on a whole byte, not at bit " + position);
+                    "raw data must start on a whole byte, not at bit " + position);
         }
     }
 

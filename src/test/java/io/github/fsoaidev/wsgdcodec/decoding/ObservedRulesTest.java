@@ -60,6 +60,7 @@ class ObservedRulesTest {
         assertEquals(1, codec.loadDiagnostics().warningCount());
         WsgdCodec variable = Message.codec(ORDER + "struct Body { var uint8 " + name + " = 3; uint8 a; }");
         assertEquals(name + "=3, a=9", Message.decode(variable, "09"));
+        assertEquals(1, variable.loadDiagnostics().warningCount());
     }
 
     /** The commands can name a field, as before, without any remark. */

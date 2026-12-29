@@ -65,7 +65,7 @@ public record ResolvedType(
     public boolean isMadeOfBits() {
         return isEnum() || basic.isPresent() && switch (basic.get().kind()) {
             case SIGNED, UNSIGNED, FLOAT, BOOLEAN -> true;
-            case CHARACTER, TEXT, BYTES, SKIPPED -> false;
+            case TEXT, BYTES, SKIPPED -> false;
         };
     }
 
@@ -98,8 +98,8 @@ public record ResolvedType(
     }
 
     /**
-     * Adds what stands where the type is used. A specification given there replaces the same one of an alias
-     * (AMB-39).
+     * Adds what stands where the type is used. A specification given there replaces the same one of an alias,
+     * except the ranges: those of the alias apply (AMB-39).
      *
      * @param given argument given there, if any
      * @param added specifications given there
@@ -112,7 +112,7 @@ public record ResolvedType(
                 added.offset().or(specifications::offset),
                 added.integerExpression().or(specifications::integerExpression),
                 added.floatExpression().or(specifications::floatExpression),
-                added.ranges().isEmpty() ? specifications.ranges() : added.ranges(),
+                specifications.ranges().isEmpty() ? added.ranges() : specifications.ranges(),
                 added.byteOrder().or(specifications::byteOrder),
                 added.decoder().or(specifications::decoder)));
     }

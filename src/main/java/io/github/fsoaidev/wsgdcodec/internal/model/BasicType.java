@@ -48,9 +48,6 @@ public record BasicType(Kind kind, int bits) {
         /** True or false. */
         BOOLEAN,
 
-        /** Letter. */
-        CHARACTER,
-
         /** Text. */
         TEXT,
 
@@ -122,7 +119,7 @@ public record BasicType(Kind kind, int bits) {
         types.put("int64", new BasicType(Kind.SIGNED, 64));
         types.put("schar", new BasicType(Kind.SIGNED, 8));
         types.put("uchar", new BasicType(Kind.UNSIGNED, 8));
-        types.put("char", new BasicType(Kind.CHARACTER, 8));
+        types.put("char", new BasicType(Kind.SIGNED, 8));
         for (int bits : new int[] {1, 8, 16, 32}) {
             types.put("bool" + bits, new BasicType(Kind.BOOLEAN, bits));
         }

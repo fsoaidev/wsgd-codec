@@ -44,6 +44,8 @@ final class Descriptions {
     /** Definitions that the statements use. Each structure can hold the next ones, or itself. */
     private static final String DEFINITIONS = """
             const uint8 Limits::one = 1;
+            const int16 Limits::many = (Limits::one << 8) - 3 * 2 ** 2;
+            const float64 Limits::half = 1.0 / 2;
             enum8 Kind { none 0 one 1 two 2 minus -1 }
             enum16 Wide expand Kind { many 0x100 }
             enum3 Small { off 0 on 5 }
@@ -63,8 +65,9 @@ final class Descriptions {
             "uint7", "uint12", "int16", "uint16", "uint24", "uint32", "uint40", "int48", "int64", "float32", "float64",
             "string", "string_nl", "string(3)", "string_nl(4)", "string(0)", "raw(2)", "raw(0)", "raw(70000)",
             "raw(9223372036854775807)", "string(9223372036854775807)", "spare", "padding_bits", "Kind", "Wide",
-            "Small", "Point", "Node", "Empty", "Bits", "Two", "Three", "Four", "uint8{ns=1}", "int8{q=0.5:o=-4}",
-            "int64{q=9223372036854775807}", "uint8{min=1:max=2}{min=9}", "float32{ns=0:max=1}",
+            "Small", "Point", "Node", "Empty", "Bits", "Two", "Three", "Four", "uint8{ns=1}",
+            "int16{ns=Limits::many:q=Limits::half}", "uint8{min=Limits::one:max=Limits::many / 7}",
+            "int8{q=0.5:o=-4}", "int64{q=9223372036854775807}", "uint8{min=1:max=2}{min=9}", "float32{ns=0:max=1}",
             "uint16{byte_order=little_endian}", "Point{byte_order=little_endian}", "uint12{byte_order=big_endian}",
             "subproto(1)", "struct { uint8 z; }", "bitfield8 { uint5 h; }", "bitfield32 { uint32 h; }",
             "uint8{tei=this}", "raw(*)", "Other(kind)"
@@ -87,7 +90,7 @@ final class Descriptions {
     /** Values of the cases of a switch. */
     private static final String[] CASES = {
             "case 0 :", "case 1 :", "case 0x80 :", "case -1 :", "case Kind::two :", "case Wide::many :",
-            "case Limits::one :", "case \"a\" :", "default :"
+            "case Limits::one :", "case Limits::many :", "case \"a\" :", "default :"
     };
 
     /** Limits low enough to be reached often. */

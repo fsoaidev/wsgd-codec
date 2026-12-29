@@ -45,8 +45,7 @@ public record PlainValues(TypeResolver types, EnumConverter enums) {
         return switch (expression) {
             case Expression.IntegerValue number -> Optional.of(number.value());
             case Expression.FloatValue number -> Optional.of(comparable(number.value()));
-            // The meaning of the escapes is not settled yet (AMB-24).
-            case Expression.TextValue text when text.written().indexOf('\\') < 0 -> Optional.of(text.written());
+            case Expression.TextValue text -> text.content().map(Object.class::cast);
             case Expression.ConstantName name -> member(name.name());
             default -> Optional.empty();
         };
@@ -108,7 +107,7 @@ public record PlainValues(TypeResolver types, EnumConverter enums) {
      * @param name full name
      * @return the value, or empty if this is the name of a constant
      */
-    private Optional<Object> member(String name) {
+    Optional<Object> member(String name) {
         int end = name.lastIndexOf("::");
         return types.find(name.substring(0, end)).definition()
                 .filter(TypeDefinition.Enumeration.class::isInstance).map(TypeDefinition.Enumeration.class::cast)

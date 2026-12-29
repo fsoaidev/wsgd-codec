@@ -17,9 +17,10 @@ package io.github.fsoaidev.wsgdcodec.internal.model;
 
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Expression of a description, not calculated.
+ * Expression of a description. A value that is already calculated is a number or a text.
  *
  * <p>Long expressions stay flat: {@code a + b + c} is one {@link Chain}, not a tree that leans on one side.
  */
@@ -53,10 +54,10 @@ public sealed interface Expression {
     /**
      * Text.
      *
-     * @param written content between the quotes, with its escapes as they are written (AMB-24)
+     * @param content the text, without its quotes; empty if it has an escape without meaning (AMB-24)
      * @param location place of the first word
      */
-    record TextValue(String written, SourceLocation location) implements Expression {
+    record TextValue(Optional<String> content, SourceLocation location) implements Expression {
     }
 
     /**
@@ -127,7 +128,7 @@ public sealed interface Expression {
     }
 
     /**
-     * Operators of one priority, applied from left to right. The order of several powers is not settled yet
+     * Operators of one priority, applied from left to right. Several powers group from the right
      * (AMB-27).
      *
      * @param first first operand

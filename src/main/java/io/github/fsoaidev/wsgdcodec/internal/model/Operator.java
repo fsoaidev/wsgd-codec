@@ -119,6 +119,15 @@ public enum Operator {
     }
 
     /**
+     * Text of the operator.
+     *
+     * @return the text, as a description writes it
+     */
+    public String symbol() {
+        return symbol;
+    }
+
+    /**
      * Finds an operator.
      *
      * @param symbol text accepted by the grammar

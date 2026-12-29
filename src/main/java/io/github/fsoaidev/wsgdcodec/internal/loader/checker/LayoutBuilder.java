@@ -346,29 +346,13 @@ final class LayoutBuilder {
     }
 
     /**
-     * Tells whether a name is the one of a member of an enum.
-     *
-     * @param name full name
-     * @return true if it is, false for a constant
-     */
-    private boolean isMember(String name) {
-        int end = name.lastIndexOf("::");
-        return context.registry().hasMember(name.substring(0, end), name.substring(end + 2));
-    }
-
-    /**
-     * Tells whether a value needs no calculation.
+     * Tells whether a value needs no calculation when a message is processed.
      *
      * @param value the value
-     * @return true for a field, a number, a member of an enum, and a text without escapes
+     * @return true for a field, and for an expression without any field: it is calculated just after the loading
      */
-    private boolean isSimple(Expression value) {
-        return switch (value) {
-            case Expression.IntegerValue _, Expression.FloatValue _ -> true;
-            case Expression.Reference field -> hasPlainIndexes(field);
-            case Expression.TextValue text -> text.written().indexOf('\\') < 0;
-            case Expression.ConstantName name -> isMember(name.name());
-            default -> false;
-        };
+    private static boolean isSimple(Expression value) {
+        return value instanceof Expression.Reference field
+                ? hasPlainIndexes(field) : NamesInside.of(value).references().isEmpty();
     }
 }

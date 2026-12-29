@@ -44,16 +44,16 @@ public enum Limit {
     /** Iterations of all loops, and elements of all arrays, in one operation. */
     LOOP_ITERATIONS(1_000_000),
 
-    /** Fields, commands and evaluation steps processed in one operation. Long names count for several. */
+    /**
+     * Fields, commands and evaluation steps processed in one operation, loading included. Long names count for
+     * several.
+     */
     EVALUATION_STEPS(10_000_000),
 
     /** Entries in one value map. A key counts for one entry for each 100 characters that it starts. */
     MAP_ENTRIES(1_000_000),
 
-    /**
-     * Length of one text built by an expression, in characters. No effect yet: this version does not evaluate
-     * expressions.
-     */
+    /** Length of one text given by an expression, in characters. */
     TEXT_LENGTH(1L << 20),
 
     /**

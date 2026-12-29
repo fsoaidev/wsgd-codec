@@ -64,13 +64,14 @@ dependencies.
 ## More Information
 
 **What is calculated:** constants, in the order of the text (AMB-33); `ns`, `q`, `o`, `min`
-and `max`; the values of the cases of a switch. Sizes of arrays and texts come later.
+and `max`; and every other expression that uses no field, such as a condition. The sizes of
+arrays and texts are checked for faults only: their results are used from a later version.
 
 | Fault | Code |
 |---|---|
 | The expression has no result | `EVALUATION_FAILED` |
 | An integer exceeds 64 bits | `ARITHMETIC_OVERFLOW` |
-| The value does not fit the type of the constant; a quantum is zero; `q` or `o` is not finite | `INVALID_DEFINITION` |
+| The value does not fit the type of the constant; a quantum is zero; `q`, `o`, `min` or `max` is a text | `INVALID_DEFINITION` |
 | The value of `ns` does not fit its type | `INVALID_NO_STATEMENT` |
 | Too much work | `LIMIT_EXCEEDED`: the loading has its own count of `EVALUATION_STEPS` |
 

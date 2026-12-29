@@ -135,18 +135,16 @@ final class Operations {
      * @param left first value
      * @param right second value
      * @param location place of the second value
-     * @return a {@code Long}, or a {@code Double} for a power whose exponent is negative
+     * @return the result
      */
-    private static Object integers(Operator operator, long left, long right, SourceLocation location) {
-        if (right == 0 && (operator == Operator.DIVIDE || operator == Operator.REMAINDER)) {
+    private static Long integers(Operator operator, long left, long right, SourceLocation location) {
+        if (right == 0 && (operator == Operator.DIVIDE || operator == Operator.REMAINDER)
+                || left == 0 && right < 0 && operator == Operator.POWER) {
             throw divisionByZero(location);
         }
         if ((operator == Operator.SHIFT_LEFT || operator == Operator.SHIFT_RIGHT)
                 && (right < 0 || right >= Long.SIZE)) {
             throw noResult("a shift must be from 0 to 63 bits", location);
-        }
-        if (operator == Operator.POWER && right < 0) {
-            return floats(operator, left, right, location);
         }
         try {
             return switch (operator) {
@@ -169,13 +167,17 @@ final class Operations {
     }
 
     /**
-     * Calculates a power.
+     * Calculates a power. With a negative exponent, this is a division of 1, rounded toward 0 like the others.
      *
-     * @param base the base
-     * @param exponent the exponent, not negative
+     * @param base the base, not 0 if the exponent is negative
+     * @param exponent the exponent
      * @return the result
      */
     private static long power(long base, long exponent) {
+        if (exponent < 0) {
+            // Only 1 and -1 give something else than a part of 1.
+            return base == 1 || base == -1 && (exponent & 1) == 0 ? 1 : base == -1 ? -1 : 0;
+        }
         // A large exponent gives the same result as a smaller one of the same parity: 0, 1, -1, or an overflow.
         int equivalent = exponent < LARGE_EXPONENT ? (int) exponent : LARGE_EXPONENT + (int) (exponent & 1);
         return Math.powExact(base, equivalent);

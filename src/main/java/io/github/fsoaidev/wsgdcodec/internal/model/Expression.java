@@ -17,7 +17,6 @@ package io.github.fsoaidev.wsgdcodec.internal.model;
 
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Expression of a description. A value that is already calculated is a number or a text.
@@ -54,10 +53,10 @@ public sealed interface Expression {
     /**
      * Text.
      *
-     * @param content the text, without its quotes; empty if it has an escape without meaning (AMB-24)
+     * @param content the text as it is written, without its quotes: a backslash is a plain character (AMB-24)
      * @param location place of the first word
      */
-    record TextValue(Optional<String> content, SourceLocation location) implements Expression {
+    record TextValue(String content, SourceLocation location) implements Expression {
     }
 
     /**

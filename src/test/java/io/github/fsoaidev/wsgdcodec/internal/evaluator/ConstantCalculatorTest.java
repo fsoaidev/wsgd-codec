@@ -60,7 +60,7 @@ class ConstantCalculatorTest {
 
         assertEquals(List.of("A::two", "A::three", "A::word", "A::later"),
                 List.copyOf(calculated.constants().keySet()));
-        assertEquals("2, 3.0, Optional[ab], call", String.join(", ", calculated.constants().values().stream()
+        assertEquals("2, 3.0, ab, call", String.join(", ", calculated.constants().values().stream()
                 .map(one -> show(one.value())).toList()));
         var function = calculated.functions().get("twice");
         assertEquals("6", show(function.parameters().getLast().defaultValue().orElseThrow()));
@@ -78,7 +78,7 @@ class ConstantCalculatorTest {
         return switch (expression) {
             case Expression.IntegerValue number -> Long.toString(number.value());
             case Expression.FloatValue number -> Double.toString(number.value());
-            case Expression.TextValue text -> text.content().toString();
+            case Expression.TextValue text -> text.content();
             case Expression.Call _ -> "call";
             default -> throw new AssertionError("not calculated");
         };

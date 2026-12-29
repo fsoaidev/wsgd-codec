@@ -106,8 +106,7 @@ class ExpressionPropertyTest {
         Sample left = sample(random, depth - 1);
         Sample right = sample(random, depth - 1);
         if (SMALL_RIGHT.contains(operator)) {
-            // A negative exponent gives a float: the table of expressions covers it.
-            long small = random.nextLong(operator.equals("**") ? 0 : -2, 67);
+            long small = random.nextLong(-3, 67);
             right = new Sample(Long.toString(small), BigInteger.valueOf(small));
         }
         return new Sample("(" + left.text() + ") " + operator + " (" + right.text() + ")",
@@ -155,6 +154,11 @@ class ExpressionPropertyTest {
         if (isShift && (second.signum() < 0 || second.intValue() > 63)
                 || second.signum() == 0 && (operator.equals("/") || operator.equals("%"))) {
             return ErrorCode.EVALUATION_FAILED;
+        }
+        if (operator.equals("**") && second.signum() < 0) {
+            // A division of 1, rounded toward 0.
+            return first.signum() == 0 ? ErrorCode.EVALUATION_FAILED
+                    : BigInteger.ONE.divide(first.pow(-second.intValueExact()));
         }
         return switch (operator) {
             case "+" -> checked(first.add(second));

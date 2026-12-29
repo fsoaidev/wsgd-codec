@@ -45,7 +45,7 @@ public record PlainValues(TypeResolver types, EnumConverter enums) {
         return switch (expression) {
             case Expression.IntegerValue number -> Optional.of(number.value());
             case Expression.FloatValue number -> Optional.of(comparable(number.value()));
-            case Expression.TextValue text -> text.content().map(Object.class::cast);
+            case Expression.TextValue text -> Optional.of(text.content());
             case Expression.ConstantName name -> member(name.name());
             default -> Optional.empty();
         };

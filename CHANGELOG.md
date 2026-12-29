@@ -8,7 +8,7 @@ from one minor version to the next.
 
 ### Added
 
-- Expressions: operators, `?:`, texts with their escapes. Constants, and values of `ns`,
+- Expressions: operators, `?:`, texts. Constants, and values of `ns`,
   `q`, `o`, `min` and `max` that must be calculated.
 
 ### Changed
@@ -16,8 +16,9 @@ from one minor version to the next.
 - An expression that uses no field is calculated when loading. A fault in it, such as a
   division by zero or a constant too large for its type, gives a `DescriptionException`
   with its place.
-- A power groups from the right: `2 ** 3 ** 2` is `512`. An escape other than `\n`, `\r`,
-  `\t`, `\\` and `\"` gives a `WARNING`, and stops the operation that needs the text.
+- A power groups from the right: `2 ** 3 ** 2` is `512`.
+- A backslash in a text is a plain character, as in WSGD: `"C:\temp\"` is a complete text.
+  A text cannot hold a quote any more.
 - The limits `EVALUATION_STEPS` and `TEXT_LENGTH` also apply to the loading.
 
 ## [0.3.0] - 2026-12-29

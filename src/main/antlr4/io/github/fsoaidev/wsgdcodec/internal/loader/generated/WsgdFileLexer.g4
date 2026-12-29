@@ -68,7 +68,8 @@ VALUE_BLANK : [ \t\f\r]+ -> skip ;
 
 fragment VALUE_START : QUOTED | ~[ \t\f\r\n#] ;
 fragment VALUE_PART : QUOTED | ~[\r\n#] ;
-fragment QUOTED : '"' ( '\\' ~[\r\n] | ~["\\\r\n] )* '"' ;
+// A backslash is a plain character: the first quote always ends the text (AMB-24).
+fragment QUOTED : '"' ~["\r\n]* '"' ;
 
 mode STATISTICS_HEAD;
 

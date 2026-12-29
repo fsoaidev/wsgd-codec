@@ -209,8 +209,18 @@ With modules, add `requires io.github.fsoaidev.wsgdcodec;` to `module-info.java`
 file is signed.
 
 The next version on Maven Central will be 1.0.0. The versions between them are
-[on GitHub](https://github.com/fsoaidev/wsgd-codec/releases) only. To use one of them,
-build it from its tag:
+[on GitHub](https://github.com/fsoaidev/wsgd-codec/releases) only. From version 0.4.0, each
+release has the library, with an attestation: a public statement, signed by GitHub, of the
+tag from which it was built. Download the JAR, check it with the
+[command line of GitHub](https://cli.github.com), then put it in the local Maven
+repository of your machine:
+
+```shell
+gh attestation verify wsgd-codec-<version>.jar --repo fsoaidev/wsgd-codec --source-ref refs/tags/<version>
+mvn install:install-file -Dfile=wsgd-codec-<version>.jar
+```
+
+Or build the library from its tag, which gives the same result:
 
 ```shell
 git clone --branch <version> https://github.com/fsoaidev/wsgd-codec.git
@@ -218,8 +228,8 @@ cd wsgd-codec
 ./mvnw clean install -DskipTests
 ```
 
-On Windows, use `mvnw.cmd`. This puts the library in the local Maven repository of your
-machine, where your project finds it with the same dependency and the new version.
+On Windows, use `mvnw.cmd`. In both cases, your project then finds the library with the same
+dependency and the new version.
 
 ## Limits of use
 

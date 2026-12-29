@@ -17,7 +17,8 @@
 
 name: release
 
-# Runs when a release is published on GitHub. Nothing here creates a tag or a release.
+# Attaches the library and its bill of materials to a release, once it is published on GitHub (ADR 0022, ADR 0027).
+# Nothing here creates a tag or a release, sends anything to Maven Central, or uses the signing key.
 on:
   release:
     types: [published]
@@ -29,15 +30,31 @@ env:
   GRYPE_VERSION: v0.124.0
 
 jobs:
-  bill-of-materials:
-    name: Write and check the bill of materials
+  build:
+    name: Build the tag and check it
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      # To read the result of the workflow release-check.
+      actions: read
     steps:
+      # Every tag and the branch main: the check of the tag needs them.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ github.event.release.tag_name }}
+          fetch-depth: 0
           persist-credentials: false
+      - name: Refuse a wrong tag, a SNAPSHOT version, or a commit without a release check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          commit="$(config/release/check-tag.sh "$TAG")"
+          if [ "$commit" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::The tag $TAG moved."
+            exit 1
+          fi
       # No cache: what is published depends on nothing that another run left behind.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -47,17 +64,8 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Write the bill of materials
+      - name: Build the library and its bill of materials
         run: ./mvnw -B -ntp clean package -P release-check -DskipTests
-      - name: Compare its version with the tag
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: |
-          version="$(jq --raw-output .metadata.component.version target/wsgd-codec-sbom.json)"
-          if [ "$version" != "$TAG" ]; then
-            echo "::error::The tag is $TAG, but the POM has version $version."
-            exit 1
-          fi
       # The Go checksum database verifies the source of the tool.
       - name: Install Grype
         run: go install "github.com/anchore/grype/cmd/grype@${GRYPE_VERSION}"
@@ -65,27 +73,60 @@ jobs:
         run: grype sbom:target/wsgd-codec-sbom.json --fail-on high
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bill-of-materials
-          path: target/wsgd-codec-sbom.json
+          name: release-files
+          path: |
+            target/wsgd-codec-${{ github.event.release.tag_name }}.jar
+            target/wsgd-codec-sbom.json
           if-no-files-found: error
           retention-days: 7
 
-  attach:
-    name: Attach it to the release
-    needs: bill-of-materials
+  attest:
+    name: Attest the files
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    # The only job of the project that can sign in the name of this workflow. It runs no code of the repository.
+    permissions:
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: files
+      # States which workflow built these files, from which tag and which commit. The statement is public.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: files/*
+
+  attach:
+    name: Attach them to the release
+    needs: attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     # The only job of the project that can write to the repository. It runs no code of the repository, and
     # no tool other than that of GitHub.
     permissions:
       contents: write
+      attestations: read
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: bill-of-materials
-      # Fails if the file is already there: a published file is never replaced.
-      - name: Attach the file
+          name: release-files
+          path: files
+      # The same check as the one that the README gives to the users, before anything is attached.
+      - name: Check the attestations
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" wsgd-codec-sbom.json --repo "$GITHUB_REPOSITORY"
+        run: |
+          for file in files/*; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --source-ref "refs/tags/$TAG" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
+      # Fails if a file is already there: a published file is never replaced.
+      - name: Attach the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" files/* --repo "$GITHUB_REPOSITORY"

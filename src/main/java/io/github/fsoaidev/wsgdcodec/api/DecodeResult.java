@@ -74,4 +74,15 @@ public record DecodeResult(SequencedMap<String, Object> values, Diagnostics diag
     public SequencedMap<String, Object> values() {
         return Collections.unmodifiableSequencedMap(values);
     }
+
+    /**
+     * Gives the number of values and the diagnostics. The values are left out, since this text often goes to a log. To
+     * show them, ask for {@link #values()}.
+     *
+     * @return the text, without any content of the message, never {@code null}
+     */
+    @Override
+    public String toString() {
+        return "DecodeResult[values=" + values.size() + ", diagnostics=" + diagnostics + "]";
+    }
 }

@@ -145,7 +145,7 @@ public final class WsgdCodec {
 | After success | The position is just after the message |
 | After failure | The position is the initial one. Bytes between it and the limit may have changed |
 | Map | Read only, never changed. May hold `null` values. A key that is `null`, or that is not a `String`, gives the code `INVALID_KEY` |
-| Message identifier | If the header chooses the content, the map must give the identifier, with the key that it has in the chosen case, such as `header.kind`. Missing, or given for two messages: `IDENTIFIER_REQUIRED`. Without any case for it: `NO_MATCHING_CASE` |
+| Message identifier | If the header chooses the content, the map must give the identifier, with the key that it has in the chosen case, such as `header.kind`. Missing, or given for two messages: `IDENTIFIER_REQUIRED`. Without any case for it: `NO_MATCHING_CASE`. A case that does not hold the identifier on the same bits as the header cannot be encoded: `UNSUPPORTED_CONSTRUCT`, or the message of another case if one of its keys is the identifier there |
 | Total length | Computed: the map may leave it out. A wrong value is replaced, with `LENGTH_REPLACED`. If it is a sum of several fields, the map must give all of them, or all but one: otherwise `LENGTH_REQUIRED`. If they do not match the content, or if the field is too small: `LENGTH_INCONSISTENT` |
 | Read-only buffer | `ReadOnlyBufferException` |
 | Failure | `EncodeException` |

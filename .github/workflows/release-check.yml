@@ -101,9 +101,15 @@ jobs:
         run: grype sbom:reports/wsgd-codec-sbom.json --fail-on high
 
   fuzz:
-    name: Fuzzing, one hour for each entry point
+    name: Fuzzing for one hour (${{ matrix.target }})
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 90
+    strategy:
+      # A fault in one of them must not stop the others.
+      fail-fast: false
+      matrix:
+        # Every class of src/fuzz/java, each in its own job: together, they would exceed the time allowed for one.
+        target: [LoadingFuzz, DecodingFuzz, EncodingFuzz, RoundTripFuzz]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,12 +120,14 @@ jobs:
           java-version: "25"
           cache: maven
       - name: Fuzz
-        run: ./mvnw -B -ntp clean test -P fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+        run: ./mvnw -B -ntp clean test -P fuzz -Dtest="$TARGET"
       - name: Keep the inputs that reveal a fault
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzzing-findings
+          name: fuzzing-findings-${{ matrix.target }}
           path: |
             target/fuzz
             target/surefire-reports

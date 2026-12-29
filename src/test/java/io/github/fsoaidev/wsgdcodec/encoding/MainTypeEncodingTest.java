@@ -318,6 +318,36 @@ class MainTypeEncodingTest {
         assertTrue(error.location().isEmpty());
     }
 
+    /**
+     * A reader starts with the header, even if the main type does not hold it. A message where the header could not be
+     * read is refused.
+     *
+     * @param last last field of the header
+     * @param values the map
+     * @param expected the bytes, or the failure
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            string last;                     | kind=1, a=258 | LENGTH_INCONSISTENT -
+            string last;                     | kind=1, a=256 | `010100 | `
+            string_nl last;                  | kind=1, a=266 | `01010a | `
+            string(3) last;                  | kind=1, a=0   | LENGTH_INCONSISTENT -
+            string(2) last;                  | kind=1, a=258 | `010102 | `
+            raw(2) last;                     | kind=1, a=258 | `010102 | `
+            char c; char d;                  | kind=1, a=258 | `010102 | `
+            uint4 c; padding_bits p; spare s; | kind=1, a=0  | `010000 | `
+            error "e"; bitfield16 { uint4 c; } d; | kind=1, a=0 | `010000 | `
+            uint4 c; uint8{byte_order=little_endian} d; uint4 e; | kind=1, a=0 | UNSUPPORTED_BYTE_ORDER -
+            """)
+    void refusesAMessageWithoutAWholeHeader(String last, String values, String expected) {
+        WsgdCodec codec = codec("Body", "struct Header { uint8 kind; " + last + " } struct Body { uint8 kind;"
+                + " uint16 a; }");
+        assertEquals(expected, expected.contains(" | ") ? Message.encode(codec, values) : failure(codec, values));
+        if (expected.contains(" | ")) {
+            assertEquals(values, Message.decode(codec, expected.substring(0, expected.indexOf(' '))));
+        }
+    }
+
     /** Each direction has its switch. Without a direction, encoding cannot choose. */
     @Test
     void usesTheDirection() {

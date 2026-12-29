@@ -25,7 +25,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Runs the example of the README, with the files and the result that the README shows
- * (FR-DSC-001, FR-DEC-001, FR-DEC-004, FR-DIA-002, QR-INT-001).
+ * (FR-DSC-001, FR-DEC-001, FR-DEC-004, FR-ENC-001, FR-ENC-002, FR-ENC-012, FR-ENC-020, FR-ENC-022, FR-DIA-002,
+ * QR-INT-001).
  */
 class ReadmeExampleTest {
 
@@ -45,7 +48,7 @@ class ReadmeExampleTest {
     @TempDir
     private Path folder;
 
-    /** Contents of the blocks: the two files, then the code and the result of the check, then those of decoding. */
+    /** Contents of the blocks: the two files, then the code and the results of each part of the example. */
     private List<String> blocks;
 
     /**
@@ -57,7 +60,7 @@ class ReadmeExampleTest {
     void readExample() throws IOException {
         String text = Files.readString(Path.of("README.md")).replace("\r\n", "\n");
         Matcher block = BLOCK.matcher(text.substring(text.indexOf("## Example")));
-        blocks = block.results().limit(7).map(one -> one.group(2)).toList();
+        blocks = block.results().limit(10).map(one -> one.group(2)).toList();
         Files.writeString(folder.resolve("greenhouse.wsgd"), blocks.get(0));
         Files.writeString(folder.resolve("greenhouse.fdesc"), blocks.get(1));
     }
@@ -74,6 +77,7 @@ class ReadmeExampleTest {
         String source = Files.readString(file, StandardCharsets.UTF_8).replace("\r\n", "\n");
         assertEquals(blocks.get(2), methodOf(source, "check"));
         assertEquals(blocks.get(4), methodOf(source, "decode"));
+        assertEquals(blocks.get(7), methodOf(source, "encode"));
     }
 
     /**
@@ -110,6 +114,42 @@ class ReadmeExampleTest {
         assertEquals(true, readme.contains("`" + lines.getFirst() + "`"), lines.getFirst());
         for (String message : List.of("`01 05 00 eb ff ff`", "`02 05 03 00`", "`01 05 00`")) {
             assertEquals(true, readme.contains(message), message);
+        }
+    }
+
+    /**
+     * The maps give the messages, the diagnostics and the error that the README shows.
+     *
+     * @throws IOException if the README cannot be read
+     */
+    @Test
+    void encodesTheMapsShown() throws IOException {
+        Path file = folder.resolve("greenhouse.wsgd");
+        String readme = Files.readString(Path.of("README.md")).replaceAll("\\s+", " ");
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("header.kind", "climate");
+        values.put("header.sensor", 5);
+        values.put("temperature", 23.5);
+        assertEquals(true, readme.contains("`" + values + "`"), values::toString);
+        assertEquals(blocks.get(8).lines().toList(), encode(file, values));
+
+        values.put("temprature", values.remove("temperature"));
+        assertEquals(true, readme.contains("`" + values + "`"), values::toString);
+        assertEquals(blocks.get(9).lines().toList(), encode(file, values));
+
+        values.remove("header.kind");
+        String error = encode(file, values).getFirst();
+        assertEquals(true, readme.contains("`" + error + "`"), error);
+    }
+
+    /** The messages of the README come back to the byte. */
+    @Test
+    void givesTheSameBytesAfterARoundTrip() {
+        WsgdCodec codec = WsgdCodec.load(folder.resolve("greenhouse.wsgd"));
+        for (String message : List.of("01 05 00 eb ff ff", "02 05 01", "02 05 00", "01 ff ff 15 02 37")) {
+            ByteBuffer bytes = ByteBuffer.wrap(HexFormat.ofDelimiter(" ").parseHex(message));
+            DecodeResult decoded = codec.decode(bytes);
+            assertEquals(List.of(message), encode(folder.resolve("greenhouse.wsgd"), decoded.values()));
         }
     }
 
@@ -173,6 +213,29 @@ class ReadmeExampleTest {
                 lines.add(one.level() + " " + one.code() + " " + one.key().orElse("") + ": " + one.text());
             }
         } catch (DecodeException e) {
+            lines.add(e.code() + " " + e.key().orElse("") + ": " + e.getMessage());
+        }
+        return lines;
+    }
+
+    /**
+     * Encodes a map. This is the code shown by the README.
+     *
+     * @param protocolFile the protocol file
+     * @param values values by key
+     * @return the lines to show
+     */
+    static List<String> encode(Path protocolFile, Map<String, ?> values) {
+        WsgdCodec codec = WsgdCodec.load(protocolFile);
+        ByteBuffer message = ByteBuffer.allocate(64);
+        List<String> lines = new ArrayList<>();
+        try {
+            EncodeResult result = codec.encode(values, message);
+            lines.add(HexFormat.ofDelimiter(" ").formatHex(message.array(), 0, result.writtenBytes()));
+            for (Diagnostic one : result.diagnostics().kept()) {
+                lines.add(one.level() + " " + one.code() + " " + one.key().orElse("") + ": " + one.text());
+            }
+        } catch (EncodeException e) {
             lines.add(e.code() + " " + e.key().orElse("") + ": " + e.getMessage());
         }
         return lines;

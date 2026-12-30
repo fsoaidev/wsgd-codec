@@ -29,7 +29,7 @@ package WsgdBehavior {
         then action openOperation { doc /* Note the initial position. Create variables, global data, counters and collector for this call. */ }
         then action peekHeader { doc /* Read the header without filling the map, to obtain the identifier and the length. */ }
         then action findMessageEnd { doc /* Use the total length, or else the buffer limit. Refuse an end after the limit. */ }
-        then action selectMainType { doc /* Use the main type, or the one of the given direction. */ }
+        then action selectMainType { doc /* Use the main type, or the one of the given direction. If one field of the header chooses its content, put its value first in the map, under the key @id. */ }
         then action decodeContent {
             doc /* From the start of the message, header included, repeat for each field met. */
             first start;
@@ -60,12 +60,12 @@ package WsgdBehavior {
         then action openOperation { doc /* Note the initial position. Create the state of this call. */ }
         then action indexMap { doc /* Read the keys, check the indexes against the limits, and count the elements of each array. */ }
         then action computeKnownLengths { doc /* Compute the lengths that depend only on element counts, so that conditions can use them. */ }
-        then action selectMainType { doc /* Use the main type, or the one of the given direction. If the header chooses its content, find the case whose own identifier is in the map: none or several is an error. */ }
+        then action selectMainType { doc /* Use the main type, or the one of the given direction. If one field of the header chooses its content, the key @id of the map gives the case. Missing key, or no case: error. */ }
         then action writeContent {
             doc /* From the start of the message, repeat for each field met. */
             first start;
             then action selectField { doc /* Evaluate conditions, switches and loops on the values already written. */ }
-            then action chooseValue { doc /* Value of the map; or else ns, written raw; or else 0. Never applies to a length. */ }
+            then action chooseValue { doc /* Identifier: value of @id; another value given for its field is an error. Other fields: value of the map; or else ns, written raw; or else 0. Never applies to a length. */ }
             then action checkValue { doc /* Wrong type, range or enum member: error. */ }
             then action invertTransformation { doc /* Find the nearest raw value. */ }
             then action writeBits { doc /* Write the bits. For a length not yet known, reserve its place. */ }
@@ -74,6 +74,7 @@ package WsgdBehavior {
         then action solvePendingLengths { doc /* One possible value: use it. Several: use the value of the map if it is consistent, or else fail. */ }
         then action patchLengths { doc /* Write the lengths in their reserved places. */ }
         then action checkConsistency { doc /* Check that each condition and size already used still holds with the final lengths. Otherwise fail. */ }
+        then action checkHeader { doc /* Read the header again. A reader must find the value of @id and choose the same content. Otherwise fail. */ }
         then action reportUnusedKeys { doc /* Emit a WARNING for each key that matches no field. */ }
         then action commitPosition { doc /* Set the position after the message. */ }
         then done;

@@ -25,6 +25,7 @@ package WsgdRequirements {
         requirement <'FR-MAP-006'> messageOrder;
         requirement <'FR-MAP-007'> variablesInMap;
         requirement <'FR-MAP-008'> documentedJavaTypes;
+        requirement <'FR-MAP-009'> identifierKey;
     }
     requirement decoding {
         doc /* Decoding */

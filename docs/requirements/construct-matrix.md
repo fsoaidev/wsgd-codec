@@ -45,15 +45,15 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | W-04 | `PARENT_HEURISTIC`, `HEURISTIC_FUNCTION` | Skip | Skip | n/a | Won't | EXC-01. The function is parsed, not run |
 | W-05 | `ADD_FOR_DECODE_AS_TABLE` | Skip | Skip | n/a | Won't | EXC-01 |
 | W-06 | `MSG_HEADER_TYPE` | Full | Full | Cond | Must | Read first to obtain the fields the main type needs. As invertible as its fields |
-| W-07 | `MSG_ID_FIELD_NAME` | Full | Full | Yes | Must | Must belong to the header |
+| W-07 | `MSG_ID_FIELD_NAME` | Full | Full | Yes | Must | Must belong to the header. The key `@id` holds the field that the main type uses, normally this one ([ADR 0032](../adr/0032-reserved-identifier-key.md)) |
 | W-08 | `MSG_TITLE`, `MSG_SUMMARY_SUBSIDIARY_FIELD_NAMES` | Skip | Skip | n/a | Won't | EXC-02 |
 | W-09 | `MSG_TOTAL_LENGTH` | Full | Partial | Cond | Must | Field or expression. Encoding needs an invertible expression, or a consistent value in the map. Lossless if the content fills the length |
 | W-10 | `MSG_HEADER_LENGTH` | Full | Full | n/a | Should | Constant. Checked against the header actually read or written |
 | W-11 | `MSG_TRAILER_LENGTH` | Full | Full | n/a | Should | Constant. Bounds open-ended content |
 | W-12 | `PACKET_CONTAINS_ONLY_COMPLETE_MSG`, `PACKET_CONTAINS_ONLY_1_MSG` | Skip | Skip | n/a | Won't | EXC-01 |
 | W-13 | `MANAGE_WIRESHARK_PINFO` | Skip | Skip | n/a | Won't | EXC-04. `WARNING` at load; the setting itself never stops an operation |
-| W-14 | `MSG_MAIN_TYPE` | Full | Full | Cond | Must | Entry point: switch with parameter, struct, or header type. As invertible as its content. AMB-14 |
-| W-15 | `MSG_FROM_MAIN_TYPE`, `MSG_TO_MAIN_TYPE` | Full | Full | Cond | Should | The caller gives the message direction. AMB-01 |
+| W-14 | `MSG_MAIN_TYPE` | Full | Partial | Cond | Must | Entry point: switch with parameter, struct, or header type. A choice that uses no field of the header, or several, cannot be encoded. As invertible as its content. AMB-14 |
+| W-15 | `MSG_FROM_MAIN_TYPE`, `MSG_TO_MAIN_TYPE` | Full | Partial | Cond | Should | As W-14. The caller gives the message direction. AMB-01 |
 | W-16 | `SUBFIELD`, with or without `from` | Skip | Skip | n/a | Won't | EXC-05. `INFO` at load |
 | W-17 | `GLOBAL_DATA_TYPE` and the `global.` prefix | Full | Full | n/a | Should | One instance per message (AMB-51). Variables only |
 | W-18 | `STATISTICS` | Skip | Skip | n/a | Won't | EXC-02 |

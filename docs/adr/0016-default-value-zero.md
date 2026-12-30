@@ -65,3 +65,4 @@ Verified by the tests of FR-ENC-002, FR-ENC-021, FR-ENC-022.
 When the main type depends on the message identifier and the map does not give
 it, or gives `null`, encoding fails. The library does not choose a message for
 the caller. When the main type does not depend on it, the usual rule applies.
+The map gives it with the key `@id` ([ADR 0032](0032-reserved-identifier-key.md)).

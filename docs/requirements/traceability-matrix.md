@@ -2,7 +2,7 @@
 
 Status: accepted. Version: 0.3.0.
 
-One row for each of the 110 requirements: the components that satisfy it, the
+One row for each of the 111 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
 [allocation.sysml](../architecture/allocation.sysml), decisions from
 [docs/adr](../adr/README.md), and threats from the
@@ -12,9 +12,9 @@ decisions and the threats behind it, and the planned tests. Components come from
 
 | Code | Type | Use | Requirements |
 |---|---|---|---|
-| U | Unit | One rule, with chosen values | 85 |
-| P | Property | A rule that must hold for generated values | 41 |
-| F | Fuzzing | Behaviour on hostile or malformed input | 19 |
+| U | Unit | One rule, with chosen values | 89 |
+| P | Property | A rule that must hold for generated values | 46 |
+| F | Fuzzing | Behaviour on hostile or malformed input | 23 |
 | E | End to end | A complete description and its messages, or a measurement on them | 16 |
 | R | Automated check or review of the build | Requirements on the project or on the code itself, which no execution of the library can verify | 17 |
 
@@ -41,14 +41,15 @@ A dash means that no specific decision or threat applies.
 
 | Requirement | Name | Priority | Components | ADR | Threats | Tests |
 |---|---|---|---|---|---|---|
-| FR-MAP-001 | dottedKeys | Must | `keys` | 0002, 0015 | - | U, P |
+| FR-MAP-001 | dottedKeys | Must | `keys` | 0002, 0015, 0032 | - | U, P |
 | FR-MAP-002 | indexedKeys | Must | `keys` | 0002 | - | U, P |
 | FR-MAP-003 | uniqueKeys | Must | `keys` | 0015 | - | U, P |
 | FR-MAP-004 | nullForNoStatement | Must | `decoder` | 0004 | - | U, P |
 | FR-MAP-005 | noKeyOutsideMessage | Must | `decoder` | 0004 | - | U, P |
-| FR-MAP-006 | messageOrder | Should | `decoder` | 0002 | - | U |
+| FR-MAP-006 | messageOrder | Should | `decoder` | 0002, 0032 | - | U |
 | FR-MAP-007 | variablesInMap | Must | `decoder`, `evaluator` | 0015, 0031 | - | U |
 | FR-MAP-008 | documentedJavaTypes | Must | `converter` | 0012, 0031 | - | U, P |
+| FR-MAP-009 | identifierKey | Must | `decoder` | 0032 | - | U, P, F |
 
 ## 4. Decoding
 
@@ -107,7 +108,7 @@ A dash means that no specific decision or threat applies.
 | FR-ENC-019 | restoreEncodePosition | Must | `encoder` | - | TH-20 | U, P, F |
 | FR-ENC-020 | roundTrip | Must | `encoder`, `decoder` | 0004, 0009 | - | P, E |
 | FR-ENC-021 | reportInvalidDefaults | Must | `encoder`, `diagnostics` | 0016 | - | U |
-| FR-ENC-022 | requireMessageIdentifier | Must | `encoder` | 0016 | - | U |
+| FR-ENC-022 | requireMessageIdentifier | Must | `encoder` | 0016, 0030, 0032 | - | U, P, F |
 | FR-ENC-023 | encodeLoops | Should | `encoder`, `evaluator` | 0030 | TH-06 | U, P, F |
 
 ## 6. Diagnostics and errors
@@ -171,10 +172,10 @@ A dash means that no specific decision or threat applies.
 
 | Check | Result |
 |---|---|
-| Requirements with at least one component | 110 of 110 |
-| Requirements with at least one planned test | 110 of 110 |
-| Requirements with an acceptance criterion | 110 of 110 |
-| Decisions linked to at least one requirement | 31 of 31 |
+| Requirements with at least one component | 111 of 111 |
+| Requirements with at least one planned test | 111 of 111 |
+| Requirements with an acceptance criterion | 111 of 111 |
+| Decisions linked to at least one requirement | 32 of 32 |
 | Threats linked to at least one requirement | 28 of 28 |
 | Constructs cited by at least one requirement | 85 of 85 |
 

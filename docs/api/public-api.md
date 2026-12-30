@@ -49,14 +49,15 @@ Encoding uses the same object:
 ```java
 // example
 Map<String, Object> values = new LinkedHashMap<>();
-values.put("header.kind", "report");
+values.put("@id", "report");
 values.put("samples[0].level", 12L);
 values.put("samples[1].level", null);
 EncodeResult written = codec.encode(values, buffer);
 ```
 
-The third entry writes the no-statement value of `level`, or raw 0 if it has
-none. Lengths are left out: the library computes them.
+The key `@id` chooses the message, and also fills its field in the header. The
+third entry writes the no-statement value of `level`, or raw 0 if it has none.
+Lengths are left out: the library computes them.
 
 ## 2. Rules that apply to the whole API
 
@@ -132,10 +133,11 @@ public final class WsgdCodec {
 | After success | The position is at the end of the message. Bytes that the content leaves there give the diagnostic `REMAINING_BYTES` |
 | After failure | The position is the initial one |
 | Key of a failure | The header is read alone first, to choose the main type. A failure found there, or in the total length, gives the key from the header type: `kind`, even if the map would hold `header.kind`. The map always gives full keys |
+| Message identifier | If a single field of the header chooses the content, the map gives its value under `@id`, first, and under its own key too. The two differ only if the content reads the field with another type, or another byte order, than the header. No `@id` if the main type is not a switch, or if its choice is constant or uses several fields |
 | Never changed | Content, limit, mark and byte order of the buffer |
 | Direction | Needed only if the description has one main type per direction. Without it, the code is `DIRECTION_REQUIRED`. Ignored in other cases |
 | Failure | `DecodeException` |
-| Requirements | FR-DEC-001 to FR-DEC-025, FR-MAP-001 to FR-MAP-008 |
+| Requirements | FR-DEC-001 to FR-DEC-025, FR-MAP-001 to FR-MAP-009 |
 
 ### 3.3 `encode`
 
@@ -145,11 +147,11 @@ public final class WsgdCodec {
 | After success | The position is just after the message |
 | After failure | The position is the initial one. Bytes between it and the limit may have changed |
 | Map | Read only, never changed. May hold `null` values. A key that is `null`, or that is not a `String`, gives the code `INVALID_KEY` |
-| Message identifier | If the header chooses the content, the map must give the identifier, with the key that it has in the chosen case, such as `header.kind`. Missing, or given for two messages: `IDENTIFIER_REQUIRED`. Without any case for it: `NO_MATCHING_CASE`. A case that does not hold the identifier on the same bits as the header cannot be encoded: `UNSUPPORTED_CONSTRUCT`, or the message of another case if one of its keys is the identifier there |
+| Message identifier | If a single field of the header chooses the content, the map must give its value under `@id`. Missing or `null`: `IDENTIFIER_REQUIRED`. No case for it: `NO_MATCHING_CASE`. The field itself is left out. A decoded map holds it, and is accepted as it is; any other value gives `IDENTIFIER_REQUIRED`. If several fields choose the content, or if the case does not hold the identifier on the same bits as the header: `UNSUPPORTED_CONSTRUCT`. A switch whose choice is constant cannot be encoded: `IDENTIFIER_REQUIRED`. If the main type is not a switch, `@id` gives `UNUSED_KEY` |
 | Total length | Computed: the map may leave it out. A wrong value is replaced, with `LENGTH_REPLACED`. If it is a sum of several fields, the map must give all of them, or all but one: otherwise `LENGTH_REQUIRED`. If they do not match the content, or if the field is too small: `LENGTH_INCONSISTENT` |
 | Read-only buffer | `ReadOnlyBufferException` |
 | Failure | `EncodeException` |
-| Requirements | FR-ENC-001 to FR-ENC-022 |
+| Requirements | FR-ENC-001 to FR-ENC-023 |
 
 If the buffer is too small, the code is `BUFFER_TOO_SMALL`: call again with a
 larger buffer.
@@ -170,7 +172,8 @@ public record ProtocolInfo(String name, String shortName, String abbreviation) {
 `values` cannot be modified, and lists its keys in message order. To change a
 decoded message, copy it first: `new LinkedHashMap<>(result.values())`.
 
-Keys follow [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md), and
+Keys that start with `@` are reserved for the library: today, `@id` only
+([ADR 0032](../adr/0032-reserved-identifier-key.md)). The other keys follow [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md), and
 Java types follow [ADR 0012](../adr/0012-java-types.md). To tell the two cases
 without a value apart:
 
@@ -397,8 +400,8 @@ E (encode).
 | `UNKNOWN_ENUM_MEMBER` | E | The name is not a member of the enum | FR-ENC-011 |
 | `VALUE_DOES_NOT_FIT` | E | The field cannot hold the value, or a reader would get another one | FR-ENC-009 |
 | `VALUE_OUT_OF_RANGE` | E | The value, once rounded for the field, is outside its ranges | FR-ENC-010 |
-| `IDENTIFIER_REQUIRED` | E | The message identifier is missing, or several are given | FR-ENC-022 |
-| `NO_MATCHING_CASE` | E | No case of the main type has the message identifier, and there is no default | FR-ENC-022 |
+| `IDENTIFIER_REQUIRED` | E | The key `@id` is missing or `null`, or the message would not carry its value | FR-ENC-022 |
+| `NO_MATCHING_CASE` | E | No case of the main type suits `@id`, and there is no default | FR-ENC-022 |
 | `LENGTH_REQUIRED` | E | Several lengths are possible, or none can be deduced, and the map gives none | FR-ENC-006, FR-ENC-007 |
 | `LENGTH_INCONSISTENT` | E | The length does not match the content, or no length matches it | FR-ENC-006, FR-ENC-007 |
 | `BRANCH_CHANGED_BY_LENGTH` | E | A computed length changes a condition already used | FR-ENC-014 |

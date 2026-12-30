@@ -115,6 +115,12 @@ Other changes:
 - Branches count in the limit `MESSAGE_NESTING`.
 - The limits `EVALUATION_STEPS` and `TEXT_LENGTH` also apply to the loading.
 
+### Fixed
+
+- If the content gives the total length another quantum than the header, encoding could write a
+  length that a reader refuses with `ARITHMETIC_OVERFLOW`. It now fails with `LENGTH_INCONSISTENT`.
+  Version 0.3.0 has this fault.
+
 ## [0.3.0] - 2026-12-29
 
 This version encodes messages, for the descriptions that version 0.2.0 decodes. It is

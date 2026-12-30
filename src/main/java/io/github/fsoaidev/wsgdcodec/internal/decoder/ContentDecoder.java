@@ -30,14 +30,17 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ValueReader;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -73,6 +76,9 @@ final class ContentDecoder implements FieldHandler {
 
     /** Reads the values outside the bitfields. */
     private final ValueReader fields;
+
+    /** Keys of the variables: they are not fields. */
+    private final Set<String> variables = new HashSet<>();
 
     /** Offset of the first bit of the current bitfield. */
     private long unitStart;
@@ -138,6 +144,35 @@ final class ContentDecoder implements FieldHandler {
      */
     Optional<SwitchTable.Choice> choose(Selection selection) {
         return selection.choose(walker.evaluator());
+    }
+
+    /**
+     * Finds the field of the header that chooses the content, once the header is decoded (FR-MAP-009).
+     *
+     * @param selection the choice
+     * @return its key in the header, or empty if the choice uses no field, or several
+     */
+    Optional<String> identifier(Selection selection) {
+        Set<String> keys = new HashSet<>();
+        try {
+            for (Expression.Reference name : selection.fields()) {
+                keys.add(walker.find(name).key());
+            }
+        } catch (CodecFailure _) {
+            // A name without a value here, or a calculated one: this choice does not depend on one field alone.
+            return Optional.empty();
+        }
+        return keys.size() == 1 ? keys.stream().filter(key -> !variables.contains(key)).findFirst() : Optional.empty();
+    }
+
+    /**
+     * Puts the message identifier in the map, before any field (FR-MAP-009).
+     *
+     * @param value its value, or {@code null} for the no-statement value
+     */
+    void giveIdentifier(Object value) {
+        process(() -> walker.countEntry(ReservedKeys.IDENTIFIER));
+        values.put(ReservedKeys.IDENTIFIER, value);
     }
 
     /**
@@ -258,7 +293,9 @@ final class ContentDecoder implements FieldHandler {
      */
     @Override
     public Seen variable(ResolvedType type, FieldValue value) {
-        return store(type, value, reader.position());
+        Seen seen = store(type, value, reader.position());
+        variables.add(seen.key());
+        return seen;
     }
 
     /** Reports the bits of the current bitfield that have no member. */

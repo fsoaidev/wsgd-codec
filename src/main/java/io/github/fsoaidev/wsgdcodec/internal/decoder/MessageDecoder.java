@@ -21,6 +21,8 @@ import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
@@ -52,6 +54,7 @@ public final class MessageDecoder {
 
     /**
      * Decodes one message (FR-DEC-001): its header alone, then all of it from its first byte (FR-DEC-004).
+     * The first reading gives the message identifier (FR-MAP-009).
      *
      * @param buffer holds the message, from its position; never changed, not even its position
      * @param direction side that sent the message, if the caller gives it
@@ -64,8 +67,9 @@ public final class MessageDecoder {
             Consumer<Diagnostic> diagnostics) {
         MainType main = description.mainType(direction);
         MessageLayout layout = description.layout();
+        Map<String, Object> headerValues = new HashMap<>();
         ContentDecoder header = new ContentDecoder(
-                description, buffer, description.firstOrder(), new HashMap<>(), _ -> { });
+                description, buffer, description.firstOrder(), headerValues, _ -> { });
         long headerBits = readHeader(header, buffer, diagnostics);
         checkHeaderLength(headerBits, diagnostics);
         // Without a stated length, the message ends at the limit (FR-DEC-006).
@@ -77,7 +81,10 @@ public final class MessageDecoder {
         if (main.selection().isEmpty()) {
             content.decode(main.type());
         } else {
-            content.decode(main.type(), header.choose(main.selection().get()));
+            Selection selection = main.selection().get();
+            Optional<SwitchTable.Choice> choice = header.choose(selection);
+            header.identifier(selection).ifPresent(key -> content.giveIdentifier(headerValues.get(key)));
+            content.decode(main.type(), choice);
         }
         return size;
     }

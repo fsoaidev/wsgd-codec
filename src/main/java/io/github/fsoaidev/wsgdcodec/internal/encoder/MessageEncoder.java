@@ -22,7 +22,6 @@ import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
@@ -190,11 +189,12 @@ public final class MessageEncoder {
             Consumer<Diagnostic> diagnostics) {
         Side side = sides.computeIfAbsent(order, one -> new Side(
                 new ContentChooser(description, main, one), new LengthFinder(description, main, one)));
-        Optional<SwitchTable.Choice> choice = side.chooser().choose(values);
+        Optional<ContentChooser.Chosen> chosen = side.chooser().choose(values);
         // First, since it names the place if the header itself is not supported.
         long headerBits = side.chooser().headerBits();
         return new Encoding(new ContentEncoder(
-                description, buffer, order, values, side.length().find(choice), diagnostics), main, choice, headerBits);
+                description, buffer, order, values, chosen,
+                side.length().find(chosen.map(ContentChooser.Chosen::choice)), diagnostics), main, headerBits);
     }
 
     /**
@@ -202,11 +202,9 @@ public final class MessageEncoder {
      *
      * @param encoder writes the message
      * @param main its main type
-     * @param choice its content, if the main type is a switch
      * @param headerBits smallest size of the header
      */
-    private record Encoding(
-            ContentEncoder encoder, MainType main, Optional<SwitchTable.Choice> choice, long headerBits) {
+    private record Encoding(ContentEncoder encoder, MainType main, long headerBits) {
 
         /**
          * Writes the message.
@@ -214,7 +212,7 @@ public final class MessageEncoder {
          * @return its size in bytes
          */
         int run() {
-            return encoder.encode(main, choice, headerBits);
+            return encoder.encode(main, headerBits);
         }
     }
 }

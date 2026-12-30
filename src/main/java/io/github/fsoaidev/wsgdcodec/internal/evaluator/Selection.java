@@ -50,6 +50,15 @@ public sealed interface Selection {
     List<Expression.Reference> names();
 
     /**
+     * Lists the names of fields of the header that the choice depends on. Global data are not fields (FR-MAP-009).
+     *
+     * @return the names, in the order of the text
+     */
+    default List<Expression.Reference> fields() {
+        return names().stream().filter(name -> !FieldNames.isGlobal(name)).toList();
+    }
+
+    /**
      * Switch on a value.
      *
      * @param selector the value

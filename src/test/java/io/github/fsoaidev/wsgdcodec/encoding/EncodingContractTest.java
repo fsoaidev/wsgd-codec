@@ -228,7 +228,7 @@ class EncodingContractTest {
                     for (int round = 0; round < 500; round++) {
                         String expected = number == 1 ? "010001 | " : "0" + number + "05 | ";
                         isRight &= expected.equals(Message.encode(codec,
-                                number == 1 ? "a.kind=1, x=1" : "b.kind=" + number + ", y=5"));
+                                number == 1 ? "@id=1, x=1" : "@id=" + number + ", y=5"));
                     }
                     return isRight;
                 }));
@@ -268,9 +268,9 @@ class EncodingContractTest {
         assertEquals(Optional.of(limit), error.limit());
     }
 
-    /** The search of the identifier is limited over all the cases, not only in each one. */
+    /** Only the chosen case is searched: the number of cases has no effect. */
     @Test
-    void limitsTheSearchOfTheIdentifier() {
+    void searchesTheIdentifierInOneCase() {
         StringBuilder cases = new StringBuilder();
         for (int i = 0; i < 100; i++) {
             cases.append("case ").append(i).append(" : Header h;");
@@ -279,11 +279,7 @@ class EncodingContractTest {
                 + "PROTO_TYPE_DEFINITIONS struct Header { uint8[10] row; uint8 kind; } switch Any { " + cases + " }";
         CodecOptions options = CodecOptions.defaults();
         assertEquals("0000000000000000000005 | ",
-                Message.encode(Message.load(text, options), "h.kind=5"));
-        WsgdCodec codec = Message.load(text, options.withLimit(Limit.EVALUATION_STEPS, 1000));
-        assertEquals(Optional.of(Limit.EVALUATION_STEPS),
-                assertThrows(EncodeException.class, () -> Message.encode(codec, "h.kind=5")).limit());
-        assertEquals("h.row[0]=0", Message.decode(codec, "00".repeat(11)).split(",")[0]);
+                Message.encode(Message.load(text, options.withLimit(Limit.EVALUATION_STEPS, 1000)), "@id=5"));
     }
 
     /**

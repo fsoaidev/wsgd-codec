@@ -47,7 +47,8 @@ class EncodingFuzz {
 
     /** Keys that a map does not hold yet. */
     private static final String[] KEYS = {
-            "", "a", "b", "x", "kind", "size", "last", "header.kind", "header.size", "a.x", "a.kind", "a[0]", "a[1]",
+            "", "@id", "@other",
+            "a", "b", "x", "kind", "size", "last", "header.kind", "header.size", "a.x", "a.kind", "a[0]", "a[1]",
             "a[2000000000]", "a#2", "[0]", "[0]#2", "z\n\u202E"
     };
 

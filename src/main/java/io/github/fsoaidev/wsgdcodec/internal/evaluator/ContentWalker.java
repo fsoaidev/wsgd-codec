@@ -191,6 +191,16 @@ public final class ContentWalker {
     }
 
     /**
+     * Gives a value to a name, before anything is met.
+     *
+     * @param reference the name, whose indexes are plain numbers
+     * @param content the value, as the expressions see it
+     */
+    public void suppose(Expression.Reference reference, Object content) {
+        values.addGlobal(FieldNames.nameOf(reference), new Seen("", content, 0));
+    }
+
+    /**
      * Calculates expressions from the values met so far.
      *
      * @return the calculator
@@ -209,6 +219,15 @@ public final class ContentWalker {
         String key = keys.newKey(taken);
         limits.countEntry(key);
         return key;
+    }
+
+    /**
+     * Counts a key that is not the one of a field.
+     *
+     * @param key the key
+     */
+    public void countEntry(String key) {
+        limits.countEntry(key);
     }
 
     /**

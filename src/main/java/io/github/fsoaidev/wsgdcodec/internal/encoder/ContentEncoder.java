@@ -29,13 +29,15 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
+import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -82,13 +84,19 @@ final class ContentEncoder implements FieldHandler {
     /** Converts the values. */
     private final ValueWriter converter;
 
+    /** Content chosen, with its identifier, if the main type is a switch. */
+    private final Optional<ContentChooser.Chosen> chosen;
+
+    /** Key of the field that holds the identifier, or {@code null}. */
+    private final String identifierKey;
+
     /** How the content gives the total length, if there is one. */
     private final Optional<LengthPlan> plan;
 
     /** Keys of the fields that give it. */
     private final Set<String> lengthKeys = new HashSet<>();
 
-    /** Places of these fields, by key. They are 0 until the size is known. */
+    /** Places of these fields, by key. They are 0 until the size is known. Also the place of the identifier. */
     private final Map<String, Reserved> reserved = new HashMap<>();
 
     /** Bits of the lengths on which the content depends, by key: those of the map, to be checked in the end. */
@@ -131,13 +139,16 @@ final class ContentEncoder implements FieldHandler {
      * @param buffer receives the message, from its position to its limit
      * @param order byte order in effect at the first byte
      * @param values values by key, never changed
+     * @param chosen content chosen, or empty if the main type is not a switch
      * @param plan how the content gives the total length, or empty if the description states none
      * @param diagnostics receives the diagnostics
      */
     ContentEncoder(
             PreparedDescription description, ByteBuffer buffer, ByteOrder order, Map<String, Object> values,
-            Optional<LengthPlan> plan, Consumer<Diagnostic> diagnostics) {
+            Optional<ContentChooser.Chosen> chosen, Optional<LengthPlan> plan, Consumer<Diagnostic> diagnostics) {
         this.description = description;
+        this.chosen = chosen;
+        this.identifierKey = chosen.map(one -> one.identifier().content().key()).orElse(null);
         this.plan = plan;
         plan.ifPresent(one -> one.fields().forEach(field -> lengthKeys.add(field.content().key())));
         // Another view, which has its own position.
@@ -153,14 +164,13 @@ final class ContentEncoder implements FieldHandler {
      * Encodes the message.
      *
      * @param main type applied from its first byte
-     * @param choice case of this type, if it is a switch on a value
      * @param headerBits smallest size of the header: a shorter message could not be read
      * @return the size of the message in bytes
      */
-    int encode(MainType main, Optional<SwitchTable.Choice> choice, long headerBits) {
+    int encode(MainType main, long headerBits) {
         try {
-            if (choice.isPresent()) {
-                walker.walk(main.type(), choice.get().content());
+            if (chosen.isPresent()) {
+                walker.walk(main.type(), chosen.get().choice().content());
             } else {
                 walker.walk(main.type());
             }
@@ -174,7 +184,7 @@ final class ContentEncoder implements FieldHandler {
                 writeLength(plan.get());
             }
             int size = (int) Math.ceilDiv(writer.position(), Byte.SIZE);
-            orderOfHeader = new HeaderCheck(description, buffer.slice(0, size)).run(main.selection(), choice);
+            orderOfHeader = new HeaderCheck(description, buffer.slice(0, size)).run(main.selection(), chosen);
         } catch (CodecFailure failure) {
             if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
                 Reserved place = reserved.get(failure.key().get());
@@ -210,9 +220,14 @@ final class ContentEncoder implements FieldHandler {
             complete(length, size);
             return;
         }
-        LengthSolver.Solution solution = new LengthSolver(description, converter, length, values).solve(size);
+        LengthSolver.Solution solution = new LengthSolver(description, converter, length, values,
+                chosen.map(one -> one.identifier().contentBits())).solve(size);
         for (int rank = 0; rank < length.fields().size(); rank++) {
             FieldPlace.Field field = length.fields().get(rank).content();
+            if (length.fields().get(rank).isIdentifier()) {
+                // Written already.
+                continue;
+            }
             Reserved place = reserved.get(field.key());
             long bits = solution.bits().get(rank) & -1L >>> Long.SIZE - field.type().bits();
             if (supposed.getOrDefault(field.key(), bits) != bits) {
@@ -276,7 +291,7 @@ final class ContentEncoder implements FieldHandler {
     /** Reports the keys that match no field of the message (FR-ENC-012). */
     private void reportUnusedKeys() {
         for (String key : values.keySet()) {
-            if (!written.contains(key)) {
+            if (!written.contains(key) && !(chosen.isPresent() && key.equals(ReservedKeys.IDENTIFIER))) {
                 diagnostics.accept(new Diagnostic(DiagnosticCode.UNUSED_KEY,
                         "the key '" + SafeText.of(key) + "' matches no field of the message", Optional.empty(),
                         Optional.of(key), OptionalLong.empty()));
@@ -297,7 +312,18 @@ final class ContentEncoder implements FieldHandler {
         String key = currentKey;
         long start = writer.position();
         Object seen;
-        if (lengthKeys.contains(key)) {
+        if (key.equals(identifierKey)) {
+            noteIdentifier(new Reserved(start, type.bits(), 0, order, walker.location()));
+            if (type.isMadeOfBits()) {
+                Encoded encoded = identifierBits(type, value);
+                writer.write(encoded.bits(), type.bits(), order);
+                report(encoded, start);
+                seen = converter.seen(type, value, encoded.bits());
+            } else {
+                seen = identifierText(type, value);
+                converter.writeBytes(type, seen, writer);
+            }
+        } else if (lengthKeys.contains(key)) {
             reserved.put(key, new Reserved(start, type.bits(), 0, order, walker.location()));
             writer.write(0, type.bits(), order);
             seen = new SupposedLength(key, type);
@@ -312,6 +338,64 @@ final class ContentEncoder implements FieldHandler {
         }
         currentKey = null;
         return new Seen(key, seen, start);
+    }
+
+    /**
+     * Notes the place of the identifier, for the failures that concern it.
+     *
+     * @param place its place
+     */
+    private void noteIdentifier(Reserved place) {
+        reserved.put(ReservedKeys.IDENTIFIER, place);
+    }
+
+    /**
+     * Gives the bits of the identifier (ADR 0032). The key {@code @id} gives them, and never the key of the field.
+     *
+     * @param type type of its field
+     * @param value value of the map for this field, or {@code null}
+     * @return the bits, with what must be said about them
+     */
+    private Encoded identifierBits(ResolvedType type, Object value) {
+        long bits = chosen.orElseThrow().identifier().contentBits();
+        if (value != null) {
+            // A decoded value does not always tell all its bits: any number but 0 is a true boolean.
+            refuseOther((converter.bits(type, value).bits() & -1L >>> Long.SIZE - type.bits()) == bits
+                    || value.equals(description.value(type, bits).content().value()));
+        } else if (converter.isOutOfRange(type, bits)) {
+            throw CodecFailure.because(ErrorCode.VALUE_OUT_OF_RANGE,
+                            "the field that holds the message identifier in this message does not accept it")
+                    .key(ReservedKeys.IDENTIFIER).build();
+        }
+        boolean isUnknown = type.isEnum() && !description.value(type, bits).content().remarks().isEmpty();
+        return new Encoded(bits, isUnknown ? List.of(DiagnosticCode.UNKNOWN_ENUM_VALUE) : List.of());
+    }
+
+    /**
+     * Gives the text of the identifier.
+     *
+     * @param type type of its field
+     * @param value value of the map for this field, or {@code null}
+     * @return the text
+     */
+    private Object identifierText(ResolvedType type, Object value) {
+        Object text = chosen.orElseThrow().identifier().value();
+        if (value != null) {
+            refuseOther(Arrays.equals(converter.bytes(type, value), converter.bytes(type, text)));
+        }
+        return text;
+    }
+
+    /**
+     * Refuses another identifier under the key of the field: the map would name two messages.
+     *
+     * @param isSame true if both are the same
+     */
+    private static void refuseOther(boolean isSame) {
+        if (!isSame) {
+            throw CodecFailure.because(ErrorCode.IDENTIFIER_REQUIRED,
+                    "this field holds the message identifier, and the key '@id' gives another one").build();
+        }
     }
 
     /**
@@ -452,7 +536,13 @@ final class ContentEncoder implements FieldHandler {
         String key = currentKey;
         int size = type.bits();
         Object seen;
-        if (lengthKeys.contains(key)) {
+        if (key.equals(identifierKey)) {
+            noteIdentifier(new Reserved(writer.position(), unitBits, usedBits, unitOrder, walker.location()));
+            Encoded encoded = identifierBits(type, value);
+            unit |= encoded.bits() << usedBits;
+            report(encoded, writer.position());
+            seen = converter.seen(type, value, encoded.bits());
+        } else if (lengthKeys.contains(key)) {
             reserved.put(key, new Reserved(writer.position(), unitBits, usedBits, unitOrder, walker.location()));
             seen = new SupposedLength(key, type);
         } else {

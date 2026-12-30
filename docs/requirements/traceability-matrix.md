@@ -189,8 +189,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 102 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 80 are verified in full, and 22 in part.
+State of the 103 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 80 are verified in full, and 23 in part.
 Some rules were changed by ADR 0031, and the code follows them step by step.
 
 A test checks the first table against the code: it lists every test class that
@@ -208,18 +208,19 @@ cites a requirement.
 | FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest`, `ValueEncodingTest` | Full | - |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest`, `ObservedValuesTest` | Full | - |
-| FR-MAP-001 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
+| FR-MAP-001 | `IdentifierKeyTest`, `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-002 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-003 | `KeyBuilderTest`, `LoopTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-004 | `BasicTypeDecodingTest` | Full | - |
 | FR-MAP-005 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
-| FR-MAP-006 | `StructureDecodingTest` | Full | - |
+| FR-MAP-006 | `IdentifierKeyTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map |
 | FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei` |
+| FR-MAP-009 | `IdentifierKeyTest`, `RefusedMessageTest`, `WsgdComparisonTest` | Partial | Same value when the header changes the byte order after the identifier |
 | FR-DEC-001 | `DecodingContractTest`, `ReadmeExampleTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `ObservedValuesTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
 | FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `MainTypeDecodingTest`, `ObservedValuesTest`, `StructureDecodingTest` | Full | - |
-| FR-DEC-004 | `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
+| FR-DEC-004 | `IdentifierKeyTest`, `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-006 | `DecodingContractTest`, `MainTypeDecodingTest` | Partial | Content up to the end, before the trailer |
 | FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
@@ -258,9 +259,9 @@ cites a requirement.
 | FR-ENC-015 | `BitWriterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-018 | `EncodingContractTest` | Partial | Internal frames, reading functions, and the code `NOT_ENCODABLE` |
 | FR-ENC-019 | `BitWriterTest`, `EncodingContractTest`, `EncodingFuzz`, `TotalLengthEncodingTest` | Full | - |
-| FR-ENC-020 | `ReadmeExampleTest`, `RoundTripFuzz`, `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
+| FR-ENC-020 | `IdentifierKeyTest`, `ReadmeExampleTest`, `RoundTripFuzz`, `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
 | FR-ENC-021 | `ValueEncodingTest` | Full | - |
-| FR-ENC-022 | `MainTypeEncodingTest`, `ReadmeExampleTest` | Full | - |
+| FR-ENC-022 | `IdentifierKeyTest`, `MainTypeEncodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-ENC-023 | `LoopTest` | Full | - |
 | FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `EncodingContractTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |

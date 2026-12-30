@@ -1,0 +1,20 @@
+# Message: 01 fe fd fc fb 05
+
+struct Header { uint8 kind; }
+
+function void pairs (in frame target, in uint32 wanted) { uint8 one; uint8 two; call frame_append_data (target, one ^ 255); call frame_append_data (target, two ^ 255); }
+
+struct Content
+{
+  Header v_header;
+  decoder pairs;
+  uint16{byte_order=big_endian} v_a;
+  uint8 v_b;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

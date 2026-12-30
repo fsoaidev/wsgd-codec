@@ -14,11 +14,11 @@ None comes from WSGD (see ADR 0007).
 | Path | Content |
 |---|---|
 | `cases.csv` | One row per case: message, result wanted from the library, result observed in WSGD, and decision |
-| `pending.csv` | One row per case that waits for its result in WSGD. No test reads it |
+| `pending.csv` | One row per case observed in WSGD, but not compared with the library yet. No test reads it |
 | `calculations/` | Expressions (ADR 0028) |
 | `language/` | The points that the documentation leaves open |
-| `specifications/` | Specifications between braces, on each kind of type. Not compared yet |
-| `constructs/` | At least one case for nearly every construct of the language. Not compared yet |
+| `specifications/` | Specifications between braces, on each kind of type |
+| `constructs/` | At least one case for nearly every construct of the language |
 | `common.wsgd` | Protocol file of the cases that have none of their own |
 | `calculations.pcap` and the like, one per folder | Message of the cases that have none of their own |
 | `run.cmd` | Runs the cases on Windows |
@@ -38,8 +38,11 @@ The library follows WSGD. The `decision` column of `cases.csv` tells how the two
 | `wider` | WSGD refuses what the library accepts |
 | `scope` | WSGD sees a whole packet, the library one message |
 
-Observed on 2026-12-29 with Wireshark 5.0.1 and the WSGD plugin built for Wireshark 5.0.0, on
+Observed on 2026-12-29 and 2026-12-30 with Wireshark 5.0.1 and the WSGD plugin built for Wireshark 5.0.0, on
 Windows. A `follow` row states the aim: the library may not do it yet.
+
+In the `wsgd` column of `pending.csv`, `invalid` follows a value that WSGD shows as wrong, and
+`no statement` stands for a value equal to `ns`, followed by the raw one.
 
 ## Run
 

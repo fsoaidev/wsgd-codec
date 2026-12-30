@@ -3,4 +3,5 @@
 struct Header { uint8 kind; }
 
 struct Content { Header v_header; uint8 v_a; }
-switch Message { case 1 : spare ""; default : Content ""; }
+struct Nothing { uint8 v_k; }
+switch Message { case 1 : Nothing ""; default : Content ""; }

@@ -6,8 +6,8 @@ struct Content
 {
   Header v_header;
   uint8 v_a;
-  call frame_append_data(internal_frame, v_a);
-  call frame_append_hexa_data(internal_frame, "00 ff");
+  call frame_append_data (internal_frame, v_a);
+  call frame_append_hexa_data (internal_frame, "00 ff");
   uint8 v_next;
 }
 

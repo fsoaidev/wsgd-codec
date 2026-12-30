@@ -2,7 +2,7 @@
 
 struct Header { uint8 kind; }
 
-function void flip (in frame target, in uint32 wanted) { uint8 one; call frame_append_data(target, one ^ 255); }
+function void flip (in frame target, in uint32 wanted) { uint8 one; call frame_append_data (target, one ^ 255); }
 
 struct Content
 {

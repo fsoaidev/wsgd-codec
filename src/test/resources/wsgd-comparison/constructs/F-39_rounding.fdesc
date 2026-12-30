@@ -1,0 +1,18 @@
+# Message: 01 3d cc cc cd
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var float32 v_f = 16777217.0;
+  var float64 v_g = v_f;
+  float32{byte_order=big_endian} v_h;
+  var int64 v_same = (v_h == 0.1) ? 1 : 0;
+  var int8 v_i = 200 - 100;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

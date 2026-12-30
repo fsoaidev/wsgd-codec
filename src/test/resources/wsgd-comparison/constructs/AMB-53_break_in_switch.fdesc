@@ -2,7 +2,7 @@
 
 struct Header { uint8 kind; }
 
-switch Pick { case 0 : break; default : spare ""; }
+switch Pick { case 0 : break; default : spare v_s; }
 
 struct Content
 {

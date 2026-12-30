@@ -81,7 +81,7 @@ shows is described, in the words of this project.
 | Point | Before | Now |
 |---|---|---|
 | No byte order given (AMB-10) | Big endian | Little endian |
-| Order set by the header (AMB-30) | Ends with the header | Still applies when the main type starts |
+| Order set by the header (AMB-30) | Ends with the header | Still applies after the header, whatever the content ([ADR 0006](0006-byte-order.md)) |
 | Priority of the operators (AMB-11) | That of the C language | One rank for each operator ([ADR 0028](0028-expressions.md)) |
 | `char` (AMB-02) | Text of one character | Integer of 8 bits with a sign |
 | `include` (AMB-18) | From the root folder | From the folder of the file that includes |
@@ -111,12 +111,14 @@ machine" cannot be told apart. The library uses little endian everywhere, so tha
 result is the same on every machine. Expressions with three operators or more follow the
 ranks found with two.
 
-**Encoding a header that changes the order.** The main type starts with the order that the
-header leaves (AMB-30), and reads the header again with it. If a condition of the header
-decides of this order, the encoder writes the message apart with each order, and keeps the
-one that a reader of the result finds. With some values, neither suits: encoding fails with
-`UNSUPPORTED_CONSTRUCT`. Two different messages can then also give the same map, so that
-encoding gives back one of the two.
+**Encoding a header that changes the order.** The main type starts with the order of the start of the
+message, and each command applies from its place ([ADR 0006](0006-byte-order.md)). The encoder follows
+the same rule, so it knows the order of a field when it writes it. One case remains: a content
+that does not hold the header, while a condition of the header decides of the order. If a reader
+of the result would not find the order used, encoding fails with `UNSUPPORTED_CONSTRUCT`.
+
+**Not compared.** The cases of AMB-30 have an identifier of one byte only. What WSGD shows for a field of
+several bytes, placed in the header before the command, was not observed.
 
 **Charsets.** WSGD compares the bytes of a description with those of a message. The library
 does the same as long as the charset of the description and the one of the strings are the

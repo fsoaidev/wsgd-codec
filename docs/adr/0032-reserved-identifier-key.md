@@ -82,12 +82,9 @@ another one.
 Java type, and the name of the member for an enum. If the parameter is an expression, `@id`
 is still the value of the field: for `M(kind & 15)`, it is the value of `kind`.
 
-**One value.** The identifier is read with the byte order in effect where the header holds it, and
-this is its only value. The main type starts again from the first byte with the order that the
-header leaves ([ADR 0006](0006-byte-order.md)), but this order does not apply to the identifier, nor to
-the bitfield that holds it. For example, a header holds a `uint16` identifier, then sets big
-endian. The bytes `01 00` are the identifier 1, for `@id` as for the key of the field, and never
-256.
+**One value.** The header has the same byte orders in both readings ([ADR 0006](0006-byte-order.md)), so
+the identifier has one value, for `@id` as for the key of the field. For example, a header holds a
+`uint16` identifier, then sets big endian. The bytes `01 00` are the identifier 1, and never 256.
 
 **Decoding.** `@id` is the first key of the map, and counts as one of its entries for the limit
 `MAP_ENTRIES`. The field also keeps its own key. The diagnostics about its value are given

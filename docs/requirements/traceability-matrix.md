@@ -58,7 +58,7 @@ A dash means that no specific decision or threat applies.
 | FR-DEC-001 | decodeMessage | Must | `decoder` | 0002, 0011 | - | U, E |
 | FR-DEC-002 | decodeBasicTypes | Must | `converter`, `bits` | 0012, 0031 | - | U, P |
 | FR-DEC-003 | applyByteOrder | Must | `bits` | 0006, 0031 | - | U, P |
-| FR-DEC-004 | readHeaderFirst | Must | `decoder` | 0011 | - | U, E |
+| FR-DEC-004 | readHeaderFirst | Must | `decoder` | 0006, 0011 | - | U, E |
 | FR-DEC-005 | decodeByDirection | Should | `decoder` | - | - | U, E |
 | FR-DEC-006 | findMessageEnd | Must | `decoder` | - | - | U, P |
 | FR-DEC-007 | compareNoStatementRaw | Must | `converter` | 0004, 0017 | - | U, P |

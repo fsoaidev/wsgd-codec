@@ -31,7 +31,7 @@ package WsgdBehavior {
         then action findMessageEnd { doc /* Use the total length, or else the buffer limit. Refuse an end after the limit. */ }
         then action selectMainType { doc /* Use the main type, or the one of the given direction. If one field of the header chooses its content, put its value first in the map, under the key @id. */ }
         then action decodeContent {
-            doc /* From the start of the message, header included, repeat for each field met. */
+            doc /* From the start of the message, header included, repeat for each field met. Start with the same byte order as peekHeader; each byte_order applies from its place. */
             first start;
             then action selectField { doc /* Evaluate conditions, switches and loops. */ }
             then action readRawValue { doc /* Read the bits, in the byte order of the field. */ }

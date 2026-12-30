@@ -87,7 +87,11 @@ class RoundTripFuzz {
         try {
             encoded = codec.encode(decoded.values(), buffer, direction);
         } catch (EncodeException e) {
-            check(ALLOWED.contains(e.code()), "a decoded map is refused: " + e);
+            // The content can depend on a length. One that is equal to its no-statement value is null in the map. One
+            // that did not suit the message, which has a remark then, is replaced (ADR 0030).
+            boolean isLength = e.code() == ErrorCode.LENGTH_REQUIRED && hasNullLength(decoded)
+                    || e.code() == ErrorCode.BRANCH_CHANGED_BY_LENGTH && decoded.diagnostics().warningCount() > 0;
+            check(isLength || ALLOWED.contains(e.code()), "a decoded map is refused: " + e);
             // With an identifier, a decoded map always names its message.
             check(e.code() != ErrorCode.IDENTIFIER_REQUIRED || decoded.values().get("@id") == null,
                     "the identifier of a decoded map is refused: " + e);
@@ -99,12 +103,49 @@ class RoundTripFuzz {
         Map<String, Object> again = codec.decode(buffer.flip(), direction).values();
         List<DiagnosticCode> remarks = encoded.diagnostics().kept().stream().map(Diagnostic::code).toList();
         check(remarks.stream().noneMatch(UNEXPECTED::contains), "unexpected remark: " + remarks);
-        // The length was wrong in the message, or its content has another size once it is written again.
-        if (!remarks.contains(DiagnosticCode.LENGTH_REPLACED)) {
-            String before = show(decoded.values());
-            String after = show(again);
-            check(before.equals(after), "the values change: " + before + " / " + after);
+        String before = show(decoded.values());
+        String after = show(again);
+        // The length was wrong in the message, or its content has another size once it is written again. The library
+        // says nothing if the map gives no length, which is what a no-statement value looks like.
+        if (!before.equals(after)) {
+            check(remarks.contains(DiagnosticCode.LENGTH_REPLACED) || hasNullLength(decoded),
+                    "the values change: " + before + " / " + after);
+            checkStable(codec, again, Arrays.copyOf(buffer.array(), encoded.writtenBytes()), direction);
         }
+    }
+
+    /**
+     * Checks that a message written by the library does not change when it is written again.
+     *
+     * @param codec the codec
+     * @param values its values
+     * @param message the message
+     * @param direction side that sends it
+     */
+    private static void checkStable(
+            WsgdCodec codec, Map<String, Object> values, byte[] message, MessageDirection direction) {
+        ByteBuffer buffer = ByteBuffer.allocate(message.length + 1024);
+        try {
+            codec.encode(values, buffer, direction);
+        } catch (EncodeException e) {
+            check(ALLOWED.contains(e.code()) || e.code() == ErrorCode.LENGTH_REQUIRED,
+                    "a message of the library is refused: " + e);
+            return;
+        }
+        byte[] again = Arrays.copyOf(buffer.array(), buffer.position());
+        check(Arrays.equals(message, again), "a message of the library changes: " + Arrays.toString(message) + " / "
+                + Arrays.toString(again));
+    }
+
+    /**
+     * Tells whether a field that can give the total length is equal to its no-statement value.
+     *
+     * @param decoded the values
+     * @return true if it is
+     */
+    private static boolean hasNullLength(DecodeResult decoded) {
+        return decoded.values().entrySet().stream()
+                .anyMatch(entry -> entry.getValue() == null && entry.getKey().endsWith("size"));
     }
 
     /**

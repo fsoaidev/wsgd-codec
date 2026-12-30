@@ -82,6 +82,13 @@ another one.
 Java type, and the name of the member for an enum. If the parameter is an expression, `@id`
 is still the value of the field: for `M(kind & 15)`, it is the value of `kind`.
 
+**One value.** The identifier is read with the byte order in effect where the header holds it, and
+this is its only value. The main type starts again from the first byte with the order that the
+header leaves ([ADR 0006](0006-byte-order.md)), but this order does not apply to the identifier, nor to
+the bitfield that holds it. For example, a header holds a `uint16` identifier, then sets big
+endian. The bytes `01 00` are the identifier 1, for `@id` as for the key of the field, and never
+256.
+
 **Decoding.** `@id` is the first key of the map, and counts as one of its entries for the limit
 `MAP_ENTRIES`. The field also keeps its own key. The diagnostics about its value are given
 once, with the key of the field.
@@ -95,20 +102,15 @@ once, with the key of the field.
 | No case suits, and there is no default | `NO_MATCHING_CASE` |
 | A case suits | This case is written, and the field takes its bits from `@id` |
 
-The caller gives the identifier with `@id` only. A decoded map also holds the key of the field,
-and can be encoded as it is:
+The caller gives the identifier with `@id` only, and never has to repeat it: the library writes it
+wherever the message holds it. A decoded map also holds the key of the field, and can be encoded
+as it is:
 
 | Key of the field, in the chosen case | Result |
 |---|---|
 | Missing, or `null` | Accepted: `@id` gives the value |
-| Holds the value that decoding this message gives for the field | Accepted, without a diagnostic |
-| Holds another value | `IDENTIFIER_REQUIRED`, with the key of the field |
-
-The value expected is the one of decoding, which is almost always equal to `@id`. It differs when
-the header sets a byte order after an identifier of several bytes, or when the content gives
-another type to the field: the header is read alone first, then again with the main type, which
-starts with the order that the header leaves ([ADR 0006](0006-byte-order.md)). Encoding follows the
-same two readings, with the same orders.
+| Holds the same identifier | Accepted, without a diagnostic |
+| Holds another one | `IDENTIFIER_REQUIRED`, with the key of the field |
 
 **Where the identifier goes.** The encoder follows the header and the chosen case statement by
 statement, as [ADR 0030](0030-content-chosen-by-written-values.md) says, to find the field that

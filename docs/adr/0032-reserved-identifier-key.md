@@ -124,4 +124,8 @@ choose the same case and find the same identifier. Otherwise encoding fails with
 message, so this decoded map cannot be encoded. A main type that is a struct holding a switch has no
 `@id`: the header keeps its ordinary keys, which are then the same for every message.
 
+A boolean does not keep its number: a `bool8` that holds 5 gives `@id` with `true`, as for any
+boolean (AMB-03), and the `WARNING` `UNUSUAL_BOOLEAN`. Encoded again, `true` is written as 1. If the
+cases tell 5 from 1, the message is then another one, or is refused.
+
 Project owner decision: D36.

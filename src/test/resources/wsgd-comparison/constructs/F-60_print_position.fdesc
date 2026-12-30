@@ -1,0 +1,21 @@
+# Message: 01 0a 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+  print (position);
+  print (byte_order);
+  print "text";
+  print v_a;
+  print ("<%d>", v_a);
+  debug_print "x";
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

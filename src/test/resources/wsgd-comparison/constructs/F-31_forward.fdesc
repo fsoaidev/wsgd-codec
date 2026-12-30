@@ -1,0 +1,10 @@
+# Message: 01 07 01 05
+struct Later;
+enum8 Kind;
+
+struct Header { uint8 kind; }
+
+struct Content { Header v_header; Later v_l; Kind v_k; uint8 v_next; }
+struct Later { uint8 v_a; }
+enum8 Kind { one 1 }
+switch Message { case 1 : Content ""; }

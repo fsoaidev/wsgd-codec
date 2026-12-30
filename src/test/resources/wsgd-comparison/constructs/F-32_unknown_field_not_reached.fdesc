@@ -1,0 +1,16 @@
+# Message: 01 01 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  if (v_k == 9) { var int64 v_r = v_nothing; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

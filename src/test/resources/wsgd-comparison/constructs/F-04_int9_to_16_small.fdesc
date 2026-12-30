@@ -1,0 +1,24 @@
+# Message: 01 00 80 20 04 00 40 02 00 08 00 10 00 10 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  byte_order big_endian;
+  int9 v_9;
+  int10 v_10;
+  int11 v_11;
+  int12 v_12;
+  int13 v_13;
+  int14 v_14;
+  int15 v_15;
+  int16 v_16;
+  padding_bits v_p;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

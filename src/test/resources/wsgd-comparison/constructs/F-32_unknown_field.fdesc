@@ -1,0 +1,15 @@
+# Message: 01 07
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  if (v_nothing == 1) { uint8 v_y; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

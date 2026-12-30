@@ -1,0 +1,19 @@
+# Message: 01 80 05
+
+struct Header { uint8 kind; }
+
+enum1 E { zero 0 one 1 }
+
+struct Content
+{
+  Header v_header;
+  byte_order big_endian;
+  E v_1;
+  padding_bits v_p;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,14 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string v_r = string.substr("hello", -1);
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

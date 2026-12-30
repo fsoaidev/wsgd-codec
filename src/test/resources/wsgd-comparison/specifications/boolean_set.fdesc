@@ -1,0 +1,16 @@
+# Message: 01 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  bool8 v_a;
+  set v_a = 2;
+  var int64 v_number = v_a + 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

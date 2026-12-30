@@ -1,0 +1,15 @@
+# Message: 01 00 41 00 e9 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  string{decoder=decoder_utf16be}(2) v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

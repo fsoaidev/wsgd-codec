@@ -1,0 +1,16 @@
+# Message: 01 05 06
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a; # after a statement
+  # a whole line
+  uint8 /* no */ v_b;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

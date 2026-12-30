@@ -1,0 +1,17 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string v_1 = 'A';
+  var int64 v_2 = ('A' == "A") ? 1 : 0;
+  var string v_3 = 'say "x"';
+  var string v_4 = "it's";
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

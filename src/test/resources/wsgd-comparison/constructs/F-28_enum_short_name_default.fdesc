@@ -1,0 +1,19 @@
+# Message: 01 09 07 05
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 }
+switch Pick Weather { case clear : uint8 v_c; default : uint8 v_d; }
+
+struct Content
+{
+  Header v_header;
+  Weather v_k;
+  Pick(v_k) "";
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

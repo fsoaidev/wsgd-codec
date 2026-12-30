@@ -1,0 +1,20 @@
+# Message: 01 00 00 20 40 9a 99 99 99 99 99 b9 3f cd cc cc 3d 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  float32{ns=2.5} v_1;
+  var float64 v_1_n = v_1 + 0.0;
+  float64{ns=0.1} v_2;
+  var float64 v_2_n = v_2 + 0.0;
+  float32{min=0.1} v_3;
+  var float64 v_3_n = v_3 + 0.0;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

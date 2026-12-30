@@ -1,0 +1,22 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_1 = 2 * 3 / 4 * 5;
+  var int64 v_2 = 20 - 3 * 4 % 5 + 1;
+  var int64 v_3 = 1 + 2 << 1 + 1;
+  var int64 v_4 = 7 & 3 | 8 ^ 1;
+  var int64 v_5 = 1 < 2 && 3 > 2 || 0;
+  var int64 v_6 = 100 / 5 * 4 / 2;
+  var int64 v_7 = 0 || 1 && 0 || 1;
+  var int64 v_8 = 8 >> 1 << 2 >> 1;
+  var int64 v_9 = 5 - 2 - 1 + 4 - 3;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

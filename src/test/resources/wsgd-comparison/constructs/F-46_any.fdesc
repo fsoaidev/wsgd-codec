@@ -1,0 +1,16 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+function string show (in any a) { return to_string(a); }
+
+struct Content
+{
+  Header v_header;
+  var string v_r = show(5) + show("x");
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

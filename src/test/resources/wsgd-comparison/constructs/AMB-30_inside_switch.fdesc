@@ -1,0 +1,18 @@
+# Message: 01 01 00 01 00 01
+
+struct Header { uint8 kind; }
+
+switch Pick { case 1 : struct { byte_order big_endian; uint16 v_in; } v_s; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  Pick(v_k) "";
+  uint16 v_y;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

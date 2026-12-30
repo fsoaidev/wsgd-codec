@@ -1,0 +1,18 @@
+# Message: 01 f5 83 a5 39 ee e9 d7 91 1f 3c 5d 5d de 7f 55 4a 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string decoder_aes_key = "0123456789abcdef";
+  decoder decoder_aes;
+  string(16) v_a;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

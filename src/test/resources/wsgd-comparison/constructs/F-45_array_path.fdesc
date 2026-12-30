@@ -1,0 +1,18 @@
+# Message: 01 02 03
+
+struct Header { uint8 kind; }
+
+struct Day { uint8 value; }
+struct Week { Day first; Day last; }
+
+struct Content
+{
+  Header v_header;
+  Day[2] v_d;
+  var int64 v_r = v_d[0].value * 10 + v_d[1].value;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

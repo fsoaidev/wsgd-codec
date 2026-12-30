@@ -1,0 +1,16 @@
+# Message: 01 07 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+  check_eof_distance_bytes 9;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

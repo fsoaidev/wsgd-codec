@@ -1,0 +1,16 @@
+# Message: 01 05
+
+struct Header { uint8 kind; }
+
+function bool8 looks_like_ours () { return 1; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

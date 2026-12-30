@@ -1,0 +1,17 @@
+# Message: 01 0a 0b 63
+
+struct Header { uint8 kind; }
+
+alias Al uint8[2];
+
+struct Content
+{
+  Header v_header;
+  Al{q=2} v_1;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

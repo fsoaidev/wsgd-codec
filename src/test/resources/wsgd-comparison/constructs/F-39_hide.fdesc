@@ -1,0 +1,15 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  hide var uint8 v_a = 7;
+  var uint8 v_b = v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -155,7 +155,7 @@ A dash means that no specific decision or threat applies.
 | QR-SEC-009 | restrictFormats | Must | `evaluator` | - | TH-09 | U, F |
 | QR-SEC-010 | boundDiagnostics | Must | `diagnostics` | 0013 | TH-14 | U, F |
 | QR-SEC-011 | checkDependencies | Must | `build` | 0001, 0022 | TH-25 | R |
-| QR-SEC-012 | signReleases | Must | `build` | 0027 | TH-27, TH-28 | R |
+| QR-SEC-012 | proveOrigin | Must | `build` | 0027 | TH-27, TH-28, TH-29 | R |
 | QR-MNT-001 | branchCoverage | Must | `build`, `tests` | 0009, 0021 | - | R |
 | QR-MNT-002 | mutationScore | Must | `build`, `tests` | 0009, 0021 | - | R |
 | QR-MNT-003 | propertyTests | Must | `tests` | 0009, 0019 | - | R |
@@ -176,7 +176,7 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one planned test | 111 of 111 |
 | Requirements with an acceptance criterion | 111 of 111 |
 | Decisions linked to at least one requirement | 32 of 32 |
-| Threats linked to at least one requirement | 28 of 28 |
+| Threats linked to at least one requirement | 29 of 29 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
 ## 10. Codes tested after version 0.3.0
@@ -190,7 +190,7 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 102 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 80 are verified in full, and 22 in part.
+to date with the code: 79 are verified in full, and 23 in part.
 Some rules were changed by ADR 0031, and the code follows them step by step.
 
 A test checks the first table against the code: it lists every test class that
@@ -300,7 +300,7 @@ Requirements verified by the build or by a review, without a test class:
 | QR-MNT-004 | Checkstyle, each build | Full | - |
 | QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
 | QR-FLX-002 | Maven Enforcer, each build | Full | - |
-| QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project | Full | - |
+| QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project. For GitHub, the workflow `release` | Partial | First real attestation, on the files of version 0.4.0 |
 | QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
 | QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
 | QR-LEG-001 | Checklist of each pull request | Full | - |

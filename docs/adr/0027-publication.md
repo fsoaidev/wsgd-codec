@@ -70,7 +70,9 @@ different tag, a `SNAPSHOT` version, a commit without a release check. A trial w
 sending, with a key made for the test, checks the content, the signatures and the
 checksums. The scripts of [config/release](../../config/release) do this in each release
 check. The workflow also checks the bundle that it sent, with the public key taken from a
-key server.
+key server. For GitHub, the workflow `release` verifies the attestation of each file before it
+attaches it. The first real release verifies it once more, on the files that a user
+downloads: until then, QR-SEC-012 is verified in part.
 
 ## Pros and Cons of the Options
 
@@ -131,4 +133,4 @@ Consulted on 2026-12-29: <https://github.com/actions/attest>,
 <https://docs.github.com/en/actions/concepts/security/artifact-attestations> and
 <https://cli.github.com/manual/gh_attestation_verify>.
 
-Project owner decisions: D27, D33.
+Project owner decisions: D27, D33, D35.

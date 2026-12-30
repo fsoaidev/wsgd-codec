@@ -19,7 +19,7 @@ is left out of every code measure.
 
 | ID | Requirement | Rationale | Source | Priority | Acceptance criterion |
 |---|---|---|---|---|---|
-| QR-PER-001 | Decoding and encoding time shall grow in proportion to the number of fields. | No hidden quadratic cost | G-05 | Should | Ten times more fields take at most 15 times longer, between 1,000 and 100,000 fields. |
+| QR-PER-001 | Decoding and encoding time shall grow in proportion to the number of fields, apart from the cost of the Java map that holds them. | No hidden quadratic cost. A Java map alone already slows down when it grows | D37, G-05 | Should | Between 1,000 and 100,000 fields, the ratio between the time of the library and the time to fill a `LinkedHashMap` with the same keys at most doubles, for decoding and for encoding. |
 | QR-PER-002 | A loaded description shall be reusable, without parsing it again. | Parsing costs more than decoding | G-02 | Must | A second decode reads no description text. |
 | QR-PER-003 | A new version shall not be more than 10% slower than the previous one on the reference benchmark. | Keep performance over time | G-02 | Could | Benchmark comparison at each release from 0.8.0. |
 
@@ -59,7 +59,7 @@ is left out of every code measure.
 | QR-SEC-009 | The library shall accept only a documented set of printf conversions, and shall apply the text length limit to their width and precision. | CWE-134 | G-05, F-48 | Must | A width of 2 billion fails with the code of the limit; an unknown conversion fails with its own code. |
 | QR-SEC-010 | The library shall keep at most a set number of diagnostics per operation, then only count the others by level, without stopping the operation. | CWE-770 | G-05, G-06 | Must | A message with 5,000 faulty values gives 1,000 diagnostics and the exact totals. |
 | QR-SEC-011 | Each release shall come with a software bill of materials, and shall have no dependency with a known vulnerability rated high or critical. | CWE-1395 | G-05 | Must | The release build fails on such a vulnerability and publishes the bill of materials. |
-| QR-SEC-012 | Each version published on Maven Central shall be signed, and shall be built from the tag of a commit that passed the release check. | CWE-345, CWE-494 | STK-02, G-05 | Must | The publication refuses a tag that differs from the version of the POM, a `SNAPSHOT` version, and a commit without a successful release check. Each published file has a signature that the public key of the project verifies. |
+| QR-SEC-012 | Each published version shall be built from the tag of a commit that passed the release check. The files sent to Maven Central shall be signed. From version 0.4.0, each file attached to a release on GitHub shall have an attestation that anyone can verify, and shall never be replaced. | CWE-345, CWE-494 | D35, STK-02, G-05 | Must | The publication, on Maven Central as on GitHub, refuses a tag that differs from the version of the POM, a `SNAPSHOT` version, and a commit without a successful release check. Each file on Maven Central has a signature that the public key of the project verifies. Each file attached to a release has an attestation that names the workflow, the tag and the commit; it is verified before the file is attached, and again on the file downloaded from the release. |
 
 ## 7. Maintainability
 

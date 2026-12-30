@@ -103,7 +103,7 @@ automated check of the build).
 | TH-26 | Internal | AG-02 | The library interprets a description differently from WSGD, and two systems disagree on a message | T | CWE-436 | M | M | QR-COM-001, FR-DSC-005 | E |
 | TH-27 | Release | AG-04 | The signing key or the token of Maven Central is stolen, and a false version is published in the name of the project | S, T | CWE-522, CWE-494 | L | H | QR-SEC-012 | R |
 | TH-28 | Release | AG-05 | A faulty or unchecked version is published on Maven Central, where nothing can be changed or removed | T, D | - | M | H | QR-SEC-012, QR-REL-001, QR-MNT-002 | R |
-| TH-29 | Release | AG-04 | The library attached to a release on GitHub is replaced, or was not built from its tag | S, T | CWE-345, CWE-494 | L | H | - | R |
+| TH-29 | Release | AG-04 | The library attached to a release on GitHub is replaced, or was not built from its tag | S, T | CWE-345, CWE-494 | L | H | QR-SEC-012 | R |
 
 STRIDE letters: S spoofing, T tampering, R repudiation, I information
 disclosure, D denial of service, E elevation of privilege. The library authenticates

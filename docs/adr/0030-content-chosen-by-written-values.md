@@ -96,14 +96,14 @@ reached, as when decoding.
 Version 0.5.0 computes the size from the iterations. What version 0.4.0 accepts keeps the
 same result.
 
-**Header.** The key of the identifier comes from the description, never from the order of
-the map: the encoder follows the header and each content statement by statement, and takes
-the field of the content that the same statements lead to. A condition before it moves its
-bits, but not its key.
+**Header.** The key `@id` names the message ([ADR 0032](0032-reserved-identifier-key.md)). To know
+where its value goes, the encoder follows the header and the chosen case statement by
+statement, and takes the field of the content that the same statements lead to. A condition
+before it moves its bits, but does not change which field it is.
 
 | Header | Encoding |
 |---|---|
-| The identifier comes after a condition or a loop, or inside a condition | The map gives it, with its usual key |
+| The identifier comes after a condition or a loop, or inside a condition | `@id` gives it |
 | Several fields have its name, and none is inside a condition | The last one is the identifier, as for a reader |
 | Several fields have its name, and one is inside a condition | `UNSUPPORTED_CONSTRUCT` |
 | The content does not use the header type, and has conditions of its own | `UNSUPPORTED_CONSTRUCT` |
@@ -111,8 +111,10 @@ bits, but not its key.
 | The total length comes after a condition or a loop | `UNSUPPORTED_CONSTRUCT`, in version 0.4.0 |
 
 Once the message is written, the encoder reads its header again. If a reader would choose
-another content, or could not choose, encoding fails with `IDENTIFIER_REQUIRED`.
+another content, could not choose, or would find another identifier, encoding fails with
+`IDENTIFIER_REQUIRED`.
 
 Project owner decision: points validated on 2026-12-29 for version 0.4.0. The rule for the
 identifier was changed the same day, on a proposal of the project owner, who also validated
-the rules for the iterations that are missing from the map, or that it has in excess.
+the rules for the iterations that are missing from the map, or that it has in excess. On 2026-12-30, the
+reserved key `@id` replaced the search of the identifier in the map (D36).

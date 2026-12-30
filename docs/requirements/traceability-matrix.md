@@ -2,7 +2,7 @@
 
 Status: accepted. Version: 0.3.0.
 
-One row for each of the 110 requirements: the components that satisfy it, the
+One row for each of the 111 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
 [allocation.sysml](../architecture/allocation.sysml), decisions from
 [docs/adr](../adr/README.md), and threats from the
@@ -12,9 +12,9 @@ decisions and the threats behind it, and the planned tests. Components come from
 
 | Code | Type | Use | Requirements |
 |---|---|---|---|
-| U | Unit | One rule, with chosen values | 85 |
-| P | Property | A rule that must hold for generated values | 41 |
-| F | Fuzzing | Behaviour on hostile or malformed input | 19 |
+| U | Unit | One rule, with chosen values | 89 |
+| P | Property | A rule that must hold for generated values | 46 |
+| F | Fuzzing | Behaviour on hostile or malformed input | 23 |
 | E | End to end | A complete description and its messages, or a measurement on them | 16 |
 | R | Automated check or review of the build | Requirements on the project or on the code itself, which no execution of the library can verify | 17 |
 
@@ -41,14 +41,15 @@ A dash means that no specific decision or threat applies.
 
 | Requirement | Name | Priority | Components | ADR | Threats | Tests |
 |---|---|---|---|---|---|---|
-| FR-MAP-001 | dottedKeys | Must | `keys` | 0002, 0015 | - | U, P |
+| FR-MAP-001 | dottedKeys | Must | `keys` | 0002, 0015, 0032 | - | U, P |
 | FR-MAP-002 | indexedKeys | Must | `keys` | 0002 | - | U, P |
 | FR-MAP-003 | uniqueKeys | Must | `keys` | 0015 | - | U, P |
 | FR-MAP-004 | nullForNoStatement | Must | `decoder` | 0004 | - | U, P |
 | FR-MAP-005 | noKeyOutsideMessage | Must | `decoder` | 0004 | - | U, P |
-| FR-MAP-006 | messageOrder | Should | `decoder` | 0002 | - | U |
+| FR-MAP-006 | messageOrder | Should | `decoder` | 0002, 0032 | - | U |
 | FR-MAP-007 | variablesInMap | Must | `decoder`, `evaluator` | 0015, 0031 | - | U |
 | FR-MAP-008 | documentedJavaTypes | Must | `converter` | 0012, 0031 | - | U, P |
+| FR-MAP-009 | identifierKey | Must | `decoder` | 0032 | - | U, P, F |
 
 ## 4. Decoding
 
@@ -57,7 +58,7 @@ A dash means that no specific decision or threat applies.
 | FR-DEC-001 | decodeMessage | Must | `decoder` | 0002, 0011 | - | U, E |
 | FR-DEC-002 | decodeBasicTypes | Must | `converter`, `bits` | 0012, 0031 | - | U, P |
 | FR-DEC-003 | applyByteOrder | Must | `bits` | 0006, 0031 | - | U, P |
-| FR-DEC-004 | readHeaderFirst | Must | `decoder` | 0011 | - | U, E |
+| FR-DEC-004 | readHeaderFirst | Must | `decoder` | 0006, 0011 | - | U, E |
 | FR-DEC-005 | decodeByDirection | Should | `decoder` | - | - | U, E |
 | FR-DEC-006 | findMessageEnd | Must | `decoder` | - | - | U, P |
 | FR-DEC-007 | compareNoStatementRaw | Must | `converter` | 0004, 0017 | - | U, P |
@@ -107,7 +108,7 @@ A dash means that no specific decision or threat applies.
 | FR-ENC-019 | restoreEncodePosition | Must | `encoder` | - | TH-20 | U, P, F |
 | FR-ENC-020 | roundTrip | Must | `encoder`, `decoder` | 0004, 0009 | - | P, E |
 | FR-ENC-021 | reportInvalidDefaults | Must | `encoder`, `diagnostics` | 0016 | - | U |
-| FR-ENC-022 | requireMessageIdentifier | Must | `encoder` | 0016 | - | U |
+| FR-ENC-022 | requireMessageIdentifier | Must | `encoder` | 0016, 0030, 0032 | - | U, P, F |
 | FR-ENC-023 | encodeLoops | Should | `encoder`, `evaluator` | 0030 | TH-06 | U, P, F |
 
 ## 6. Diagnostics and errors
@@ -171,10 +172,10 @@ A dash means that no specific decision or threat applies.
 
 | Check | Result |
 |---|---|
-| Requirements with at least one component | 110 of 110 |
-| Requirements with at least one planned test | 110 of 110 |
-| Requirements with an acceptance criterion | 110 of 110 |
-| Decisions linked to at least one requirement | 31 of 31 |
+| Requirements with at least one component | 111 of 111 |
+| Requirements with at least one planned test | 111 of 111 |
+| Requirements with an acceptance criterion | 111 of 111 |
+| Decisions linked to at least one requirement | 32 of 32 |
 | Threats linked to at least one requirement | 28 of 28 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
@@ -188,8 +189,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 102 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 80 are verified in full, and 22 in part.
+State of the 103 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 81 are verified in full, and 22 in part.
 Some rules were changed by ADR 0031, and the code follows them step by step.
 
 A test checks the first table against the code: it lists every test class that
@@ -207,18 +208,19 @@ cites a requirement.
 | FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest`, `ValueEncodingTest` | Full | - |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
 | FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest`, `ObservedValuesTest` | Full | - |
-| FR-MAP-001 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
+| FR-MAP-001 | `IdentifierKeyTest`, `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-002 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-003 | `KeyBuilderTest`, `LoopTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-004 | `BasicTypeDecodingTest` | Full | - |
 | FR-MAP-005 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
-| FR-MAP-006 | `StructureDecodingTest` | Full | - |
+| FR-MAP-006 | `IdentifierKeyTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map |
 | FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei` |
+| FR-MAP-009 | `ByteOrderScopeTest`, `IdentifierKeyTest`, `RefusedMessageTest`, `RoundTripPropertyTest`, `WsgdComparisonTest` | Full | - |
 | FR-DEC-001 | `DecodingContractTest`, `ReadmeExampleTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `ObservedValuesTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
-| FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `MainTypeDecodingTest`, `ObservedValuesTest`, `StructureDecodingTest` | Full | - |
-| FR-DEC-004 | `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
+| FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `ByteOrderScopeTest`, `MainTypeDecodingTest`, `ObservedValuesTest`, `StructureDecodingTest` | Full | - |
+| FR-DEC-004 | `ByteOrderScopeTest`, `IdentifierKeyTest`, `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-006 | `DecodingContractTest`, `MainTypeDecodingTest` | Partial | Content up to the end, before the trailer |
 | FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
@@ -240,7 +242,7 @@ cites a requirement.
 | FR-DEC-025 | `ObservedValuesTest`, `StructureDecodingTest`, `TransformationTest` | Full | - |
 | FR-DEC-026 | `ConditionTest`, `ConstantTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Full | - |
 | FR-DEC-027 | `ConditionTest`, `ConstantTest` | Full | - |
-| FR-ENC-001 | `BitWriterTest`, `EncodingContractTest`, `ObservedValuesTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-001 | `BitWriterTest`, `ByteOrderScopeTest`, `EncodingContractTest`, `ObservedValuesTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-004 | `RoundTripPropertyTest`, `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |
@@ -253,13 +255,13 @@ cites a requirement.
 | FR-ENC-011 | `EncodingContractTest`, `EncodingFuzz`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-012 | `EncodingContractTest`, `ReadmeExampleTest` | Full | - |
 | FR-ENC-013 | `ConditionTest` | Full | - |
-| FR-ENC-014 | `ConditionTest`, `EncodingFuzz`, `MainTypeEncodingTest`, `RoundTripFuzz` | Partial | Computed lengths other than the total length |
+| FR-ENC-014 | `ByteOrderScopeTest`, `ConditionTest`, `EncodingFuzz`, `MainTypeEncodingTest`, `RoundTripFuzz` | Partial | Computed lengths other than the total length |
 | FR-ENC-015 | `BitWriterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-018 | `EncodingContractTest` | Partial | Internal frames, reading functions, and the code `NOT_ENCODABLE` |
 | FR-ENC-019 | `BitWriterTest`, `EncodingContractTest`, `EncodingFuzz`, `TotalLengthEncodingTest` | Full | - |
-| FR-ENC-020 | `ReadmeExampleTest`, `RoundTripFuzz`, `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
+| FR-ENC-020 | `IdentifierKeyTest`, `ReadmeExampleTest`, `RoundTripFuzz`, `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
 | FR-ENC-021 | `ValueEncodingTest` | Full | - |
-| FR-ENC-022 | `MainTypeEncodingTest`, `ReadmeExampleTest` | Full | - |
+| FR-ENC-022 | `ByteOrderScopeTest`, `IdentifierKeyTest`, `MainTypeEncodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-ENC-023 | `LoopTest` | Full | - |
 | FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `EncodingContractTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |

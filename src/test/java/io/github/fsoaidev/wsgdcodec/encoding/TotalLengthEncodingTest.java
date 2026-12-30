@@ -258,11 +258,11 @@ class TotalLengthEncodingTest {
         WsgdCodec codec = codec("Any(kind)", "size", "struct Header { uint8 kind; uint8 size; }"
                 + " switch Any { case 1 : Header a; case 2 : struct { Header h; } b; uint8 x;"
                 + " case 3 : uint8 c; uint8 d; uint16 e; case 4 : uint8 f; uint16 g; }");
-        assertEquals("0102 | ", encode(codec, "a.kind=1"));
-        assertEquals("020305 | ", encode(codec, "b.h.kind=2, x=5"));
-        assertEquals("03040005 | ", encode(codec, "c=3, e=5"));
-        assertEquals("0102 | ", encode(codec, "a.kind=1"));
-        EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "f=4, g=5"));
+        assertEquals("0102 | ", encode(codec, "@id=1"));
+        assertEquals("020305 | ", encode(codec, "@id=2, x=5"));
+        assertEquals("03040005 | ", encode(codec, "@id=3, e=5"));
+        assertEquals("0102 | ", encode(codec, "@id=1"));
+        EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "@id=4, g=5"));
         assertEquals("a message whose content does not hold the total length as the header does is not supported yet",
                 error.getMessage());
     }
@@ -272,16 +272,19 @@ class TotalLengthEncodingTest {
     void neverChangesTheIdentifier() {
         WsgdCodec codec = codec("Any(kind)", "kind", "struct Header { uint8 kind; }"
                 + " switch Any { case 2 : Header h; uint8 x; default : Header h; string s; }");
-        assertEquals("0205 | ", encode(codec, "h.kind=2, x=5"));
-        assertEquals("04414200 | ", encode(codec, "h.kind=4, s='AB'"));
-        assertEquals("LENGTH_INCONSISTENT h.kind@0", failure(codec, "h.kind=5, s='AB'"));
-        assertEquals("IDENTIFIER_REQUIRED h.kind", assertThrows(EncodeException.class,
-                () -> Message.encode(codec, "s='AB'")).code() + " h.kind");
+        assertEquals("0205 | ", encode(codec, "@id=2, x=5"));
+        assertEquals("04414200 | ", encode(codec, "@id=4, h.kind=4, s='AB'"));
+        assertEquals("LENGTH_INCONSISTENT @id@0", failure(codec, "@id=5, s='AB'"));
+        // The content depends on it: nothing is supposed, since it is known.
+        WsgdCodec used = codec("Any(kind)", "kind", "struct Header { bitfield8 { uint4 kind; uint4 more; } b; }"
+                + " switch Any { default : Header h; if (h.b.kind > 1) { uint8 x; } }");
+        assertEquals("3205 | ", encode(used, "@id=2, h.b.more=3, x=5"));
+        assertEquals("LENGTH_INCONSISTENT @id@0", failure(used, "@id=3"));
         // With another field, this one takes the difference.
         WsgdCodec both = codec("Any(kind)", "kind + size", "struct Header { uint8 kind; uint8 size; }"
                 + " switch Any { default : Header h; uint8 x; }");
-        assertEquals("010200 | ", encode(both, "h.kind=1"));
-        assertEquals("010200 | LENGTH_REPLACED h.size@8", encode(both, "h.kind=1, h.size=9"));
+        assertEquals("010200 | ", encode(both, "@id=1"));
+        assertEquals("010200 | LENGTH_REPLACED h.size@8", encode(both, "@id=1, h.size=9"));
     }
 
     /**

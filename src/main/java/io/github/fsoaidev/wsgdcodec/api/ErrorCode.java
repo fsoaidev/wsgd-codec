@@ -100,10 +100,12 @@ public enum ErrorCode {
     /** The value, once rounded for the field, is outside its ranges. Used when encoding. */
     VALUE_OUT_OF_RANGE,
 
-    /** The message identifier is missing, or several are given. Used when encoding. */
+    /**
+     * The key {@code @id} is missing or {@code null}, or the message would not carry its value. Used when encoding.
+     */
     IDENTIFIER_REQUIRED,
 
-    /** No case of the main type has the message identifier, and there is no default. Used when encoding. */
+    /** No case of the main type suits the key {@code @id}, and there is no default. Used when encoding. */
     NO_MATCHING_CASE,
 
     /** Several lengths are possible, or none can be deduced, and the map gives none. Used when encoding. */

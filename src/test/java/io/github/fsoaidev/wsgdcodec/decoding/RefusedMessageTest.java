@@ -157,7 +157,12 @@ class RefusedMessageTest {
         String text = "MSG_HEADER_TYPE Point\nMSG_ID_FIELD_NAME x\nMSG_MAIN_TYPE Any(x)\nPROTO_TYPE_DEFINITIONS"
                 + " struct Point { uint8 x; } switch Any { case 1 : Point p; }";
         CodecOptions options = CodecOptions.defaults();
-        assertEquals("p.x=1", Message.decode(Message.load(text, options.withLimit(Limit.MESSAGE_NESTING, 2)), "01"));
+        assertEquals("@id=1, p.x=1",
+                Message.decode(Message.load(text, options.withLimit(Limit.MESSAGE_NESTING, 2)), "01"));
+        // The identifier is an entry of the map too (FR-MAP-009).
+        assertEquals("@id=1, p.x=1",
+                Message.decode(Message.load(text, options.withLimit(Limit.MAP_ENTRIES, 2)), "01"));
+        assertLimit(Limit.MAP_ENTRIES, Message.load(text, options.withLimit(Limit.MAP_ENTRIES, 1)));
         assertLimit(Limit.MESSAGE_NESTING, Message.load(text, options.withLimit(Limit.MESSAGE_NESTING, 1)));
     }
 

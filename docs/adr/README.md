@@ -36,6 +36,7 @@ replaces it.
 | [0029](0029-constants-at-load.md) | Calculate constants once, right after reading the description | accepted | D29 |
 | [0030](0030-content-chosen-by-written-values.md) | Choose the content to encode from the values written | accepted | - |
 | [0031](0031-observed-behaviour.md) | Follow the observed behaviour of WSGD | accepted | D34 |
+| [0032](0032-reserved-identifier-key.md) | Give the message identifier a reserved key | accepted | D36 |
 
 `Dn` are the decisions of the project owner, cited as sources by the
 [requirements](../requirements/functional-requirements.md).

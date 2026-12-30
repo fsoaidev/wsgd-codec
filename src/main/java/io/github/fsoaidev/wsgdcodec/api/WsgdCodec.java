@@ -145,6 +145,9 @@ public final class WsgdCodec {
      * <p>The header is read alone first. A failure found there gives the key from the header type, such as
      * {@code kind}, even if the map would hold {@code header.kind}.
      *
+     * <p>If a single field of the header chooses the content of the message, the map gives its value with the key
+     * {@code @id} too, before the others: see {@link DecodeResult}.
+     *
      * @param buffer holds the message
      * @return the values and the diagnostics, never {@code null}
      * @throws DecodeException if the message cannot be decoded, or if the description needs a direction
@@ -175,10 +178,13 @@ public final class WsgdCodec {
      * type of Java is accepted in place of {@code Long}, {@code BigInteger} included, and any integer type or
      * {@code Float} in place of {@code Double}. An enum takes the name of a member, or an integer.
      *
-     * <p>A value that is absent or {@code null} is written
-     * as the no-statement value of the field, or as 0 if it has none. The identifier that chooses the content of the
-     * message is the exception: it must be given. The total length needs no value: it is computed. A key that matches
-     * no field gives a diagnostic.
+     * <p>If the header chooses the content of the message, the key {@code @id} must give the message identifier, and
+     * the library writes it in its field. The key of this field is not needed: if it is there, it must hold the same
+     * identifier. A map given by {@link #decode(ByteBuffer)} suits. If several fields of the header choose the content,
+     * or none, the message cannot be encoded.
+     *
+     * <p>A value that is absent or {@code null} is written as the no-statement value of the field, or as 0 if it has
+     * none. The total length needs no value: it is computed. A key that matches no field gives a diagnostic.
      *
      * <p>After success, the position is just after the message. After a failure, it has not moved, but the bytes
      * between it and the limit may have changed. The byte order of the buffer has no effect.

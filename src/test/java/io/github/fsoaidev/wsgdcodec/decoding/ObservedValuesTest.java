@@ -43,17 +43,6 @@ class ObservedValuesTest {
     /** Place of the fault, in the descriptions of the tests. */
     private static final String MARK = "»";
 
-    /** Description whose header changes the byte order according to one of its fields. */
-    private static final String CHANGING = """
-            MSG_HEADER_TYPE Header
-            MSG_ID_FIELD_NAME kind
-            MSG_MAIN_TYPE Body
-            PROTO_TYPE_DEFINITIONS
-            byte_order big_endian;
-            struct Header { %s uint8 kind; if (%s == 2) { byte_order little_endian; } }
-            struct Body { Header h; uint16 a; }
-            """;
-
     /**
      * Integers and texts can start inside a byte, and give the same bytes back (AMB-04).
      *
@@ -105,49 +94,6 @@ class ObservedValuesTest {
         } else {
             assertEquals(encoded, Message.encode(codec, result.values()).split(" ")[0]);
         }
-    }
-
-    /**
-     * The order that the header leaves applies to the whole message, header included (AMB-30). When a value of the
-     * header decides of it, encoding finds the order with which a reader gets the same values.
-     *
-     * @param values the map
-     * @param message the bytes
-     */
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            h.size=258, h.kind=1, a=3 | 0102010003
-            h.size=258, h.kind=2, a=3 | 0201020300
-            h.size=258, h.kind=1, a=4 | 0102010004
-            """)
-    void findsTheOrderOfTheHeader(String values, String message) {
-        WsgdCodec codec = Message.load(CHANGING.formatted("uint16 size;", "kind"), CodecOptions.defaults());
-        assertEquals(values, Message.decode(codec, message));
-        assertEquals(message + " | ", Message.encode(codec, values));
-    }
-
-    /** A diagnostic of the order that is tried and left does not come out, and neither does its failure. */
-    @Test
-    void forgetsTheOrderThatIsNotRight() {
-        WsgdCodec codec = Message.load(CHANGING.formatted("uint16 size;", "kind"), CodecOptions.defaults());
-        assertEquals("0201020300 | UNUSED_KEY b@-", Message.encode(codec, "h.size=258, h.kind=2, a=3, b=1"));
-        EncodeException error = assertThrows(EncodeException.class,
-                () -> Message.encode(codec, "h.size=258, h.kind=2, a=70000"));
-        assertEquals(ErrorCode.VALUE_DOES_NOT_FIT, error.code());
-        assertEquals("a", error.key().orElseThrow());
-    }
-
-    /** With some values, no order suits: whatever the bytes, a reader gets something else. */
-    @Test
-    void refusesAHeaderThatContradictsItself() {
-        WsgdCodec codec = Message.load(CHANGING.formatted("uint16 size;", "size"), CodecOptions.defaults());
-        assertEquals("0001010003 | ", Message.encode(codec, "h.size=1, h.kind=1, a=3"));
-        // In big endian, a reader sees 2 and goes to little endian. In little endian, it sees 512 and stays in big.
-        EncodeException error = assertThrows(EncodeException.class,
-                () -> Message.encode(codec, "h.size=2, h.kind=1, a=3"));
-        assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT, error.code());
-        assertEquals("a header whose byte order depends on this order itself is not supported yet",
-                error.getMessage());
     }
 
     /**

@@ -47,6 +47,10 @@ import java.util.SequencedMap;
  * <li>{@code x}: a field in a structure without a name, which adds nothing to the path.
  * </ul>
  *
+ * <p>The keys that start with {@code @} are reserved for the library. The only one is {@code @id}, the message
+ * identifier. It comes first, if a single field of the header chooses the content of the message, and holds the value
+ * of this field, which also has its own key.
+ *
  * <p>Created by the library only. A minor version may add components: do not call the constructor, and do not use a
  * record pattern.
  *

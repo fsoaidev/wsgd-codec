@@ -15,7 +15,7 @@ package WsgdInterfaces {
         attribute limit : Natural;
     }
     item def ValueMap {
-        doc /* Flat map. A null value means "no statement"; a missing key means "not in the message". */
+        doc /* Flat map. A null value means "no statement"; a missing key means "not in the message". The reserved key @id gives the message identifier. */
         item entries : ValueEntry[0..*] ordered;
     }
     item def ValueEntry {

@@ -70,19 +70,20 @@ class MainTypeEncodingTest {
     }
 
     /**
-     * The identifier is read where each case places the header.
+     * The key "@id" chooses the message, and fills the field where each case places the header (FR-ENC-022). A decoded
+     * map, which also holds the key of this field, gives the same message.
      *
      * @param values the map
      * @param expected the bytes, then the diagnostics
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            header.kind='climate', header.size=7, warmth=23.5d | `010700eb | `
-            header.kind=1, warmth=0.0d                         | `01000000 | `
-            top.kind='door', top.size=1, open=true             | `020101 | `
-            kind=5, size=2, rest=7                             | `050207 | UNKNOWN_ENUM_VALUE kind@0`
-            body.header.kind=6, body.x=1                       | `060001 | UNKNOWN_ENUM_VALUE body.header.kind@0`
-            small=7                                            | `0700 | UNUSED_KEY header.warmth@-`
+            @id='climate', header.size=7, warmth=23.5d         | `010700eb | `
+            @id=1, header.kind='climate', warmth=0.0d          | `01000000 | `
+            @id='door', top.kind=2, top.size=1, open=true      | `020101 | `
+            @id=5, kind=5, size=2, rest=7                      | `050207 | UNKNOWN_ENUM_VALUE kind@0`
+            @id=6, body.x=1                                    | `060001 | UNKNOWN_ENUM_VALUE body.header.kind@0`
+            @id=7                                              | `0700 | UNUSED_KEY header.warmth@-`
             """)
     void findsTheIdentifier(String values, String expected) {
         WsgdCodec codec = codec("""
@@ -113,34 +114,37 @@ class MainTypeEncodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            uint8 kind;               | case 2 : uint8{q=0.5} a;                | a=1.0d       | 02
-            uint8{q=2} kind;          | case 2 : uint8 a; case 4 : uint8 b;     | b=2          | 02
-            uint8{q=2:ns=2} kind;     | case 2 : uint8 a; case 4 : uint8 b;     | a=2          | 02
-            int8 kind;                | case -2 : uint8 a;                      | a=254        | fe
-            bool8 kind;               | case 1 : bool8 a;                       | a=true       | 01
-            float32 kind;             | case 2 : float32 a;                     | a=2.0d       | 40000000
-            uint16 kind;              | case 513 : uint16{byte_order=little_endian} a; | a=258 | 0201
-            uint16{byte_order=little_endian} kind; | case 513 : uint16 a;       | a=258        | 0102
-            char kind;                | case 65 : char a;                       | a=65         | 41
-            uint8 kind;               | case 65 : char a;                       | a=65         | 41
-            char kind;                | case -2 : uint8 a;                      | a=254        | fe
-            string(2) kind;           | case "AB" : string(2) a;                | a='AB'       | 4142
-            string(2) kind;           | case "A" : string(2) a;                 | a='A'        | 4100
-            string kind;              | case "AB" : string a; uint8 n;          | a='AB', n=1  | 41420001
-            string s; uint8 kind;     | case 2 : string t; uint8 b;             | t='A', b=2   | 410002
-            string_nl s; uint8 kind;  | case 2 : string_nl t; uint8 b;          | t='A', b=2   | 410a02
-            spare s; uint8 kind;      | case 2 : uint8 a; uint8 b;              | a=0, b=2     | 0002
-            char c; uint8 kind;       | case 2 : uint8 a; uint8 b;              | a=65, b=2    | 4102
-            uint8{byte_order=little_endian} kind; | case 2 : uint8 a;           | a=2          | 02
-            uint16{byte_order=little_endian} kind; | case 513 : bitfield16 { uint16 a; } b; | b.a=258 | 0102
-            uint8 n; padding_bits p; uint8 kind; | case 2 : uint8 n; uint8 b;   | n=1, b=2     | 0102
-            uint4 n; padding_bits p; uint8 kind; | case 2 : uint8 n; uint8 b;   | n=16, b=2    | 1002
-            uint3 n; padding_bits p; uint8 kind; | case 2 : uint8 n; uint8 b;   | n=32, b=2    | 2002
-            bitfield8 { uint4 x; } n; uint8 kind; | case 2 : uint8 n; uint8 b;  | n=1, b=2     | 0102
-            bitfield8 { uint1 x; uint3 y; uint4 kind; } n;| case 2 : bitfield8 { uint4 x; uint4 y; } c;|c.x=1, c.y=2| 21
-            raw(2) n; uint8 kind;     | case 2 : uint16 n; uint8 b;             | n=1, b=2     | 000102
-            uint8 kind; uint8 kind;   | case 2 : uint8 a; uint8 b;              | a=1, b=2     | 0102
-            bitfield8 { uint4 low; uint4 kind; } b; | case 2 : bitfield8 { uint4 x; uint4 y; } c; | c.x=1, c.y=2 | 21
+            uint8 kind;               | case 2 : uint8{q=0.5} a;                | @id=2, a=1.0d       | 02
+            uint8{q=2} kind;          | case 2 : uint8 a; case 4 : uint8 b;     | @id=4, b=2          | 02
+            int8 kind;                | case -2 : uint8 a;                      | @id=-2, a=254        | fe
+            bool8 kind;               | case 1 : bool8 a;                       | @id=true, a=true       | 01
+            float32 kind;             | case 2 : float32 a;                     | @id=2.0d, a=2.0d       | 40000000
+            uint16 kind;              | case 513 : uint16{byte_order=little_endian} a; \
+            | @id=513, a=258 | 0201
+            uint16{byte_order=little_endian} kind; | case 513 : uint16 a;       | @id=513, a=258        | 0102
+            char kind;                | case 65 : char a;                       | @id=65, a=65         | 41
+            uint8 kind;               | case 65 : char a;                       | @id=65, a=65         | 41
+            char kind;                | case -2 : uint8 a;                      | @id=-2, a=254        | fe
+            string(2) kind;           | case "AB" : string(2) a;                | @id='AB', a='AB'       | 4142
+            string(2) kind;           | case "A" : string(2) a;                 | @id='A', a='A'        | 4100
+            string kind;              | case "AB" : string a; uint8 n;          | @id='AB', a='AB', n=1  | 41420001
+            string s; uint8 kind;     | case 2 : string t; uint8 b;             | @id=2, t='A', b=2   | 410002
+            string_nl s; uint8 kind;  | case 2 : string_nl t; uint8 b;          | @id=2, t='A', b=2   | 410a02
+            spare s; uint8 kind;      | case 2 : uint8 a; uint8 b;              | @id=2, a=0, b=2     | 0002
+            char c; uint8 kind;       | case 2 : uint8 a; uint8 b;              | @id=2, a=65, b=2    | 4102
+            uint8{byte_order=little_endian} kind; | case 2 : uint8 a;           | @id=2, a=2          | 02
+            uint16{byte_order=little_endian} kind; | case 513 : bitfield16 { uint16 a; } b; \
+            | @id=513, b.a=258 | 0102
+            uint8 n; padding_bits p; uint8 kind; | case 2 : uint8 n; uint8 b;   | @id=2, n=1, b=2     | 0102
+            uint4 n; padding_bits p; uint8 kind; | case 2 : uint8 n; uint8 b;   | @id=2, n=16, b=2    | 1002
+            uint3 n; padding_bits p; uint8 kind; | case 2 : uint8 n; uint8 b;   | @id=2, n=32, b=2    | 2002
+            bitfield8 { uint4 x; } n; uint8 kind; | case 2 : uint8 n; uint8 b;  | @id=2, n=1, b=2     | 0102
+            bitfield8 { uint1 x; uint3 y; uint4 kind; } n;| case 2 : bitfield8 { uint4 x; uint4 y; } c;\
+            |@id=2, c.x=1, c.y=2| 21
+            raw(2) n; uint8 kind;     | case 2 : uint16 n; uint8 b;             | @id=2, n=1, b=2     | 000102
+            uint8 kind; uint8 kind;   | case 2 : uint8 a; uint8 b;              | @id=2, a=1, b=2     | 0102
+            bitfield8 { uint4 low; uint4 kind; } b; | case 2 : bitfield8 { uint4 x; uint4 y; } c; \
+            | @id=2, c.x=1, c.y=2 | 21
             """)
     void readsTheIdentifierAsTheHeaderDoes(String field, String cases, String values, String expected) {
         WsgdCodec codec = codec("struct Header { " + field + " } switch Any { " + cases + " }");
@@ -149,14 +153,45 @@ class MainTypeEncodingTest {
         assertEquals(values, Message.decode(codec, expected));
     }
 
+    /** With nothing but the identifier, the other fields are 0, and the type of the field can differ (ADR 0032). */
+    @Test
+    void needsOnlyTheIdentifier() {
+        String definitions = "enum8 Kind { one 1 two 2 } struct Header { %s kind; uint8 n; }"
+                + " switch Any { default : %s a; uint8 b; }";
+        assertEquals("0200 | ", Message.encode(codec(definitions.formatted("Kind", "uint8")), "@id='two'"));
+        assertEquals("0200 | ", Message.encode(codec(definitions.formatted("uint8", "Kind")), "@id=2"));
+        assertEquals("0200 | ", Message.encode(codec(definitions.formatted("uint8", "Kind")), "@id=2, a='two'"));
+        assertEquals("0200 | ", Message.encode(codec(definitions.formatted("Kind", "Kind")), "@id=2, a=null"));
+        assertEquals("0700 | UNKNOWN_ENUM_VALUE a@0", Message.encode(
+                codec(definitions.formatted("uint8", "Kind")), "@id=7"));
+        assertEquals("VALUE_OUT_OF_RANGE @id",
+                failure(codec(definitions.formatted("uint8", "uint8{max=5}")), "@id=7"));
+        assertEquals("VALUE_OUT_OF_RANGE a",
+                failure(codec(definitions.formatted("uint8", "uint8{max=5}")), "@id=7, a=7"));
+        assertEquals("VALUE_OUT_OF_RANGE @id",
+                failure(codec(definitions.formatted("uint8{max=5}", "uint8")), "@id=7"));
+    }
+
+    /** An identifier equal to its no-statement value names no message: the decoded map gives null (AMB-16). */
+    @Test
+    void refusesANoStatementIdentifier() {
+        WsgdCodec codec = codec("struct Header { uint8{ns=255} kind; } switch Any { case 255 : Header h; }");
+        assertEquals("@id=null, h.kind=null", Message.decode(codec, "ff"));
+        assertEquals("IDENTIFIER_REQUIRED @id", failure(codec, "@id=null, h.kind=null"));
+        // Only the field of the content can have such a value: the identifier is known.
+        WsgdCodec content = codec("struct Header { uint8 kind; } switch Any { case 255 : uint8{ns=255} a; }");
+        assertEquals("@id=255, a=null", Message.decode(content, "ff"));
+        assertEquals("ff | ", Message.encode(content, "@id=255, a=null"));
+    }
+
     /** Between two bitfields of opposite orders, the members do not take the same bits: nothing is guessed. */
     @Test
     void refusesABitfieldInTheOtherOrder() {
         String definitions = "struct Header { bitfield16 { uint8 low; uint8 kind; } b; } switch Any { case 0x12 :"
                 + " struct { %s bitfield16 { uint8 x; uint8 y; } c; } d; }";
-        assertEquals("1234 | ", Message.encode(codec(definitions.formatted("")), "d.c.x=52, d.c.y=18"));
+        assertEquals("1234 | ", Message.encode(codec(definitions.formatted("")), "@id=18, d.c.x=52, d.c.y=18"));
         assertEquals("UNSUPPORTED_CONSTRUCT -",
-                failure(codec(definitions.formatted("byte_order little_endian;")), "d.c.x=18, d.c.y=52"));
+                failure(codec(definitions.formatted("byte_order little_endian;")), "@id=18, d.c.x=18, d.c.y=52"));
     }
 
     /**
@@ -167,17 +202,18 @@ class MainTypeEncodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            ``                   | IDENTIFIER_REQUIRED a.kind
-            a.kind=null          | IDENTIFIER_REQUIRED a.kind
-            x=1                  | IDENTIFIER_REQUIRED a.kind
-            a.kind=2             | IDENTIFIER_REQUIRED b.kind
-            b.kind=1             | IDENTIFIER_REQUIRED a.kind
-            a.kind=9             | NO_MATCHING_CASE a.kind
-            a.kind=1, b.kind=2   | IDENTIFIER_REQUIRED -
-            a.kind='x'           | WRONG_VALUE_TYPE a.kind
-            a.kind=256           | VALUE_DOES_NOT_FIT a.kind
-            a.kind=3             | UNSUPPORTED_CONSTRUCT -
-            a.kind=4             | UNSUPPORTED_CONSTRUCT -
+            ``                   | IDENTIFIER_REQUIRED @id
+            @id=null, a.kind=1   | IDENTIFIER_REQUIRED @id
+            a.kind=1, x=1        | IDENTIFIER_REQUIRED @id
+            @id=1, a.kind=2      | IDENTIFIER_REQUIRED a.kind
+            @id=2, b.kind=1      | IDENTIFIER_REQUIRED b.kind
+            @id=9, a.kind=9      | NO_MATCHING_CASE @id
+            @id='x'              | WRONG_VALUE_TYPE @id
+            @id=1, a.kind='x'    | WRONG_VALUE_TYPE a.kind
+            @id=256              | VALUE_DOES_NOT_FIT @id
+            @id=1, a.kind=257    | VALUE_DOES_NOT_FIT a.kind
+            @id=3                | UNSUPPORTED_CONSTRUCT -
+            @id=4                | UNSUPPORTED_CONSTRUCT -
             """)
     void refusesAWrongIdentifier(String values, String expected) {
         assertEquals(expected, failure(codec("""
@@ -212,7 +248,8 @@ class MainTypeEncodingTest {
             """)
     void refusesAnotherLayout(String field, String content) {
         WsgdCodec codec = codec("struct Header { " + field + " } switch Any { default : " + content + " }");
-        EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "a=1"));
+        String value = field.contains("string") && !field.contains("uint8") ? "@id='A'" : "@id=1";
+        EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, value));
         assertEquals("a message whose content does not hold the identifier as the header does is not supported yet",
                 error.getMessage());
         assertTrue(error.location().isPresent());
@@ -223,7 +260,7 @@ class MainTypeEncodingTest {
     void namesTheConstructThatHidesTheIdentifier() {
         WsgdCodec codec = codec("function void nothing () { return; } struct Header { uint8 kind; }"
                 + " switch Any { case 1 : Header a; default : call nothing (); Header a; }");
-        EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "a.kind=2"));
+        EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "@id=2"));
         assertEquals("'call' is not supported yet", error.getMessage());
         assertEquals(4, error.location().orElseThrow().line());
     }
@@ -240,16 +277,17 @@ class MainTypeEncodingTest {
     /** A switch without any case chooses nothing. */
     @Test
     void refusesASwitchWithoutCases() {
-        assertEquals("NO_MATCHING_CASE -", failure(codec("struct Header { uint8 kind; } switch Any { }"), "kind=1"));
+        assertEquals("NO_MATCHING_CASE @id", failure(codec("struct Header { uint8 kind; } switch Any { }"), "@id=1"));
     }
 
-    /** A key of another message is not an identifier when one case suits. */
+    /** The keys of the other messages match nothing, even if one of them is an identifier there. */
     @Test
     void ignoresKeysOfOtherMessages() {
         WsgdCodec codec = codec("struct Header { uint8 kind; } switch Any { case 1 : Header a; uint8 b;"
                 + " case 2 : uint8 b; }");
-        assertEquals("0107 | ", Message.encode(codec, "a.kind=1, b=7"));
-        assertEquals("02 | ", Message.encode(codec, "b=2"));
+        assertEquals("0107 | ", Message.encode(codec, "@id=1, b=7"));
+        assertEquals("02 | UNUSED_KEY a.kind@-", Message.encode(codec, "@id=2, b=2, a.kind=1"));
+        assertEquals("02 | UNUSED_KEY @other@-", Message.encode(codec, "@id=2, @other=1"));
     }
 
     /** The default takes the other identifiers. A decoded map gives the same message. */
@@ -257,12 +295,12 @@ class MainTypeEncodingTest {
     void usesTheDefault() {
         WsgdCodec codec = codec("struct Header { uint8 kind; } switch Any { case 1 : Header a;"
                 + " default : Header b; uint8 x; }");
-        assertEquals("0905 | ", Message.encode(codec, "b.kind=9, x=5"));
-        assertEquals("IDENTIFIER_REQUIRED a.kind", failure(codec, "b.kind=1"));
+        assertEquals("0905 | ", Message.encode(codec, "@id=9, b.kind=9, x=5"));
+        assertEquals("UNUSED_KEY b.kind@-", Message.encode(codec, "@id=1, b.kind=1").split(" \\| ")[1]);
     }
 
     /**
-     * The description itself can choose the case, or have no switch at all.
+     * Without any switch, there is nothing to choose: the key "@id" matches nothing.
      *
      * @param main value of the setting
      * @param values the map
@@ -270,16 +308,17 @@ class MainTypeEncodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            Any(2)      | two=258 | 0102
-            Fixed       | two=258 | 0201
             Header      | kind=1  | 0100
             Plain       | x=5     | 05000000
             """)
     void needsNoIdentifier(String main, String values, String expected) {
-        assertEquals(expected + " | ", Message.encode(codec(main, """
+        WsgdCodec codec = codec(main, """
                 struct Header { uint8 kind; uint8 other; } struct Plain { uint32{byte_order=little_endian} x; }
                 switch Any { case 1 : uint16 one; case 2 : uint16 two; } alias Fixed Any(2){byte_order=little_endian};
-                """), values));
+                """);
+        assertEquals(expected + " | ", Message.encode(codec, values));
+        assertEquals(expected + " | UNUSED_KEY @id@-", Message.encode(codec, "@id=1, " + values));
+        assertEquals(values.split("=")[0], Message.decode(codec, expected).split("=")[0]);
     }
 
     /**
@@ -291,18 +330,21 @@ class MainTypeEncodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            Any(3)        | switch Any { case 1 : uint8 a; }                  | NO_MATCHING_CASE -
-            Any(kind + 1) | switch Any { case 1 : uint8 kind; }               | NO_MATCHING_CASE kind
+            Any(3)        | switch Any { case 3 : Header h; }                 | IDENTIFIER_REQUIRED @id
+            Any(1 + 2)    | switch Any { default : Header h; }                | IDENTIFIER_REQUIRED @id
+            Any           | switch_expr Any { case (1 == 1) : Header h; }     | IDENTIFIER_REQUIRED @id
+            Any(kind + 1) | switch Any { case 1 : uint8 kind; }               | NO_MATCHING_CASE @id
             Any(data)     | switch Any { case 1 : uint8 kind; }               | UNSUPPORTED_CONSTRUCT -
-            Any(kind)     | switch Any { case "a" : uint8 kind; }             | EVALUATION_FAILED kind
-            Any           | switch_expr Any { case (kind == 2) : uint8 kind; } | NO_MATCHING_CASE kind
+            Any(kind)     | switch Any { case "a" : uint8 kind; }             | EVALUATION_FAILED -
+            Any           | switch_expr Any { case (kind == 2) : uint8 kind; } | NO_MATCHING_CASE @id
             Body          | struct Body { uint8 kind; move_position_bits 1; } | UNSUPPORTED_CONSTRUCT -
             Body          | struct Body { uint8[kind] kind; }                 | UNSUPPORTED_CONSTRUCT kind
             Body          | struct Body { uint4 kind; }                       | LENGTH_INCONSISTENT -
             """)
     void refusesWhatItCannotEncode(String main, String definitions, String expected) {
         assertEquals(expected, failure(
-                codec(main, "struct Header { uint8 kind; raw(1) data; } " + definitions), "kind=1"));
+                codec(main, "struct Header { uint8 kind; raw(1) data; } " + definitions), 
+                (main.startsWith("Any") ? "@id=1, " : "") + "kind=1"));
     }
 
     /** The bits that complete the last byte count: a header can end inside it. */
@@ -362,9 +404,9 @@ class MainTypeEncodingTest {
                 switch Answer { case 1 : uint8 kind; int8 warmth; }
                 """, CodecOptions.defaults());
         ByteBuffer buffer = ByteBuffer.allocate(5);
-        assertEquals(2, codec.encode(Message.values("kind=1, warmth=-1"), buffer, MessageDirection.FROM)
+        assertEquals(2, codec.encode(Message.values("@id=1, kind=1, warmth=-1"), buffer, MessageDirection.FROM)
                 .writtenBytes());
-        assertEquals(3, codec.encode(Message.values("kind=1, wanted=2"), buffer, MessageDirection.TO)
+        assertEquals(3, codec.encode(Message.values("@id=1, wanted=2"), buffer, MessageDirection.TO)
                 .writtenBytes());
         assertEquals(Message.bytes("01 ff 01 00 02"), buffer.flip());
         assertEquals("DIRECTION_REQUIRED -", failure(codec, "kind=1"));

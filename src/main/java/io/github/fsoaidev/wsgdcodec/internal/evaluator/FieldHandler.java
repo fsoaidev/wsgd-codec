@@ -94,6 +94,15 @@ public interface FieldHandler {
         throw new IllegalStateException("there is no message");
     }
 
+    /**
+     * Without any message, tells what precedes the current place and has no fixed size.
+     *
+     * @return a text that is the same for the same contents; empty if every size is known
+     */
+    default String texts() {
+        return "";
+    }
+
     /** Notes that the last iteration of a loop went past the size of this loop (AMB-50). */
     default void loopSizeExceeded() {
         // Only what the caller sees must tell it.

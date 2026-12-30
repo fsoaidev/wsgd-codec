@@ -112,19 +112,22 @@ static List<String> decode(Path protocolFile, String hexadecimal) {
 Result for the message `01 05 00 eb ff ff`:
 
 ```text
+@id = climate
 header.kind = climate
 header.sensor = 5
 temperature = 23.5
 humidity = null
 ```
 
-The two bytes `00 eb` are 235, multiplied by 0.1. The humidity is `null` because
+The key `@id` names the message, whatever its content: it holds the field of the header that
+chooses this content, here `kind`. The two bytes `00 eb` are 235, multiplied by 0.1. The humidity is `null` because
 its two bytes hold the value 65535, which means "not provided" (`ns`).
 
 Result for `02 05 03 00`, whose door sensor is unusual and which is one byte too
 long:
 
 ```text
+@id = door
 header.kind = door
 header.sensor = 5
 open = true
@@ -158,8 +161,9 @@ static List<String> encode(Path protocolFile, Map<String, ?> values) {
 }
 ```
 
-The keys and the types are those that decoding gives. Result for the map
-`{header.kind=climate, header.sensor=5, temperature=23.5}`:
+The keys and the types are those that decoding gives. The key `@id` chooses the message, and
+the library also writes it in the header. Result for the map
+`{@id=climate, header.sensor=5, temperature=23.5}`:
 
 ```text
 01 05 00 eb ff ff
@@ -168,15 +172,16 @@ The keys and the types are those that decoding gives. Result for the map
 This is the first message of the previous section, to the byte. The humidity is not in
 the map, so its no-statement value is written. A field without such a value is written
 as 0. A mistake in a key gives a warning, as in
-`{header.kind=climate, header.sensor=5, temprature=23.5}`:
+`{@id=climate, header.sensor=5, temprature=23.5}`:
 
 ```text
 01 05 00 00 ff ff
 WARNING UNUSED_KEY temprature: the key 'temprature' matches no field of the message
 ```
 
-The library never guesses which message to write. Without `header.kind`, the result is
-`IDENTIFIER_REQUIRED header.kind: the map does not give the message identifier`.
+The library never guesses which message to write. Without `@id`, the result is
+`IDENTIFIER_REQUIRED @id: the map does not give the message identifier`. A decoded map can be
+encoded as it is: it also has `header.kind`, which must then hold the same identifier.
 
 If the description has a `MSG_TOTAL_LENGTH`, the length is computed: leave it out of the
 map.

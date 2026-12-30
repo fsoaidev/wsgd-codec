@@ -367,11 +367,10 @@ class ConditionTest {
                 if (global.count == 2 && global.list[1] == 7) { uint8 count; } if (count == 5) { uint8 last; } }
                 """, CodecOptions.defaults());
         for (int time = 0; time < 2; time++) {
-            assertEquals("h.kind=1, count=5, last=6", Message.decode(codec, "01 05 06"));
+            assertEquals("@id=1, h.kind=1, count=5, last=6", Message.decode(codec, "01 05 06"));
         }
-        // The identifier depends on more than the header: this version cannot choose the message.
-        assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT, assertThrows(EncodeException.class,
-                () -> Message.encode(codec, "h.kind=1")).code());
+        // Global data are not fields: a single one chooses, with their first value (ADR 0032).
+        assertEquals("010506 | ", Message.encode(codec, "@id=1, count=5, last=6"));
     }
 
     /** Global data work when encoding too, inside a content. A value that is not handled stops only its readers. */
@@ -448,7 +447,7 @@ class ConditionTest {
     }
 
     /**
-     * The identifier can be calculated from the header, or come from several fields.
+     * The identifier is the field itself, even if the choice is calculated from it. It is a single field (ADR 0032).
      *
      * @param main value of the setting
      * @param values the map
@@ -456,17 +455,16 @@ class ConditionTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            Any(kind & 0x0f)       | a.kind=0x11, a.sub=2, one=3 | 110203
-            Any(kind & 0x0f)       | b.kind=34, b.sub=2, two=3   | 22020003
-            Any(kind & 0x0f)       | b.sub=2, two=3              | IDENTIFIER_REQUIRED a.kind
-            Any(kind & 0x0f)       | a.kind=2, a.sub=2           | IDENTIFIER_REQUIRED b.kind
-            Any(kind & 0x0f)       | a.kind=5, a.sub=2           | NO_MATCHING_CASE a.kind
-            Any(kind * 8 + sub)    | b.kind=0, b.sub=2, two=3    | 00020003
-            Any(kind * 8 + sub)    | b.kind=0, two=3             | IDENTIFIER_REQUIRED a.kind
-            Rule                   | a.kind=1, a.sub=2, one=3    | 010203
-            Rule                   | b.kind=1, b.sub=9, two=3    | 01090003
-            Rule                   | b.kind=7, b.sub=2, two=3    | 07020003
-            Rule                   | b.kind=1, b.sub=2, two=3    | IDENTIFIER_REQUIRED a.kind
+            Any(kind & 0x0f)       | @id=17, a.sub=2, one=3      | 110203
+            Any(kind & 0x0f)       | @id=34, b.kind=34, b.sub=2, two=3 | 22020003
+            Any(kind & 0x0f)       | b.kind=34, two=3            | IDENTIFIER_REQUIRED @id
+            Any(kind & 0x0f)       | @id=18, b.kind=2            | IDENTIFIER_REQUIRED b.kind
+            Any(kind & 0x0f)       | @id=5                       | NO_MATCHING_CASE @id
+            Any(kind + kind)       | @id=1, b.sub=2, two=3       | 01020003
+            Any(kind * 8 + sub)    | @id=0, b.sub=2, two=3       | UNSUPPORTED_CONSTRUCT -
+            One                    | @id=1, a.sub=2, one=3       | 010203
+            One                    | @id=7, b.sub=2, two=3       | 07020003
+            Two                    | @id=1, a.sub=2, one=3       | UNSUPPORTED_CONSTRUCT -
             """)
     void choosesTheMessage(String main, String values, String expected) {
         WsgdCodec codec = Message.load("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\nMSG_MAIN_TYPE " + main + """
@@ -474,9 +472,12 @@ class ConditionTest {
                 PROTO_TYPE_DEFINITIONS byte_order big_endian;
                 struct Header { uint8 kind; uint8 sub; }
                 switch Any { case 1 : Header a; uint8 one; case 2 : Header b; uint16 two; }
-                switch_expr Rule { case (kind == 1 && sub == 2) : Header a; uint8 one; default : Header b; uint16 two; }
+                switch_expr One { case (kind == 1 && kind < 5) : Header a; uint8 one; default : Header b; uint16 two; }
+                switch_expr Two { case (kind == 1 && sub == 2) : Header a; uint8 one; default : Header b; uint16 two; }
                 """, CodecOptions.defaults());
-        assertEquals(expected, encodeOrFail(codec, values.replace("0x11", "17")));
+        assertEquals(expected, encodeOrFail(codec, values));
+        // Two fields choose together: neither of them names the message.
+        assertEquals(!expected.startsWith("UNSUPPORTED"), Message.decode(codec, "01 02 00 03").startsWith("@id=1, "));
     }
 
     /**
@@ -488,21 +489,20 @@ class ConditionTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            if (n) { uint8 pad; } uint8 kind;       | h.kind=1, one=3                             | 000103
-            if (n) { uint8 pad; } uint8 kind;       | h.n=1, h.pad=9, h.kind=1, one=3             | 01090103
-            if (n) { uint8 pad; } uint8 kind;       | head.n=1, head.pad=9, head.kind=2, two=3    | 0109020003
-            if (n) { uint8 pad; } uint8 kind;       | h.kind=2, two=3                 | IDENTIFIER_REQUIRED head.kind
-            if (n) { uint8 pad; } uint8 kind;       | h.n=1, one=3                    | IDENTIFIER_REQUIRED h.kind
-            if (n) { uint8 pad; } uint8 kind;       | h.kind=7                        | NO_MATCHING_CASE h.kind
-            if (n) { uint8 pad; } uint8 kind;       | h.kind=1, head.kind=2           | IDENTIFIER_REQUIRED -
-            if (n) { string s; } uint8 kind;        | h.n=1, h.s='A', h.kind=1, one=3             | 0141000103
-            switch (n) { case 1 : uint8 pad; case 2 : } uint8 kind; | h.n=2, h.kind=1, one=3      | 020103
-            if (n == 9) { } else { uint8 kind; }    | h.kind=1, one=3                             | 000103
-            if (n == 5) { uint8 kind; }             | h.n=5, h.kind=1, one=3                      | 050103
-            if (n == 5) { uint8 kind; }             | h.kind=1, one=3                 | IDENTIFIER_REQUIRED -
-            if (n) { uint8 pad; } uint8 kind; uint8 kind; | h.kind=9, h.kind#2=1, one=3           | 00090103
-            switch (n) { default : } uint8 kind; uint8 kind; | h.kind=9, h.kind#2=1, one=3        | 00090103
-            uint8 kind; uint8 kind;                 | h.kind=9, h.kind#2=1, one=3                 | 00090103
+            if (n) { uint8 pad; } uint8 kind;       | @id=1, one=3                                | 000103
+            if (n) { uint8 pad; } uint8 kind;       | @id=1, h.n=1, h.pad=9, h.kind=1, one=3      | 01090103
+            if (n) { uint8 pad; } uint8 kind;       | @id=2, head.n=1, head.pad=9, two=3          | 0109020003
+            if (n) { uint8 pad; } uint8 kind;       | @id=2, head.kind=1, two=3       | IDENTIFIER_REQUIRED head.kind
+            if (n) { uint8 pad; } uint8 kind;       | h.n=1, h.kind=1, one=3          | IDENTIFIER_REQUIRED @id
+            if (n) { uint8 pad; } uint8 kind;       | @id=7                           | NO_MATCHING_CASE @id
+            if (n) { string s; } uint8 kind;        | @id=1, h.n=1, h.s='A', one=3                | 0141000103
+            switch (n) { case 1 : uint8 pad; case 2 : } uint8 kind; | @id=1, h.n=2, one=3         | 020103
+            if (n == 9) { } else { uint8 kind; }    | @id=1, one=3                                | 000103
+            if (n == 5) { uint8 kind; }             | @id=1, h.n=5, one=3                         | 050103
+            if (n == 5) { uint8 kind; }             | @id=1, one=3                    | IDENTIFIER_REQUIRED @id
+            if (n) { uint8 pad; } uint8 kind; uint8 kind; | @id=1, h.kind=9, one=3           | 00090103
+            switch (n) { default : } uint8 kind; uint8 kind; | @id=1, h.kind=9, one=3        | 00090103
+            uint8 kind; uint8 kind;                 | @id=1, h.kind=9, one=3                 | 00090103
             """)
     void findsTheIdentifierAfterACondition(String header, String values, String expected) {
         WsgdCodec codec = Message.load("""
@@ -532,8 +532,8 @@ class ConditionTest {
                 switch Any { case 1 : byte_order little_endian; Header h; case 2 : Header h; }
                 """, CodecOptions.defaults());
         // The header alone is read with n = 256, so without a pad: the identifier is the byte that follows n.
-        assertEquals("IDENTIFIER_REQUIRED -", encodeOrFail(codec, "h.n=1, h.pad=2, h.kind=1"));
-        assertEquals("01000101", encodeOrFail(codec, "h.n=1, h.pad=1, h.kind=1"));
+        assertEquals("IDENTIFIER_REQUIRED @id", encodeOrFail(codec, "@id=1, h.n=1, h.pad=2"));
+        assertEquals("01000101", encodeOrFail(codec, "@id=1, h.n=1, h.pad=1"));
     }
 
     /** Fields that only look like those of the header are not enough: their condition is another one. */
@@ -543,8 +543,8 @@ class ConditionTest {
         WsgdCodec codec = Message.load("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\nMSG_MAIN_TYPE Any(kind)\n"
                 + "PROTO_TYPE_DEFINITIONS struct Header { " + fields + " } switch Any { case 1 : " + fields + " }",
                 CodecOptions.defaults());
-        assertEquals("n=0, kind=1", Message.decode(codec, "00 01"));
-        assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(codec, "kind=1"));
+        assertEquals("@id=1, n=0, kind=1", Message.decode(codec, "00 01"));
+        assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(codec, "@id=1, kind=1"));
     }
 
     /** The total length after a condition is read, but this version does not write it (ADR 0030). */
@@ -583,7 +583,8 @@ class ConditionTest {
                 + "PROTO_TYPE_DEFINITIONS byte_order big_endian; struct Header { " + header
                 + " } switch Any { case 1 : Header h; }", CodecOptions.defaults());
         var values = codec.decode(Message.bytes(message)).values();
-        assertTrue(values.keySet().stream().allMatch(key -> key.startsWith("h.")), values.toString());
+        assertTrue(values.keySet().stream().allMatch(
+                key -> key.startsWith("h.") || key.equals("@id")), values.toString());
         assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT,
                 assertThrows(EncodeException.class, () -> Message.encode(codec, values)).code());
     }
@@ -600,9 +601,9 @@ class ConditionTest {
                 struct Header { uint8 kind; uint8 size; if (kind == 2) { string word; } }
                 switch Any { case 1 : Header h; uint8 a; default : Header h; uint8 b; }
                 """, CodecOptions.defaults());
-        assertEquals("010305 | ", Message.encode(codec, "h.kind=1, a=5"));
-        assertEquals("0205410007 | ", Message.encode(codec, "h.kind=2, h.word='A', b=7"));
-        assertEquals("h.kind=2, h.size=5, h.word='A', b=7", Message.decode(codec, "02 05 41 00 07"));
+        assertEquals("010305 | ", Message.encode(codec, "@id=1, a=5"));
+        assertEquals("0205410007 | ", Message.encode(codec, "@id=2, h.word='A', b=7"));
+        assertEquals("@id=2, h.kind=2, h.size=5, h.word='A', b=7", Message.decode(codec, "02 05 41 00 07"));
     }
 
     /** A message that a reader could not start is refused: its header needs more than the content holds. */

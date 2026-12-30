@@ -20,6 +20,7 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
@@ -97,19 +98,31 @@ final class FieldFinder implements FieldHandler {
     private final Map<Integer, FieldPlace.Field> found = new HashMap<>();
 
     /**
-     * Prepares a search.
+     * Prepares a search in the header.
      *
      * @param description what the messages of the description share
      * @param wanted tells each field wanted. If several fields suit, the last one is kept
-     * @param last places after which nothing is searched, or empty to go through everything
-     * @param order byte order in effect at the first byte
+     */
+    FieldFinder(PreparedDescription description, List<Predicate<FieldPlace.Field>> wanted) {
+        this.wanted = List.copyOf(wanted);
+        this.last = List.of();
+        this.walker = new ContentWalker(description, this);
+    }
+
+    /**
+     * Prepares a search in the main type.
+     *
+     * @param description what the messages of the description share
+     * @param wanted tells each field wanted, by its place
+     * @param last these places, after which nothing is searched
+     * @param headerOrders commands of the header that change the byte order
      */
     FieldFinder(
             PreparedDescription description, List<Predicate<FieldPlace.Field>> wanted, List<FieldPlace> last,
-            ByteOrder order) {
+            List<OrderChange> headerOrders) {
         this.wanted = List.copyOf(wanted);
         this.last = List.copyOf(last);
-        this.walker = new ContentWalker(description, this, order);
+        this.walker = new ContentWalker(description, this, headerOrders);
     }
 
     /**
@@ -277,6 +290,26 @@ final class FieldFinder implements FieldHandler {
     @Override
     public boolean hasMessage() {
         return false;
+    }
+
+    /**
+     * Number of bits since the last text without a fixed size.
+     *
+     * @return the number
+     */
+    @Override
+    public long position() {
+        return bits;
+    }
+
+    /**
+     * Gives what has no fixed size.
+     *
+     * @return its description, as {@link FieldPlace} holds it
+     */
+    @Override
+    public String texts() {
+        return texts.toString();
     }
 
     /**

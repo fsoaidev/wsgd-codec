@@ -31,7 +31,8 @@ import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.Test;
 
 /**
- * Decodes then encodes generated messages of generated descriptions, and gets the same bytes (FR-ENC-004, FR-ENC-020).
+ * Decodes then encodes generated messages of generated descriptions, and gets the same bytes (FR-ENC-004, FR-ENC-020,
+ * FR-MAP-009).
  *
  * <p>The generator writes the messages itself, without the library: each kind of field comes with bytes that meet the
  * conditions of the construct matrix.
@@ -97,10 +98,11 @@ class RoundTripPropertyTest {
      *
      * @param settings settings of the length
      * @param order byte order outside the types
+     * @param change command that ends the header, or an empty text (ADR 0006)
      * @param content content after the header
      * @param message the message in hexadecimal
      */
-    private record Sample(String settings, String order, String content, String message) {
+    private record Sample(String settings, String order, String change, String content, String message) {
     }
 
     /**
@@ -261,22 +263,26 @@ class RoundTripPropertyTest {
         int size = 3 + message.length() / 2 - added;
         String field = hex(4, isLittle ? Short.reverseBytes((short) size) & 0xffff : size);
         return new Sample("MSG_TOTAL_LENGTH size " + (added < 0 ? "- " + -added : "+ " + added),
-                isLittle ? "little_endian" : "big_endian", content.toString(), any(random, 1) + field + message);
+                isLittle ? "little_endian" : "big_endian",
+                List.of("", "byte_order little_endian; ", "byte_order big_endian; ").get(random.nextInt(3)),
+                content.toString(), any(random, 1) + field + message);
     }
 
-    /** The bytes come back, whether the map holds the length or not. */
+    /** The bytes come back, whether the map holds the length and the field of the identifier or not. */
     @Test
     void givesTheSameBytes() {
         PropertyRunner.forAll(RoundTripPropertyTest::sample, sample -> {
             WsgdCodec codec = Message.load("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\n" + sample.settings()
-                    + "\nMSG_MAIN_TYPE Body\nPROTO_TYPE_DEFINITIONS byte_order " + sample.order() + ";\n" + TYPES
-                    + "struct Header { uint8 kind; uint16 size; } struct Body { Header header; " + sample.content()
-                    + "}", CodecOptions.defaults());
+                    + "\nMSG_MAIN_TYPE Any(kind)\nPROTO_TYPE_DEFINITIONS byte_order " + sample.order() + ";\n" + TYPES
+                    + "struct Header { uint8 kind; uint16 size; " + sample.change()
+                    + "} switch Any { default : Header header; "
+                    + sample.content() + "}", CodecOptions.defaults());
             DecodeResult decoded = codec.decode(Message.bytes(sample.message()));
             assertEquals("", Message.show(decoded.diagnostics()));
             assertEquals(sample.message() + " | ", Message.encode(codec, decoded.values()));
             Map<String, Object> values = new HashMap<>(decoded.values());
             values.remove("header.size");
+            values.remove("header.kind");
             assertEquals(sample.message() + " | ", Message.encode(codec, values));
         });
     }

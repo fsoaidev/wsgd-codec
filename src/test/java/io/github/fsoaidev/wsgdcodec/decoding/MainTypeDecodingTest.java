@@ -77,11 +77,11 @@ class MainTypeDecodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            01 00 00 eb | `header.kind='climate', header.size=0, warmth=23.5d | `
-            02 00 01 | `header.kind='door', header.size=0, open=true | `
-            05 00 07 | `header.kind=5, header.size=0, rest=7 | UNKNOWN_ENUM_VALUE header.kind@0`
-            04 00 | ` | REMAINING_BYTES@0`
-            06 00 | ` | NO_MATCHING_CASE@0, REMAINING_BYTES@0`
+            01 00 00 eb | `@id='climate', header.kind='climate', header.size=0, warmth=23.5d | `
+            02 00 01 | `@id='door', header.kind='door', header.size=0, open=true | `
+            05 00 07 | `@id=5, header.kind=5, header.size=0, rest=7 | UNKNOWN_ENUM_VALUE header.kind@0`
+            04 00 | `@id=4 | REMAINING_BYTES@0`
+            06 00 | `@id=6 | NO_MATCHING_CASE@0, REMAINING_BYTES@0`
             """)
     void choosesTheContent(String message, String expected) {
         assertEquals(expected, Message.show(codec("Report(kind)", "", GREENHOUSE).decode(Message.bytes(message))));
@@ -106,27 +106,28 @@ class MainTypeDecodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            uint8 kind; | 10 | case 0x10 : uint8 a; | a=16
-            int8 kind; | fe | case 254 : uint8 a; case -2 : uint8 b; | b=254
-            uint8 kind; | 02 | case 2 : uint8 a; case 2 : uint8 b; | a=2
-            uint8 kind; | 02 | default : uint8 a; case 2 : uint8 b; | b=2
-            uint8 kind; | 03 | default : uint8 a; case 2 : uint8 b; | a=3
-            uint8{q=2} kind; | 02 | case 2 : uint8 a; case 4 : uint8 b; | b=2
-            uint8{q=0.5} kind; | 04 | case 2 : uint8 a; case 4 : uint8 b; | a=4
-            uint8{q=0.5} kind; | 03 | case 1 : uint8 a; case 2 : uint8 b; default : uint8 c; | c=3
-            uint8{q=2:ns=2} kind; | 02 | case 2 : uint8 a; case 4 : uint8 b; | a=2
-            bool8 kind; | 02 | case 2 : uint8 a; case 1 : uint8 b; | a=2
-            bool8 kind; | 00 | case 0 : uint8 a; case 1 : uint8 b; | a=0
-            char kind; | 41 | case 0x42 : uint8 a; case 0x41 : uint8 b; | b=65
-            string(2) kind; | 41 42 | case "A" : uint16 a; case "AB" : uint16 b; | b=16706
-            float32 kind; | 40 00 00 00 | case 2 : uint32 a; | a=1073741824
-            float64 kind; | 43 e0 00 00 00 00 00 00 | case 0x7fffffffffffffff : uint8 a; default : uint8 b; | b=67
-            float32 kind; | 7f 80 00 00 | case 2 : uint32 a; default : uint32 b; | b=2139095040
-            uint8[2] kind; | 01 02 | case 2 : uint16 a; | a=258
-            struct { uint8 kind; }[2] rows; | 01 02 | case 2 : uint16 a; | a=258
-            uint8 kind; struct { uint8 kind; } last; | 01 02 | case 2 : uint16 a; | a=258
-            uint8 kind; uint8 kind; | 01 02 | case 2 : uint16 a; | a=258
-            uint8 kind; uint8 mankind; | 01 02 | case 1 : uint16 a; case 2 : uint16 b; | a=258
+            uint8 kind; | 10 | case 0x10 : uint8 a; | @id=16, a=16
+            int8 kind; | fe | case 254 : uint8 a; case -2 : uint8 b; | @id=-2, b=254
+            uint8 kind; | 02 | case 2 : uint8 a; case 2 : uint8 b; | @id=2, a=2
+            uint8 kind; | 02 | default : uint8 a; case 2 : uint8 b; | @id=2, b=2
+            uint8 kind; | 03 | default : uint8 a; case 2 : uint8 b; | @id=3, a=3
+            uint8{q=2} kind; | 02 | case 2 : uint8 a; case 4 : uint8 b; | @id=4, b=2
+            uint8{q=0.5} kind; | 04 | case 2 : uint8 a; case 4 : uint8 b; | @id=2.0d, a=4
+            uint8{q=0.5} kind; | 03 | case 1 : uint8 a; case 2 : uint8 b; default : uint8 c; | @id=1.5d, c=3
+            uint8{q=2:ns=2} kind; | 02 | case 2 : uint8 a; case 4 : uint8 b; | @id=null, a=2
+            bool8 kind; | 02 | case 2 : uint8 a; case 1 : uint8 b; | @id=true, a=2
+            bool8 kind; | 00 | case 0 : uint8 a; case 1 : uint8 b; | @id=false, a=0
+            char kind; | 41 | case 0x42 : uint8 a; case 0x41 : uint8 b; | @id=65, b=65
+            string(2) kind; | 41 42 | case "A" : uint16 a; case "AB" : uint16 b; | @id='AB', b=16706
+            float32 kind; | 40 00 00 00 | case 2 : uint32 a; | @id=2.0d, a=1073741824
+            float64 kind; | 43 e0 00 00 00 00 00 00 | case 0x7fffffffffffffff : uint8 a; default : uint8 b; \
+            | @id=9.223372036854776E18d, b=67
+            float32 kind; | 7f 80 00 00 | case 2 : uint32 a; default : uint32 b; | @id=Infinityd, b=2139095040
+            uint8[2] kind; | 01 02 | case 2 : uint16 a; | @id=2, a=258
+            struct { uint8 kind; }[2] rows; | 01 02 | case 2 : uint16 a; | @id=2, a=258
+            uint8 kind; struct { uint8 kind; } last; | 01 02 | case 2 : uint16 a; | @id=2, a=258
+            uint8 kind; uint8 kind; | 01 02 | case 2 : uint16 a; | @id=2, a=258
+            uint8 kind; uint8 mankind; | 01 02 | case 1 : uint16 a; case 2 : uint16 b; | @id=1, a=258
             """)
     void comparesValues(String field, String message, String cases, String expected) {
         String name = field.startsWith("uint8[2]") ? "kind[1]" : "kind";
@@ -142,13 +143,13 @@ class MainTypeDecodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            Any(first.kind) | one=258
+            Any(first.kind) | @id=1, one=258
             Any(2) | two=258
             Any(2.0) | two=258
             Any(Kind::two) | two=258
             Any("word") | three=258
             Fixed | two=258
-            Turned(first.kind) | one=513
+            Turned(first.kind) | @id=1, one=513
             """)
     void acceptsSeveralForms(String main, String expected) {
         WsgdCodec codec = codec(main, "", """
@@ -232,13 +233,13 @@ class MainTypeDecodingTest {
         WsgdCodec codec = codec(main, "", "byte_order big_endian; const uint8 Limits::one = 1;"
                 + " struct Header { uint8 kind; } switch Any { " + cases + " }");
         assertEquals(0, codec.loadDiagnostics().warningCount());
-        assertEquals("a=1", Message.decode(codec, "01"));
+        assertEquals(main.contains("kind") ? "@id=1, a=1" : "a=1", Message.decode(codec, "01"));
     }
 
     /** A case that must be calculated has no effect after the one that matches. */
     @Test
     void ignoresLaterCases() {
-        assertEquals("a=1", Message.decode(codec("Any(kind)", "", """
+        assertEquals("@id=1, a=1", Message.decode(codec("Any(kind)", "", """
                 byte_order big_endian; const uint8 Limits::two = to_integer("2");
                 struct Header { uint8 kind; }
                 switch Any { case 1 : uint8 a; case Limits::two : uint8 b; case Limits::two : uint8 c; }
@@ -253,10 +254,10 @@ class MainTypeDecodingTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
-            01 | `a=1 | `
-            02 | `b=2 | `
-            0a | `c=10 | `
-            09 | ` | NO_MATCHING_CASE@0, REMAINING_BYTES@0`
+            01 | `@id=1, a=1 | `
+            02 | `@id=2, b=2 | `
+            0a | `@id=10, c=10 | `
+            09 | `@id=9 | NO_MATCHING_CASE@0, REMAINING_BYTES@0`
             """)
     void choosesByConditions(String message, String expected) {
         assertEquals(expected, Message.show(codec("Any", "", "byte_order big_endian; struct Header { uint8 kind; }"
@@ -277,9 +278,9 @@ class MainTypeDecodingTest {
                 switch Request { case 1 : uint8 kind; uint8 wanted; }
                 switch Answer { case 1 : uint8 kind; int8 warmth; }
                 """, CodecOptions.defaults());
-        assertEquals("kind=1, warmth=-1",
+        assertEquals("@id=1, kind=1, warmth=-1",
                 Message.show(codec.decode(Message.bytes("01 ff"), MessageDirection.FROM).values()));
-        assertEquals("kind=1, wanted=255",
+        assertEquals("@id=1, kind=1, wanted=255",
                 Message.show(codec.decode(Message.bytes("01 ff"), MessageDirection.TO).values()));
     }
 
@@ -302,7 +303,8 @@ class MainTypeDecodingTest {
     void takesTheEndFromTheTotalLength(String length, String first, String second) {
         WsgdCodec codec = codec("Report(kind)", "MSG_TOTAL_LENGTH " + length + "\n", GREENHOUSE);
         ByteBuffer buffer = Message.bytes("01 " + first + " 00 eb  02 " + second + " 01");
-        assertEquals("header.kind='climate', header.size=" + Integer.parseInt(first) + ", warmth=23.5d | ",
+        assertEquals("@id='climate', header.kind='climate', header.size="
+                + Integer.parseInt(first) + ", warmth=23.5d | ",
                 Message.show(codec.decode(buffer)));
         assertEquals(4, buffer.position());
         if (length.endsWith("4")) {
@@ -311,7 +313,7 @@ class MainTypeDecodingTest {
                     assertThrows(DecodeException.class, () -> codec.decode(buffer)).code());
             assertEquals(4, buffer.position());
         } else {
-            assertEquals("header.kind='door', header.size=" + Integer.parseInt(second) + ", open=true | ",
+            assertEquals("@id='door', header.kind='door', header.size=" + Integer.parseInt(second) + ", open=true | ",
                     Message.show(codec.decode(buffer)));
             assertEquals(7, buffer.position());
         }

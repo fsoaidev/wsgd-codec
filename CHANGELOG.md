@@ -19,7 +19,8 @@ from one minor version to the next.
   decide how many iterations there are, and the size of a loop must be in the map.
 - Diagnostic code `LOOP_SIZE_EXCEEDED`.
 - Global data, which start again with each message.
-- An identifier of the message calculated by an expression on the header, or placed after a
+- The reserved key `@id`, which names the message: see the incompatible changes. The choice of
+  the content can use an expression on the identifier, and the identifier can come after a
   condition or a loop.
 - A content that depends on the total length needs this length in the map when encoding.
   Without it the code is `LENGTH_REQUIRED`, and with a wrong one `BRANCH_CHANGED_BY_LENGTH`.
@@ -35,7 +36,18 @@ from one minor version to the next.
 
 ### Changed
 
-**Incompatible changes.** The descriptions were compared with WSGD in Wireshark, and the
+**Incompatible changes.** The key `@id` names the message, whatever its content:
+
+- When encoding, the map gives the message identifier with the key `@id` only. The key of its
+  field, such as `header.kind`, does not choose the message any more: replace it with `@id`.
+  Without `@id` the code is `IDENTIFIER_REQUIRED`, also if this other key holds another
+  identifier.
+- When decoding, the map starts with `@id`, and still has the key of the field. A decoded map
+  can be encoded as it is, except if the identifier is equal to its no-statement value.
+- A message whose content is chosen by several fields of the header, or by none, is decoded
+  without `@id`, and cannot be encoded.
+
+The descriptions were compared with WSGD in Wireshark, and the
 library now does as WSGD:
 
 - The priorities of the operators are not those of the C language: each operator has its own
@@ -47,7 +59,9 @@ library now does as WSGD:
 - Without any `byte_order`, a message is little endian, no longer big endian. Write
   `byte_order big_endian;` at the start of the header to keep the values. The diagnostic
   `BYTE_ORDER_NOT_STATED` now comes only if the order matters, at the first field concerned.
-- The order that the header leaves applies when the main type starts, no longer the first one.
+- The byte order set by the header still applies after it, whatever the content. It ended with
+  the header before, if the content did not hold it. As before, a command `byte_order` never
+  applies to a field that precedes it, in the header too.
 - A `char` is an integer from -128 to 127, in the map as in expressions, no longer a text of
   one character. When encoding, a text is refused for it.
 - In an expression, a boolean has its raw value: 2 stays 2. The map still gives `true`.

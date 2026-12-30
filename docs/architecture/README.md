@@ -106,7 +106,8 @@ flowchart LR
 ```
 
 The header is read twice: first alone, to obtain the message identifier and the
-length, then as part of the main type. Only the second reading fills the map.
+length, then as part of the main type. The first reading gives only the key `@id`;
+the second one gives all the others.
 
 ## 5. Encoding
 
@@ -135,6 +136,7 @@ Today, only the total length is computed: its fields are reserved, then filled.
 | Grammars, inside `DescriptionParser` | [ADR 0010](../adr/0010-two-grammars.md) |
 | The decoder and the encoder walk the description at run time | [ADR 0011](../adr/0011-interpret-descriptions.md) |
 | Keys, inside `KeyBuilder` | [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
+| Message identifier, steps `selectMainType` and `checkHeader` | [ADR 0032](../adr/0032-reserved-identifier-key.md) |
 | Default value, step `chooseValue` | [ADR 0016](../adr/0016-default-value-zero.md) |
 | Expressions, inside `ExpressionEvaluator` | [ADR 0028](../adr/0028-expressions.md) |
 | Constants, between the loader and the engine | [ADR 0029](../adr/0029-constants-at-load.md) |

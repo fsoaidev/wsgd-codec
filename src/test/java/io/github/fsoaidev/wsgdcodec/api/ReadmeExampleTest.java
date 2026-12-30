@@ -127,7 +127,7 @@ class ReadmeExampleTest {
         Path file = folder.resolve("greenhouse.wsgd");
         String readme = Files.readString(Path.of("README.md")).replaceAll("\\s+", " ");
         Map<String, Object> values = new LinkedHashMap<>();
-        values.put("header.kind", "climate");
+        values.put("@id", "climate");
         values.put("header.sensor", 5);
         values.put("temperature", 23.5);
         assertEquals(true, readme.contains("`" + values + "`"), values::toString);
@@ -137,7 +137,7 @@ class ReadmeExampleTest {
         assertEquals(true, readme.contains("`" + values + "`"), values::toString);
         assertEquals(blocks.get(9).lines().toList(), encode(file, values));
 
-        values.remove("header.kind");
+        values.remove("@id");
         String error = encode(file, values).getFirst();
         assertEquals(true, readme.contains("`" + error + "`"), error);
     }

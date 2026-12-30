@@ -24,7 +24,6 @@ import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -69,25 +68,25 @@ class RoundTripFuzz {
         } catch (DecodeException _) {
             return;
         }
+        if (decoded.values().get("@id") instanceof Boolean) {
+            // Any number but 0 is true: another one than 1 can designate another message.
+            return;
+        }
         ByteBuffer buffer = ByteBuffer.allocate(1024);
         EncodeResult encoded;
         try {
             encoded = codec.encode(decoded.values(), buffer, direction);
         } catch (EncodeException e) {
-            // Without an offset, no message was chosen: the case that was decoded does not hold the identifier, and a
-            // key of the same name can have another type in another case.
-            check(ALLOWED.contains(e.code()) || e.bitOffset().isEmpty()
-                    || designatesAnother(codec, message, decoded.values(), direction),
-                    "a decoded map is refused: " + e);
+            check(ALLOWED.contains(e.code()), "a decoded map is refused: " + e);
+            // With an identifier, a decoded map always names its message.
+            check(e.code() != ErrorCode.IDENTIFIER_REQUIRED || decoded.values().get("@id") == null,
+                    "the identifier of a decoded map is refused: " + e);
             return;
         }
         if (encoded.writtenBytes() == 0) {
             return;
         }
         Map<String, Object> again = codec.decode(buffer.flip(), direction).values();
-        if (isAnotherMessage(message, buffer, decoded.values(), again)) {
-            return;
-        }
         List<DiagnosticCode> remarks = encoded.diagnostics().kept().stream().map(Diagnostic::code).toList();
         check(remarks.stream().noneMatch(UNEXPECTED::contains), "unexpected remark: " + remarks);
         // The length was wrong in the message, or its content has another size once it is written again.
@@ -96,63 +95,6 @@ class RoundTripFuzz {
             String after = show(again);
             check(before.equals(after), "the values change: " + before + " / " + after);
         }
-    }
-
-    /**
-     * Recognizes the only accepted difference: the case that was decoded does not hold the identifier, and one of its
-     * keys is the identifier of another case. The map designates this other message, and nothing in it tells so.
-     *
-     * @param message the first message
-     * @param buffer holds the second one, from its first byte
-     * @param before values of the first one
-     * @param after values of the second one
-     * @return true if the two have neither the same identifier nor the same keys
-     */
-    private static boolean isAnotherMessage(
-            byte[] message, ByteBuffer buffer, Map<String, Object> before, Map<String, Object> after) {
-        // The identifier is always at the start of the header, and has two bytes at most.
-        int compared = Math.min(2, Math.min(message.length, buffer.limit()));
-        boolean isSameStart = Arrays.equals(message, 0, compared, buffer.array(), 0, compared);
-        return !isSameStart && !before.keySet().equals(after.keySet());
-    }
-
-    /**
-     * Proves that the map designates another message, when its encoding fails: one of its entries is enough to choose
-     * a message that starts with other bytes.
-     *
-     * @param codec the codec
-     * @param message the first message
-     * @param values its values
-     * @param direction side that sends the message
-     * @return true if there is such an entry
-     */
-    private static boolean designatesAnother(
-            WsgdCodec codec, byte[] message, Map<String, Object> values, MessageDirection direction) {
-        try {
-            codec.encode(Map.of(), ByteBuffer.allocate(1024), direction);
-            // The map chooses nothing here: a refusal has another cause.
-            return false;
-        } catch (EncodeException e) {
-            if (e.code() != ErrorCode.IDENTIFIER_REQUIRED) {
-                return false;
-            }
-        }
-        for (Map.Entry<String, Object> entry : values.entrySet()) {
-            ByteBuffer buffer = ByteBuffer.allocate(1024);
-            int written;
-            try {
-                written = codec.encode(
-                        Collections.singletonMap(entry.getKey(), entry.getValue()), buffer, direction).writtenBytes();
-            } catch (EncodeException e) {
-                // What precedes the failure is written. If the content is too short for a header, this is all of it.
-                written = e.code() == ErrorCode.LENGTH_INCONSISTENT ? 1 : (int) e.bitOffset().orElse(0) / Byte.SIZE;
-            }
-            int compared = Math.min(2, Math.min(message.length, written));
-            if (!Arrays.equals(message, 0, compared, buffer.array(), 0, compared)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

@@ -32,6 +32,7 @@ package WsgdAllocation {
     satisfy valueMap.variablesInMap by project.codec.decoder;
     satisfy valueMap.variablesInMap by project.codec.evaluator;
     satisfy valueMap.documentedJavaTypes by project.codec.converter;
+    satisfy valueMap.identifierKey by project.codec.decoder;
 
     /* Decoding */
     satisfy decoding.decodeMessage by project.codec.decoder;
@@ -219,6 +220,7 @@ package WsgdAllocation {
     allocate runEncodeMessage.solvePendingLengths to project.codec.lengthSolver;
     allocate runEncodeMessage.patchLengths to project.codec.bits;
     allocate runEncodeMessage.checkConsistency to project.codec.evaluator;
+    allocate runEncodeMessage.checkHeader to project.codec.encoder;
     allocate runEncodeMessage.reportUnusedKeys to project.codec.encoder;
     allocate runEncodeMessage.commitPosition to project.codec.encoder;
     allocate runEncodeMessage.restorePosition to project.codec.encoder;

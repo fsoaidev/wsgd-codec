@@ -21,6 +21,7 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
@@ -53,6 +54,9 @@ final class LengthSolver {
     /** Values of the application. */
     private final Map<String, Object> values;
 
+    /** Bits of the message identifier in the content, if there is one. */
+    private final Optional<Long> identifier;
+
     /** Bits of each field. */
     private final long[] bits;
 
@@ -80,9 +84,12 @@ final class LengthSolver {
      * @param converter converts the values
      * @param plan the fields
      * @param values values by key
+     * @param identifier bits of the message identifier in the content, if there is one
      */
     LengthSolver(
-            PreparedDescription description, ValueWriter converter, LengthPlan plan, Map<String, Object> values) {
+            PreparedDescription description, ValueWriter converter, LengthPlan plan, Map<String, Object> values,
+            Optional<Long> identifier) {
+        this.identifier = identifier;
         this.description = description;
         this.converter = converter;
         this.plan = plan;
@@ -148,7 +155,8 @@ final class LengthSolver {
     private void take(int rank) {
         LengthPlan.LengthField field = plan.fields().get(rank);
         try {
-            bits[rank] = converter.bits(field.content().type(), values.get(field.content().key())).bits();
+            bits[rank] = field.isIdentifier() ? identifier.orElseThrow()
+                    : converter.bits(field.content().type(), values.get(field.content().key())).bits();
         } catch (CodecFailure failure) {
             throw CodecFailure.because(failure.code(), failure.getMessage()).key(key(rank)).build();
         }
@@ -323,9 +331,10 @@ final class LengthSolver {
      * Key of a field.
      *
      * @param rank rank of the field
-     * @return its key in the map
+     * @return the key of the map that gives it
      */
     private String key(int rank) {
-        return plan.fields().get(rank).content().key();
+        LengthPlan.LengthField field = plan.fields().get(rank);
+        return field.isIdentifier() ? ReservedKeys.IDENTIFIER : field.content().key();
     }
 }

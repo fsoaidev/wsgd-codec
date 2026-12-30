@@ -20,6 +20,7 @@ import io.github.fsoaidev.wsgdcodec.internal.bits.BitReader;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
@@ -27,8 +28,11 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ValueReader;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
+import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -66,18 +70,16 @@ final class HeaderCheck implements FieldHandler {
         this.reader = BitReader.of(message);
         this.description = description;
         this.fields = new ValueReader(description, reader);
-        this.walker = new ContentWalker(description, this, description.firstOrder());
+        this.walker = new ContentWalker(description, this);
         this.header = description.header();
     }
 
     /**
-     * Reads the header, and fails if the message does not hold all of it, or if it designates another message.
+     * Reads the header, and fails if the message does not hold all of it.
      *
-     * @param selection how a reader chooses the content, if there is a choice
-     * @param written the content that was written, if there is a choice
-     * @return the byte order in effect at the end of the header, with which a reader starts the content (AMB-30)
+     * @return its commands that change the byte order, which a reader applies to the content too (AMB-30)
      */
-    ByteOrder run(Optional<Selection> selection, Optional<SwitchTable.Choice> written) {
+    List<OrderChange> read() {
         try {
             walker.walk(header);
         } catch (CodecFailure failure) {
@@ -87,40 +89,62 @@ final class HeaderCheck implements FieldHandler {
             throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT,
                     "the message does not hold a whole header, so nobody could read it").build();
         }
-        if (selection.isPresent()
-                && !rank(choose(selection.get())).equals(rank(written))) {
-            throw CodecFailure.because(ErrorCode.IDENTIFIER_REQUIRED,
-                    "a reader of the header would not find the identifier of this message").build();
-        }
-        return walker.order();
+        return walker.headerOrders();
     }
 
     /**
-     * Chooses the content as a reader does.
+     * Fails if the header, once read, designates another message.
      *
-     * @param selection the choice
-     * @return the content, or empty if the header does not hold the identifier, or if no case matches
+     * @param selection how a reader chooses the content
+     * @param written the content that was written, with its identifier
      */
-    private Optional<SwitchTable.Choice> choose(Selection selection) {
+    void compare(Selection selection, ContentChooser.Chosen written) {
+        if (!isFound(selection, written)) {
+            throw CodecFailure.because(ErrorCode.IDENTIFIER_REQUIRED,
+                    "a reader of the header would not find the identifier of this message")
+                    .key(ReservedKeys.IDENTIFIER).build();
+        }
+    }
+
+    /**
+     * Tells whether a reader of the header finds the right identifier, and chooses the right content.
+     *
+     * @param selection how it chooses
+     * @param written what was written
+     * @return true if it does
+     */
+    private boolean isFound(Selection selection, ContentChooser.Chosen written) {
         try {
-            return selection.choose(walker.evaluator());
+            for (Expression.Reference name : selection.fields()) {
+                if (!written.identifier().seen().equals(walker.find(name).content())) {
+                    return false;
+                }
+            }
+            return selection.choose(walker.evaluator()).map(SwitchTable.Choice::rank)
+                    .equals(Optional.of(written.choice().rank()));
         } catch (CodecFailure failure) {
             if (failure.code() != ErrorCode.EVALUATION_FAILED) {
                 throw failure;
             }
             // The identifier is under a condition that does not hold.
-            return Optional.empty();
+            return false;
         }
     }
 
     /**
-     * Gives the rank of a content, enough to compare it.
+     * Chooses the content as a reader does, once it knows the identifier.
      *
-     * @param choice the content, if there is one
-     * @return its rank, or empty
+     * @param description what the messages of the description share
+     * @param selection the choice, which depends on one field
+     * @param identifier value of this field, as the expressions see it
+     * @return the case, or empty if none matches
      */
-    private static Optional<Integer> rank(Optional<SwitchTable.Choice> choice) {
-        return choice.map(SwitchTable.Choice::rank);
+    static Optional<SwitchTable.Choice> choose(
+            PreparedDescription description, Selection selection, Object identifier) {
+        ContentWalker reader = new HeaderCheck(description, ByteBuffer.allocate(0)).walker;
+        reader.start(description.header());
+        selection.fields().forEach(name -> reader.suppose(name, identifier));
+        return selection.choose(reader.evaluator());
     }
 
     /**

@@ -16,6 +16,7 @@
 package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
@@ -24,7 +25,6 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -51,9 +51,6 @@ final class LengthFinder {
     /** The main type. */
     private final MainType main;
 
-    /** Byte order in effect at its first byte. */
-    private final ByteOrder order;
-
     /** What was found, by the rank of the case. */
     private final Map<Integer, LengthPlan> plans = new ConcurrentHashMap<>();
 
@@ -62,10 +59,8 @@ final class LengthFinder {
      *
      * @param description what the messages of the description share
      * @param main the main type
-     * @param order byte order in effect at its first byte
      */
-    LengthFinder(PreparedDescription description, MainType main, ByteOrder order) {
-        this.order = order;
+    LengthFinder(PreparedDescription description, MainType main) {
         this.description = description;
         this.main = main;
     }
@@ -111,7 +106,7 @@ final class LengthFinder {
         for (String name : identifiers) {
             wanted.add(field -> FieldNames.isNamed(field.key(), name));
         }
-        FieldFinder header = new FieldFinder(description, wanted, List.of(), description.firstOrder());
+        FieldFinder header = new FieldFinder(description, wanted);
         header.walker().walk(description.header());
         Set<FieldPlace.Field> chosenBy = new HashSet<>();
         for (int index = names.size(); index < wanted.size(); index++) {
@@ -134,7 +129,7 @@ final class LengthFinder {
             total.merge(rank, factors.get(names.get(index)), Long::sum);
         }
         List<LengthPlan.LengthField> fields = new ArrayList<>();
-        FieldFinder content = searchContent(distinct, choice);
+        FieldFinder content = searchContent(distinct, choice, header.walker().headerOrders());
         for (int rank = 0; rank < distinct.size(); rank++) {
             FieldPlace.Field field = distinct.get(rank);
             fields.add(new LengthPlan.LengthField(
@@ -167,15 +162,17 @@ final class LengthFinder {
      *
      * @param fields the fields
      * @param choice case of the main type, if there is one
+     * @param headerOrders commands of the header that change the byte order
      * @return the search, once done
      */
-    private FieldFinder searchContent(List<FieldPlace.Field> fields, Optional<SwitchTable.Choice> choice) {
+    private FieldFinder searchContent(
+            List<FieldPlace.Field> fields, Optional<SwitchTable.Choice> choice, List<OrderChange> headerOrders) {
         List<Predicate<FieldPlace.Field>> wanted = new ArrayList<>();
         for (FieldPlace.Field field : fields) {
             wanted.add(field::isSameAs);
         }
         FieldFinder finder = new FieldFinder(
-                description, wanted, fields.stream().map(FieldPlace.Field::place).toList(), order);
+                description, wanted, fields.stream().map(FieldPlace.Field::place).toList(), headerOrders);
         try {
             if (choice.isPresent()) {
                 finder.walker().walk(main.type(), choice.get().content());

@@ -79,6 +79,7 @@ Verified by the tests of FR-MAP-001, FR-MAP-003.
 | Same name in exclusive branches | Same key, since only one is present | `mode` |
 | Variable | Same rules as a field | `ratio` |
 | Global data | Not in the map | |
+| Message identifier | A reserved key, besides the one of its field ([ADR 0032](0032-reserved-identifier-key.md)) | `@id` |
 
 In a loop, the index counts iterations, not occurrences. A field present in
 iterations 0 and 2 gives `extra[0]` and `extra[2]`, which tells the encoder in

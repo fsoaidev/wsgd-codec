@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
@@ -65,36 +66,37 @@ class WsgdComparisonTest {
     /** Results that the table tells in words: the values, then the diagnostics of the decoding, for each message. */
     private static final Map<String, String> IN_WORDS = Map.ofEntries(
             Map.entry("AMB-03_two",
-                    "v_header.kind=1, v_flag=true, v_true=1 | UNUSUAL_BOOLEAN v_flag@8"),
+                    "@id=1, v_header.kind=1, v_flag=true, v_true=1 | UNUSUAL_BOOLEAN v_flag@8"),
             Map.entry("AMB-03_two_as_number",
-                    "v_header.kind=1, v_flag=true, v_number=2 | UNUSUAL_BOOLEAN v_flag@8"),
+                    "@id=1, v_header.kind=1, v_flag=true, v_number=2 | UNUSUAL_BOOLEAN v_flag@8"),
             Map.entry("AMB-05_latin1_byte",
-                    "v_header.kind=1, v_text='A\u00e9' | "),
+                    "@id=1, v_header.kind=1, v_text='A\u00e9' | "),
             Map.entry("AMB-05_utf8_bytes",
-                    "v_header.kind=1, v_text='A\u00c3\u00a9' | "),
+                    "@id=1, v_header.kind=1, v_text='A\u00c3\u00a9' | "),
             Map.entry("AMB-05_no_zero",
-                    "v_header.kind=1, v_text='AB' | UNTERMINATED_TEXT v_text@8"),
+                    "@id=1, v_header.kind=1, v_text='AB' | UNTERMINATED_TEXT v_text@8"),
             Map.entry("AMB-05_no_zero_in_a_length",
-                    "v_header.kind=1, v_header.size=4, v_text='AB' | UNTERMINATED_TEXT v_text@16"
-                    + " / v_header.kind=1, v_header.size=4, v_text='CD' | UNTERMINATED_TEXT v_text@16"),
+                    "@id=1, v_header.kind=1, v_header.size=4, v_text='AB' | UNTERMINATED_TEXT v_text@16"
+                    + " / @id=1, v_header.kind=1, v_header.size=4, v_text='CD' | UNTERMINATED_TEXT v_text@16"),
             Map.entry("AMB-06_sized",
-                    "v_header.kind=1, v_text='A', v_next=5 | DISCARDED_BITS v_text@8"),
+                    "@id=1, v_header.kind=1, v_text='A', v_next=5 | DISCARDED_BITS v_text@8"),
             Map.entry("AMB-07_bitfield_member",
-                    "v_header.kind=1, v_bits.v_low=null, v_bits.v_high=1 | "),
+                    "@id=1, v_header.kind=1, v_bits.v_low=null, v_bits.v_high=1 | "),
             Map.entry("AMB-23_colon_in_display",
-                    "v_header.kind=1, v_a=10 | "),
+                    "@id=1, v_header.kind=1, v_a=10 | "),
             Map.entry("AMB-23_colon_then_range",
-                    "v_header.kind=1, v_a=10 | "),
+                    "@id=1, v_header.kind=1, v_a=10 | "),
             Map.entry("AMB-28_shared_case",
-                    "v_header.kind=1, v_k=1, v_next=5 | REMAINING_BYTES@24"),
+                    "@id=1, v_header.kind=1, v_k=1, v_next=5 | REMAINING_BYTES@24"),
             Map.entry("AMB-37_struct_in_itself",
-                    "v_header.kind=1, v_node.v_more=1, v_node.v_next.v_more=1, v_node.v_next.v_next.v_more=0 | "),
+                    "@id=1, v_header.kind=1, v_node.v_more=1, v_node.v_next.v_more=1, "
+                    + "v_node.v_next.v_next.v_more=0 | "),
             Map.entry("AMB-38_negative_not_a_member",
-                    "v_header.kind=1, v_level=-2, v_number=-2 | UNKNOWN_ENUM_VALUE v_level@8"),
+                    "@id=1, v_header.kind=1, v_level=-2, v_number=-2 | UNKNOWN_ENUM_VALUE v_level@8"),
             Map.entry("AMB-38_without_negative_member",
-                    "v_header.kind=1, v_color=254, v_number=254 | UNKNOWN_ENUM_VALUE v_color@8"),
+                    "@id=1, v_header.kind=1, v_color=254, v_number=254 | UNKNOWN_ENUM_VALUE v_color@8"),
             Map.entry("AMB-39_two_ranges_of_a_field",
-                    "v_header.kind=1, v_a=2, v_b=15, v_c=5 | VALUE_OUT_OF_RANGE v_c@24"));
+                    "@id=1, v_header.kind=1, v_a=2, v_b=15, v_c=5 | VALUE_OUT_OF_RANGE v_c@24"));
 
     /**
      * Case of the comparison.
@@ -201,6 +203,12 @@ class WsgdComparisonTest {
      * @throws IOException if a file cannot be read
      */
     private static void check(Case one, DecodeResult result) throws IOException {
+        // WSGD does not show this key: it is the value of the field that chooses the message (FR-MAP-009).
+        if (result.values().containsKey("@id")) {
+            assertEquals("@id", result.values().firstEntry().getKey());
+            assertTrue(result.values().entrySet().stream().skip(1)
+                    .anyMatch(entry -> Objects.equals(entry.getValue(), result.values().get("@id"))));
+        }
         String shown = Message.show(result);
         List<MatchResult> named = NAMED.matcher(one.wanted()).results().toList();
         List<Diagnostic> remarks = result.diagnostics().kept().stream()

@@ -273,10 +273,10 @@ class LoopTest {
     /** A jump at the start of a message leaves no loop (AMB-53). */
     @Test
     void refusesAJumpWithoutLoop() {
-        WsgdCodec codec = Message.load("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\nMSG_MAIN_TYPE Any(1)\n"
+        WsgdCodec codec = Message.load("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\nMSG_MAIN_TYPE Any(kind)\n"
                 + "PROTO_TYPE_DEFINITIONS byte_order big_endian; struct Header { uint8 kind; }"
                 + " switch Any { case 1 : Header h; break; }", CodecOptions.defaults());
-        assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(codec, "h.kind=1"));
+        assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(codec, "@id=1"));
         assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT,
                 assertThrows(DecodeException.class, () -> Message.decode(codec, "01")).code());
     }
@@ -298,13 +298,13 @@ class LoopTest {
     @Test
     void findsTheIdentifierAfterALoop() {
         WsgdCodec after = header("uint8 n; loop_size_bytes n { uint8 o; } uint8 kind;");
-        assertEquals("0201020103", encodeOrFail(after, "h.n=2, h.o[0]=1, h.o[1]=2, h.kind=1, one=3"));
-        assertEquals("h.n=2, h.o[0]=1, h.o[1]=2, h.kind=1, one=3", Message.decode(after, "02 01 02 01 03"));
+        assertEquals("0201020103", encodeOrFail(after, "@id=1, h.n=2, h.o[0]=1, h.o[1]=2, one=3"));
+        assertEquals("@id=1, h.n=2, h.o[0]=1, h.o[1]=2, h.kind=1, one=3", Message.decode(after, "02 01 02 01 03"));
         WsgdCodec inside = header("loop_size_bytes 2 { uint8 kind; }");
-        assertEquals("h.kind[0]=2, h.kind[1]=1, one=3", Message.decode(inside, "02 01 03"));
-        assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(inside, "h.kind[0]=2, h.kind[1]=1, one=3"));
+        assertEquals("@id=1, h.kind[0]=2, h.kind[1]=1, one=3", Message.decode(inside, "02 01 03"));
+        assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(inside, "@id=1, h.kind[0]=2, one=3"));
         assertEquals("UNSUPPORTED_CONSTRUCT -",
-                encodeOrFail(header("uint8 kind; loop_size_bytes 1 { uint8 kind; }"), "h.kind=1, h.kind[0]=1"));
+                encodeOrFail(header("uint8 kind; loop_size_bytes 1 { uint8 kind; }"), "@id=1, h.kind=1"));
     }
 
     /**

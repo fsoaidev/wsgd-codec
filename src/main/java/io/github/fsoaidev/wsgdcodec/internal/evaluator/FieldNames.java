@@ -33,6 +33,16 @@ public final class FieldNames {
     }
 
     /**
+     * Tells whether a name designates global data.
+     *
+     * @param reference the name
+     * @return true if it starts as they do
+     */
+    static boolean isGlobal(Expression.Reference reference) {
+        return reference.segments().getFirst().name().equals(GLOBAL);
+    }
+
+    /**
      * Tells whether a name designates a field.
      *
      * @param key key of the field

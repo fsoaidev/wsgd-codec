@@ -81,7 +81,7 @@ shows is described, in the words of this project.
 | Point | Before | Now |
 |---|---|---|
 | No byte order given (AMB-10) | Big endian | Little endian |
-| Order set by the header (AMB-30) | Ends with the header | Still applies when the main type starts |
+| Order set by the header (AMB-30) | Ends with the header | Still applies after the header, whatever the content ([ADR 0006](0006-byte-order.md)) |
 | Priority of the operators (AMB-11) | That of the C language | One rank for each operator ([ADR 0028](0028-expressions.md)) |
 | `char` (AMB-02) | Text of one character | Integer of 8 bits with a sign |
 | `include` (AMB-18) | From the root folder | From the folder of the file that includes |
@@ -97,7 +97,8 @@ shows is described, in the words of this project.
 1. WSGD gives a wrong value, or stops. This covers what exceeds 64 bits, a shift outside 0
    to 63, a division or a remainder by 0, `0 ** -1`, a total length beyond the data, little
    endian on more than one byte when the width is not a whole number of bytes, and
-   `string_nl(n)` with a line end inside, whose text WSGD loses.
+   `string_nl(n)` with a line end inside, whose text WSGD loses. It also covers the fields
+   of the header that come before a `byte_order` (see below).
 2. WSGD refuses a description that has one clear meaning. This covers `~`, `!`, a `? :`
    before the colon of another one, `else if`, a semicolon after a brace, `{hex}`, an integer
    given to a float variable and `3.0` to an integer one, a float as a condition, cases of
@@ -111,12 +112,19 @@ machine" cannot be told apart. The library uses little endian everywhere, so tha
 result is the same on every machine. Expressions with three operators or more follow the
 ranks found with two.
 
-**Encoding a header that changes the order.** The main type starts with the order that the
-header leaves (AMB-30), and reads the header again with it. If a condition of the header
-decides of this order, the encoder writes the message apart with each order, and keeps the
-one that a reader of the result finds. With some values, neither suits: encoding fails with
-`UNSUPPORTED_CONSTRUCT`. Two different messages can then also give the same map, so that
-encoding gives back one of the two.
+**Encoding a header that changes the order.** The main type starts with the order of the start of the
+message, and each command applies from its place ([ADR 0006](0006-byte-order.md)). The encoder follows
+the same rule, so it knows the order of a field when it writes it. One case remains: a content
+that does not hold the header, while a condition of the header decides of the order. If a reader
+of the result would not find the order used, encoding fails with `UNSUPPORTED_CONSTRUCT`.
+
+**Fields before a `byte_order` of the header.** WSGD reads the header twice. It chooses the
+message with the right order, then starts the second reading with the order that the header
+left. A field of several bytes placed before the command is then shown with a wrong value:
+with `uint16 kind; byte_order big_endian;` and the bytes `01 00 00 01`, WSGD chooses the
+message 1 and shows 256. The library gives 1 in both readings
+([ADR 0006](0006-byte-order.md)). This belongs to the first exception. It was observed on
+2026-12-30. Project owner decision: D38.
 
 **Charsets.** WSGD compares the bytes of a description with those of a message. The library
 does the same as long as the charset of the description and the one of the strings are the

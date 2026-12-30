@@ -4,7 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 [Semantic Versioning](https://semver.org/). Before 1.0.0, the API may change
 from one minor version to the next.
 
-## [0.4.0] - 2026-12-30
+## [0.4.0] - 2026-12-31
 
 This version handles expressions, variables, conditions and loops, in both directions, and
 follows the behaviour of WSGD in Wireshark. It is on GitHub only: the next version on Maven

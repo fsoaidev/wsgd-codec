@@ -1,6 +1,6 @@
 # Threat model
 
-Status: accepted. Version: 0.3.0.
+Status: accepted. Version: 0.4.0.
 
 Scope: the library, as bounded in the [context](../requirements/context.md).
 Method: data flows and trust boundaries, then threats classified with STRIDE and
@@ -103,7 +103,7 @@ automated check of the build).
 | TH-26 | Internal | AG-02 | The library interprets a description differently from WSGD, and two systems disagree on a message | T | CWE-436 | M | M | QR-COM-001, FR-DSC-005 | E |
 | TH-27 | Release | AG-04 | The signing key or the token of Maven Central is stolen, and a false version is published in the name of the project | S, T | CWE-522, CWE-494 | L | H | QR-SEC-012 | R |
 | TH-28 | Release | AG-05 | A faulty or unchecked version is published on Maven Central, where nothing can be changed or removed | T, D | - | M | H | QR-SEC-012, QR-REL-001, QR-MNT-002 | R |
-| TH-29 | Release | AG-04 | The library attached to a release on GitHub is replaced, or was not built from its tag | S, T | CWE-345, CWE-494 | L | H | - | R |
+| TH-29 | Release | AG-04 | The library attached to a release on GitHub is replaced, or was not built from its tag | S, T | CWE-345, CWE-494 | L | H | QR-SEC-012 | R |
 
 STRIDE letters: S spoofing, T tampering, R repudiation, I information
 disclosure, D denial of service, E elevation of privilege. The library authenticates
@@ -142,6 +142,38 @@ the project.
 
 This model is reviewed when an entry point, a dependency or a construct is
 added, and before each minor version.
+
+### Review of version 0.4.0
+
+Date: 2026-12-30. No new entry point. Expressions, conditions and loops now run, on data that come
+from descriptions, messages and maps. New threat: TH-29, on the files of a release.
+
+| Threats | State |
+|---|---|
+| TH-06 | Treated by the limits on iterations and on steps, in both directions. A loop that reads nothing is stopped too. Tested, also under fuzzing |
+| TH-07 | Treated for structures and for nested expressions, branches and loops. Functions are not handled yet |
+| TH-08 | Treated for the concatenation of texts, by a limit on their length. Functions on texts are not handled yet |
+| TH-09, TH-10 | Not reachable: this version runs no function |
+| TH-11 | Treated: an overflow, a division by 0 or a shift out of bounds is an error, when loading as with a message |
+| TH-13, TH-19 | Treated for the size of a loop: decoding stops at the end of the message, and encoding refuses a content that does not end with the size. Sizes of arrays and texts are not handled yet |
+| TH-14 | Treated for loops by the limits on entries and steps |
+| TH-17 | Not reachable by the keys: the values written end a loop, not the highest index of the map |
+| TH-18 | Treated for the message identifier: the key `@id` alone gives it, and another value under the key of its field is refused. The header is read again in the message written: a reader must find the same identifier and the same content |
+| TH-26 | Reduced: 1,039 descriptions were run with WSGD in Wireshark. A test compares 818 of them with the library in each build; the others need later constructs. The rules that differ are in [ADR 0031](../adr/0031-observed-behaviour.md) |
+| TH-29 | Treated by the workflow `release`: it builds from the tag, attests each file, verifies the attestation before it attaches the file, and never replaces one. The attestation itself runs for the first time with this version |
+| Others | As in version 0.3.0 |
+
+Findings of this version:
+
+- **TH-26:** the default byte order, the priorities of the operators, the order of the elements
+  of an array of two dimensions and other rules were not those of WSGD. Version 0.3.0 could read
+  a wrong value without any warning.
+- **TH-26:** a `byte_order` of the header applied to the fields that precede it, when the
+  header was read with the content. It now applies from its place only, in both directions. A
+  value of the header can choose the order: the encoder keeps the one that a reader finds, or
+  refuses the message.
+- **TH-18:** version 0.3.0 searched the identifier in each possible content, and two keys could
+  name two messages. One reserved key gives it now.
 
 ### Review of version 0.3.0
 

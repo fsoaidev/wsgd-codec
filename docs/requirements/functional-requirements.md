@@ -1,6 +1,6 @@
 # Functional requirements
 
-Status: accepted. Version: 0.3.0.
+Status: accepted. Version: 0.4.0.
 
 ## 1. Conventions
 

@@ -1,0 +1,15 @@
+# Message: 01 0a 05
+
+function int64 f () { uint8 v_x; return v_x; }
+struct Header { uint8 kind; var int64 v_f = f(); }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

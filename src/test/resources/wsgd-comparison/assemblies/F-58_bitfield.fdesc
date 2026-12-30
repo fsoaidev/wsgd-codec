@@ -1,0 +1,18 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+bitfield8 B { uint4 v_low; uint4 v_high; }
+
+struct Content
+{
+  Header v_header;
+  call frame_append_hexa_data (internal_frame, "21");
+  B v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,17 @@
+# Message: 01 01 63
+
+struct Header { uint8 kind; }
+
+enum8 E { zero = 0 one = 1 }
+
+struct Content
+{
+  Header v_header;
+  E v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

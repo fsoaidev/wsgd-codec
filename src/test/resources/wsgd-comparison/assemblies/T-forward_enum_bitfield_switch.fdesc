@@ -1,0 +1,25 @@
+# Message: 01 01 21 07 63
+
+struct Header { uint8 kind; }
+
+enum8 E;
+bitfield8 B;
+switch Pick;
+struct Use { E v_x; }
+enum8 E { one 1 }
+bitfield8 B { uint4 v_low; uint4 v_high; }
+switch Pick { case 1 : uint8 v_c; }
+
+struct Content
+{
+  Header v_header;
+  E v_e;
+  B v_b;
+  Pick(v_low) v_s;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

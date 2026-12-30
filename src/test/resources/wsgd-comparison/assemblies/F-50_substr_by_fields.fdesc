@@ -1,0 +1,18 @@
+# Message: 01 01 02 41 42 43 44 00 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_i;
+  uint8 v_n;
+  string v_t;
+  var string v_r = string.substr(v_t, v_i, v_n);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

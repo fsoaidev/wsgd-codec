@@ -1,0 +1,19 @@
+# Message: 01 04 05 00 07
+
+struct Header { uint8 kind; }
+
+struct Old { uint8 v_id; }
+struct New { uint16 v_id; uint8 v_more; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_version;
+  switch_expr { case (v_version < 2) : Old v_b; case (v_version >= 2 && v_version < 9) : New v_b; default : raw(*) v_b; }
+  var int64 v_r = v_id;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

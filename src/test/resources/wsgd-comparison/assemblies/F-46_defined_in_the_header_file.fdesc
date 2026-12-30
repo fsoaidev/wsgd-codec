@@ -1,0 +1,16 @@
+# Message: 01 05
+include functions.fdesc;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+  var int64 v_r = f(v_a);
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,16 @@
+# Message: 01 0a 0b 07 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  loop_size_bytes (2) { uint8 v_x; var int64 v_r = v_x + "a"; }
+  uint8 v_after;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

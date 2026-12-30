@@ -1,0 +1,17 @@
+# Message: 01 95 63
+
+struct Header { uint8 kind; }
+
+bitfield8 B { uint4{max=4} v_low; uint4{min=9} v_high; }
+
+struct Content
+{
+  Header v_header;
+  B v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

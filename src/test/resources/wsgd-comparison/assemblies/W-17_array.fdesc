@@ -1,0 +1,17 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Globals { var int64[2] list = 3; }
+
+struct Content
+{
+  Header v_header;
+  set global.list[1] = 7;
+  var int64 v_r = global.list[0] * 10 + global.list[1];
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

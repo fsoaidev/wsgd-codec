@@ -1,0 +1,18 @@
+# Message: 01 04 63
+
+struct Header { uint8 kind; }
+
+function int64 f () { return 4; }
+enum8 E { four f() }
+
+struct Content
+{
+  Header v_header;
+  E v_r;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

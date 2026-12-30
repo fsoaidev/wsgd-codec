@@ -1,0 +1,17 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+function string f (in string a = "none") { return a; }
+
+struct Content
+{
+  Header v_header;
+  var string v_r = f();
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

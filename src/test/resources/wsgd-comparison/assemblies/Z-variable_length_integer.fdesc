@@ -1,0 +1,18 @@
+# Message: 01 ac 02 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_n = 0;
+  var int64 v_shift = 0;
+  do { hide uint8 v_x; set v_n = v_n | ((v_x & 127) << v_shift); set v_shift = v_shift + 7; } while (v_x >= 128);
+  var int64 v_r = v_n;
+  uint8 v_end;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

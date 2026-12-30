@@ -1,0 +1,18 @@
+# Message: 01 05 63
+
+struct Header { uint8 kind; }
+
+struct Part { uint8 v_x; uint8 v_y; }
+
+struct Content
+{
+  Header v_header;
+  call frame_append_hexa_data (internal_frame, "01");
+  Part v_p;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,16 @@
+# Message: 01 12 34 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  loop_size_bits (6) { uint4 v_x; }
+  uint8 v_y;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

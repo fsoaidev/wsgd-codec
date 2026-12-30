@@ -1,0 +1,17 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 i = 0;
+  while (i < 5000) { set i = i + 1; }
+  var int64 v_r = i;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

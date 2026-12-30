@@ -1,0 +1,19 @@
+# Message: 01 0a 0b 63
+
+struct Header { uint8 kind; }
+
+struct Part { uint8 v_a; goto_position v_p; }
+
+struct Content
+{
+  Header v_header;
+  save_position v_p;
+  Part v_s;
+  uint8 v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

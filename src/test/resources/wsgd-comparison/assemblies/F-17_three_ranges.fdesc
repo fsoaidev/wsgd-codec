@@ -1,0 +1,17 @@
+# Message: 01 05 06 09 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8{min=1:max=2}{min=4:max=5}{min=7:max=8} v_a;
+  uint8{min=1:max=2}{min=4:max=5}{min=7:max=8} v_b;
+  uint8{min=1:max=2}{min=4:max=5}{min=7:max=8} v_c;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

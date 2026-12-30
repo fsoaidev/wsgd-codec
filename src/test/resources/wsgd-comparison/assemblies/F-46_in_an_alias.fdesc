@@ -1,0 +1,18 @@
+# Message: 01 04 63
+
+struct Header { uint8 kind; }
+
+function int64 f (in int64 a) { return a + 1; }
+alias A uint8{tei=f(this)};
+
+struct Content
+{
+  Header v_header;
+  A v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

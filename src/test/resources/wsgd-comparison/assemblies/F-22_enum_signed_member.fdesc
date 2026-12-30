@@ -1,0 +1,18 @@
+# Message: 01 f1 63
+
+struct Header { uint8 kind; }
+
+enum4 E { minus -1 one 1 }
+bitfield8 B { E v_low; E v_high; }
+
+struct Content
+{
+  Header v_header;
+  B v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

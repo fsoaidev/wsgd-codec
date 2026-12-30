@@ -1,0 +1,18 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 snow 2 }
+const Weather K::a = 1;
+
+struct Content
+{
+  Header v_header;
+  var int64 v_r = K::a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

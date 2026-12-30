@@ -1,0 +1,19 @@
+# Message: 01 01 41 0a 0b 07 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  string(1) v_t;
+  uint8[2] v_l;
+  if (to_numeric("zz") == 1) { uint8 v_in; }
+  uint8 v_after;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

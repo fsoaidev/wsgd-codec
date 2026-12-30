@@ -1,0 +1,15 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string v_r = date.get_string_from_seconds(1970, 1099511627776);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

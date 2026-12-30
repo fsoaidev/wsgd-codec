@@ -1,0 +1,18 @@
+# Message: 01 05 06 07 08 63
+
+struct Header { uint8 kind; }
+
+struct Part { uint8 v_x; uint8 v_y; }
+function int64 f () { Part[2] p; return p[1].v_x * 100 + p[0].v_y; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_r = f();
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

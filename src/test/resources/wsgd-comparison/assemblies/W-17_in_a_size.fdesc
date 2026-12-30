@@ -1,0 +1,18 @@
+# Message: 01 0a 0b 0c
+
+struct Header { uint8 kind; }
+
+struct Globals { var int64 count = 5; }
+
+struct Content
+{
+  Header v_header;
+  set global.count = 2;
+  uint8[global.count] v_a;
+  uint8 v_b;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

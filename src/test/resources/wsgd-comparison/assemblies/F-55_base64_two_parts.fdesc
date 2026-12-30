@@ -1,0 +1,17 @@
+# Message: 01 51 51 3d 3d 51 67 3d 3d 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  decoder decoder_base64;
+  string(2) v_a;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

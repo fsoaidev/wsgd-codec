@@ -1,0 +1,20 @@
+# Message: 01 03 0a 0b 0c 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  loop_size_bytes (v_n)
+  {
+    uint8 v_x;
+    set v_n = 1;
+  }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

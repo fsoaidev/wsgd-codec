@@ -1,0 +1,19 @@
+# Message: 01
+const uint8 Test::a = -1;
+const float32 Test::b = 0.1;
+const int64 Test::c = 2;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_a = Test::a;
+  var float64 v_b = Test::b;
+  var int64 v_c = Test::c + 1;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

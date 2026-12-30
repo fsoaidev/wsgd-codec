@@ -1,0 +1,28 @@
+# Message: 01 0a 00 0a 00 0a 00 0a 00 0a 00 0a 00 0a 00 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint16{min=10} v_1;
+  var float64 v_1_n = v_1 + 0.0;
+  uint16{min=20} v_2;
+  var float64 v_2_n = v_2 + 0.0;
+  uint16{max=10} v_3;
+  var float64 v_3_n = v_3 + 0.0;
+  uint16{max=-20} v_4;
+  var float64 v_4_n = v_4 + 0.0;
+  uint16{min=-20:max=20} v_5;
+  var float64 v_5_n = v_5 + 0.0;
+  uint16{min=1:max=2}{min=3:max=4} v_6;
+  var float64 v_6_n = v_6 + 0.0;
+  uint16{min=1:max=2}{min=-9:max=11} v_7;
+  var float64 v_7_n = v_7 + 0.0;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

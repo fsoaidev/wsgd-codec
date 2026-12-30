@@ -1,0 +1,23 @@
+# Message: 01 00 00 01 00 00 01 02 00 ff ff
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  bool16 v_1;
+  var int64 v_1_number = v_1 + 0;
+  bool16 v_2;
+  var int64 v_2_number = v_2 + 0;
+  bool16 v_3;
+  var int64 v_3_number = v_3 + 0;
+  bool16 v_4;
+  var int64 v_4_number = v_4 + 0;
+  bool16 v_5;
+  var int64 v_5_number = v_5 + 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,15 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var float32 v_f = 0.1;
+  var int64 v_same = (v_f == 0.1) ? 1 : 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

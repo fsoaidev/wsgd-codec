@@ -1,0 +1,787 @@
+suite;case;construct;message;wsgd
+constructs;AMB-16_identifier_is_no_statement;AMB-16;02 05;kind no statement (2), v_b 5
+constructs;AMB-25_name_alias;AMB-25;01 05 06;refused at load
+constructs;AMB-25_name_bitfield8;AMB-25;01 05 06;bitfield8 5, v_next 6
+constructs;AMB-25_name_enum;AMB-25;01 05 06;enum 5, v_next 6
+constructs;AMB-25_name_include;AMB-25;01 05 06;refused at load
+constructs;AMB-30_content_without_header;AMB-30;01 00 00 01;v_k 256, v_y 1
+constructs;AMB-30_enum_and_float;AMB-30;01 00 02 40 20 00 00 12 34;v_e green (2), v_f 2.5, v_low 4, v_high 291
+constructs;AMB-30_header_as_main_type;AMB-30;01 00 00 01;kind 256, v_c 1
+constructs;AMB-30_header_attribute_only;AMB-30;00 01 01 00 01 00;v_2 1, v_y 1
+constructs;AMB-30_header_bitfield_before;AMB-30;13 00 00 01;v_low 0, kind 304, v_y 1
+constructs;AMB-30_header_field_before;AMB-30;05 00 00 01 00 01;v_seq 1280, v_y 1
+constructs;AMB-30_header_identifier_after;AMB-30;00 01 00 01;v_y 1
+constructs;AMB-30_header_identifier_before;AMB-30;01 00 00 01;kind 256, v_y 1
+constructs;AMB-30_header_in_condition;AMB-30;01 00 01 00 01;kind 256, v_e 1, v_y 1
+constructs;AMB-30_header_length_before;AMB-30;06 00 00 01 00 01;size 1536, v_y 1
+constructs;AMB-30_header_struct_main_type;AMB-30;01 00 00 01;kind 256, v_y 1
+constructs;AMB-30_header_twice;AMB-30;01 05 00 00 01 02 06 00 00 01;v_a 1280, v_y 1, kind 2, v_a 1536, v_z 1
+constructs;AMB-30_header_two_orders;AMB-30;01 00 00 01 01 00 01 00;v_1 1, v_3 1, v_y 1
+constructs;AMB-30_inside_loop;AMB-30;01 01 00 00 01 00 01 00 01;v_x 1, v_x 1, v_x 1, v_y 1
+constructs;AMB-30_inside_switch;AMB-30;01 01 00 01 00 01;v_k 1, v_in 1, v_y 1
+constructs;AMB-30_middle_of_struct;AMB-30;01 01 00 01 00 00 01 00 01;v_1 1, v_in 1, v_out 1, v_3 1
+constructs;AMB-53_break_in_struct;AMB-53;01 0a 00 05 06;v_x 10, v_x 0, rest not read
+constructs;AMB-53_break_in_switch;AMB-53;01 0a 00 05 06;v_x 10, v_x 5, error
+constructs;AMB-53_break_outside;AMB-53;01 0a 05;v_a 10, rest not read
+constructs;AMB-53_continue_outside;AMB-53;01 0a 05;v_a 10, rest not read
+constructs;AMB-54_bitfield_identifier;AMB-54;25 07;low 5, kind 2, v_b 7
+constructs;AMB-54_enum_identifier;AMB-54;02 05;kind second (2), v_b 5
+constructs;AMB-54_expression;AMB-54;f1 05;refused at load
+constructs;AMB-54_identifier_after_condition;AMB-54;01 09 02 07;v_f 1, v_o 9, kind 2, v_b 7
+constructs;AMB-54_identifier_after_text;AMB-54;61 62 00 02 07;v_tag ab, kind 2, v_b 7
+constructs;AMB-54_other_field_than_id;AMB-54;01 02 05;sub 2, v_b 5
+constructs;AMB-54_switch_expr;AMB-54;02 05;kind 2, v_b 5
+constructs;AMB-54_text_identifier;AMB-54;42 05;kind B, v_b 5
+constructs;AMB-54_two_fields;AMB-54;01 02 05;refused at load
+constructs;F-01_spare;F-01;01 ff 05;v_next 5
+constructs;F-02_type_double;F-02;01 05 06 07 08 09 0a 0b 0c 0d;refused at load
+constructs;F-02_type_float16;F-02;01 05 06 07 08 09 0a 0b 0c 0d;refused at load
+constructs;F-02_type_float24;F-02;01 05 06 07 08 09 0a 0b 0c 0d;refused at load
+constructs;F-02_type_int1;F-02;01 05 06 07 08 09 0a 0b 0c 0d;refused at load
+constructs;F-02_type_raw_0;F-02;01 05 06 07 08 09 0a 0b 0c 0d;v_next 5, then another message
+constructs;F-02_type_string_0;F-02;01 05 06 07 08 09 0a 0b 0c 0d;v_a empty, v_next 5, then another message
+constructs;F-03_true_false;F-03;01;rest not read
+constructs;F-04_int17_to_24_high;F-04;01 80 00 c0 00 30 00 06 00 00 60 00 03 00 00 0c 00 00 18 00 00 10 05;v_17 -65535, v_18 -131071, v_19 -262143, v_20 -524287, v_21 -1048575, v_22 -2097151, v_23 -4194303, v_24 -8388607, v_next 5
+constructs;F-04_int17_to_24_small;F-04;01 00 00 80 00 20 00 04 00 00 40 00 02 00 00 08 00 00 10 00 00 10 05;v_17 1, v_18 1, v_19 1, v_20 1, v_21 1, v_22 1, v_23 1, v_24 1, v_next 5
+constructs;F-04_int25_to_32_high;F-04;01 80 00 00 c0 00 00 30 00 00 06 00 00 00 60 00 00 03 00 00 00 0c 00 00 00 18 00 00 00 10 05;v_25 -16777215, v_26 -33554431, v_27 -67108863, v_28 -134217727, v_29 -268435455, v_30 -536870911, v_31 -1073741823, v_32 -2147483647, v_next 5
+constructs;F-04_int25_to_32_small;F-04;01 00 00 00 80 00 00 20 00 00 04 00 00 00 40 00 00 02 00 00 00 08 00 00 00 10 00 00 00 10 05;v_25 1, v_26 1, v_27 1, v_28 1, v_29 1, v_30 1, v_31 1, v_32 1, v_next 5
+constructs;F-04_int2_to_8_high;F-04;01 ec c6 18 30 20 05;v_2 -1, v_3 -3, v_4 -7, v_5 -15, v_6 -31, v_7 -63, v_8 -127, v_next 5
+constructs;F-04_int2_to_8_small;F-04;01 48 84 10 20 20 05;v_2 1, v_3 1, v_4 1, v_5 1, v_6 1, v_7 1, v_8 1, v_next 5
+constructs;F-04_int33;F-04;01 ff ff ff ff ff 05;refused at load
+constructs;F-04_int40;F-04;01 ff ff ff ff ff 05;v_a -1, v_next 5
+constructs;F-04_int48;F-04;01 ff ff ff ff ff ff 05;v_a -1, v_next 5
+constructs;F-04_int56;F-04;01 ff ff ff ff ff ff ff 05;refused at load
+constructs;F-04_int64;F-04;01 ff ff ff ff ff ff ff ff 05;v_a -1, v_next 5
+constructs;F-04_int9_to_16_high;F-04;01 80 c0 30 06 00 60 03 00 0c 00 18 00 10 05;v_9 -255, v_10 -511, v_11 -1023, v_12 -2047, v_13 -4095, v_14 -8191, v_15 -16383, v_16 -32767, v_next 5
+constructs;F-04_int9_to_16_small;F-04;01 00 80 20 04 00 40 02 00 08 00 10 00 10 05;v_9 1, v_10 1, v_11 1, v_12 1, v_13 1, v_14 1, v_15 1, v_16 1, v_next 5
+constructs;F-05_uint17_to_24_high;F-05;01 80 00 c0 00 30 00 06 00 00 60 00 03 00 00 0c 00 00 18 00 00 10 05;v_17 65537, v_18 131073, v_19 262145, v_20 524289, v_21 1048577, v_22 2097153, v_23 4194305, v_24 8388609, v_next 5
+constructs;F-05_uint17_to_24_small;F-05;01 00 00 80 00 20 00 04 00 00 40 00 02 00 00 08 00 00 10 00 00 10 05;v_17 1, v_18 1, v_19 1, v_20 1, v_21 1, v_22 1, v_23 1, v_24 1, v_next 5
+constructs;F-05_uint1_to_8_high;F-05;01 76 63 0c 18 10 05;v_1 0, v_2 3, v_3 5, v_4 9, v_5 17, v_6 33, v_7 65, v_8 129, v_next 5
+constructs;F-05_uint1_to_8_small;F-05;01 a4 42 08 10 10 05;v_1 1, v_2 1, v_3 1, v_4 1, v_5 1, v_6 1, v_7 1, v_8 1, v_next 5
+constructs;F-05_uint25_to_32_high;F-05;01 80 00 00 c0 00 00 30 00 00 06 00 00 00 60 00 00 03 00 00 00 0c 00 00 00 18 00 00 00 10 05;v_25 16777217, v_26 33554433, v_27 67108865, v_28 134217729, v_29 268435457, v_30 536870913, v_31 1073741825, v_32 2147483649, v_next 5
+constructs;F-05_uint25_to_32_small;F-05;01 00 00 00 80 00 00 20 00 00 04 00 00 00 40 00 00 02 00 00 00 08 00 00 00 10 00 00 00 10 05;v_25 1, v_26 1, v_27 1, v_28 1, v_29 1, v_30 1, v_31 1, v_32 1, v_next 5
+constructs;F-05_uint33;F-05;01 ff ff ff ff ff 05;refused at load
+constructs;F-05_uint40;F-05;01 ff ff ff ff ff 05;v_a 1099511627775, v_next 5
+constructs;F-05_uint48;F-05;01 ff ff ff ff ff ff 05;v_a 281474976710655, v_next 5
+constructs;F-05_uint56;F-05;01 ff ff ff ff ff ff ff 05;refused at load
+constructs;F-05_uint64;F-05;01 ff ff ff ff ff ff ff ff 05;refused at load
+constructs;F-05_uint9_to_16_high;F-05;01 80 c0 30 06 00 60 03 00 0c 00 18 00 10 05;v_9 257, v_10 513, v_11 1025, v_12 2049, v_13 4097, v_14 8193, v_15 16385, v_16 32769, v_next 5
+constructs;F-05_uint9_to_16_small;F-05;01 00 80 20 04 00 40 02 00 08 00 10 00 10 05;v_9 1, v_10 1, v_11 1, v_12 1, v_13 1, v_14 1, v_15 1, v_16 1, v_next 5
+constructs;F-06_float_limits;F-06;01 00 00 80 7f 00 00 00 80 ff ff 7f 7f 01 00 00 00 9a 99 99 99 99 99 b9 3f 9c 75 00 88 3c e4 37 fe;v_1 inf, v_2 -0, v_3 3.40282e+38, v_4 1.4013e-45, v_5 0.1, v_6 -1e+300
+constructs;F-08_size_from_field;F-08;01 03 41 42 43 44 45 05;v_n 3, v_t ABC, v_u DE, v_next 5
+constructs;F-08_size_negative;F-08;01 00 05;v_n 0, error, v_next 5
+constructs;F-08_size_zero_from_field;F-08;01 00 05;v_n 0, v_t empty, v_next 5
+constructs;F-09_line_size_from_field;F-09;01 03 41 42 43 05;v_n 3, v_t ABC, v_next 5
+constructs;F-10_raw_in_expression;F-10;01 05;v_t 05, rest not read
+constructs;F-10_raw_not_aligned;F-10;01 1a b5;v_n 1, rest not read
+constructs;F-10_raw_size_from_field;F-10;01 02 0a 0b 05;v_n 2, v_t 0a0b, v_next 5
+constructs;F-12_padding_aligned;F-12;01 0a 05;v_a 10, v_next 5
+constructs;F-12_padding_middle;F-12;01 bf 05;v_a 5, v_next 5
+constructs;F-15_function;F-15;01 0a 05;v_a 20 (10), v_next 5
+constructs;F-16_display_function;F-16;01 0a 05;v_a <10> (10), v_next 5
+constructs;F-20_dash_first;F-20;01 00;v_1 clear (0)
+constructs;F-20_dash_values;F-20;01 00 01 10 11;v_1 clear (0), v_2 cloudy (1), v_3 rain (16), v_4 snow (17)
+constructs;F-20_empty;F-20;01 02;v_1 2 invalid
+constructs;F-20_enum1;F-20;01 80 05;v_1 one (1), v_next 5
+constructs;F-20_enum12;F-20;01 00 10 05;v_1 one (1), v_next 5
+constructs;F-20_enum3;F-20;01 20 05;v_1 one (1), v_next 5
+constructs;F-20_enum32;F-20;01 00 00 00 01 05;v_1 one (1), v_next 5
+constructs;F-20_enum40;F-20;01 00 00 00 00 01 05;refused at load
+constructs;F-20_enum64;F-20;01 00 00 00 00 00 00 00 01 05;refused at load
+constructs;F-20_member_as_text;F-20;01 01;v_1 rain (1), v_t rain, v_u rain
+constructs;F-20_member_in_expression;F-20;01 01;v_1 rain (1), v_same 1, v_number 2
+constructs;F-20_same_name_twice;F-20;01 02;v_1 first (2)
+constructs;F-20_same_name_values;F-20;01 01 02;v_1 first (1), v_2 first (2), v_n first (1)
+constructs;F-20_same_value_twice;F-20;01 01;v_1 first (1)
+constructs;F-20_too_large;F-20;01 2c;v_1 44 invalid
+constructs;F-21_as;F-21;01 01 00 05;v_1 rain (1), v_next 5
+constructs;F-21_expand;F-21;01 01 05 06;v_1 rain (1), v_2 hail (5), v_3 snow (6)
+constructs;F-21_expand_dash;F-21;01 02;v_1 2 invalid
+constructs;F-21_expand_dash_after_base;F-21;01 07 00;v_1 7 invalid, v_2 c (0)
+constructs;F-21_expand_dash_two;F-21;01 00 01 02;v_1 c (0), v_2 d (1), v_3 2 invalid
+constructs;F-21_expand_dash_values;F-21;01 00 01 03 ff;v_1 clear (0), v_2 rain (1), v_3 3 invalid, v_4 255 invalid
+constructs;F-21_expand_same_value;F-21;01 01;v_1 rain (1)
+constructs;F-22_all_sizes;F-22;01 01 01 00 01 00 00 01 00 00 00 05;v_a 1, v_a 1, v_a 1, v_a 0, v_next 5
+constructs;F-22_array_member;F-22;01 1e 05;refused at load
+constructs;F-22_bitfield12;F-22;01 0b 0b 05;refused at load
+constructs;F-22_bitfield32_member;F-22;01 78 56 34 12 78 56 34 12 78 56 34 12 34 12;v_a 0, v_b 305419896, v_c 0, v_d 0, v_e 152709948, v_f 4660
+constructs;F-22_bitfield4;F-22;01 0b 05;refused at load
+constructs;F-22_bitfield40;F-22;01 0b 0b 0b 0b 0b 05;refused at load
+constructs;F-22_bitfield48;F-22;01 0b 0b 0b 0b 0b 0b 05;refused at load
+constructs;F-22_bitfield64;F-22;01 0b 0b 0b 0b 0b 0b 0b 0b 05;refused at load
+constructs;F-22_condition;F-22;01 2b 05;refused at load
+constructs;F-22_nested;F-22;01 12 34 05;refused at load
+constructs;F-22_not_aligned;F-22;01 12 34;v_s 1, v_a 3, v_b 2, v_e 4
+constructs;F-22_not_declared_bits;F-22;01 ff 05;v_a 7, v_next 5
+constructs;F-22_padding_member;F-22;01 ff 05;refused at load
+constructs;F-22_signed_member;F-22;01 1f 05;refused at load
+constructs;F-22_struct_member;F-22;01 1f 05;refused at load
+constructs;F-22_too_many_bits;F-22;01 ff 05;refused at load
+constructs;F-23_empty_struct;F-23;01 05;v_next 5
+constructs;F-23_inline_nested;F-23;01 01 02 05;v_a 1, v_b 2, v_next 5
+constructs;F-24_struct_print;F-24;01 07 05;v_a 7, v_next 5
+constructs;F-25_bits;F-25;01 12 34;v_a[0] 1, v_a[1] 2, v_a[2] 3, v_b 4
+constructs;F-25_constant_size;F-25;01 01 02 05;v_a[0] 1, v_a[1] 2, v_next 5
+constructs;F-25_strings;F-25;01 41 00 42 43 00 44 45 46 47 05;v_a[0] A, v_a[1] BC, v_b[0] DE, v_b[1] FG, v_next 5
+constructs;F-25_structs;F-25;01 01 02 03 04 05;v_a 1, v_b 2, v_a 3, v_b 4, v_next 5
+constructs;F-25_switch_array;F-25;01 01 06 07 05;v_k 1, v_one 6, v_one 7, v_next 5
+constructs;F-25_two_by_three;F-25;01 01 02 03 04 05 06 63;v_a[0][0] 1, v_a[1][0] 2, v_a[0][1] 3, v_a[1][1] 4, v_a[0][2] 5, v_a[1][2] 6, v_r 6, v_s 203, v_next 99
+constructs;F-25_two_dimensions;F-25;01 01 02 03 04 05;v_a[0][0] 1, v_a[1][0] 2, v_a[0][1] 3, v_a[1][1] 4, v_next 5
+constructs;F-25_two_dimensions_structs;F-25;01 01 02 03 04 05 06 63;v_x 1, v_x 2, v_x 3, v_x 4, v_x 5, v_x 6, v_next 99
+constructs;F-25_zero;F-25;01 05;v_next 5
+constructs;F-26_condition;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5
+constructs;F-26_decimal;F-26;01 04 0a 0b 05;v_n 4, error, v_next 10, then another message
+constructs;F-26_expression;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5
+constructs;F-26_field;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5
+constructs;F-26_negative;F-26;01 00 05;v_n 0, error, v_next 5
+constructs;F-26_no_statement_size;F-26;01 02 0a 0b 05;v_n no statement (2), v_a[0] 10, v_a[1] 11, v_next 5
+constructs;F-26_quantum_size;F-26;01 01 0a 0b 05;v_n 2 (1), v_a[0] 10, v_a[1] 11, v_next 5
+constructs;F-26_too_long;F-26;01 05 0a 0b;v_n 5, v_a[0] 10, v_a[1] 11, error
+constructs;F-26_zero;F-26;01 00 05;v_n 0, v_next 5
+constructs;F-27_any;F-27;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_a[2] 12
+constructs;F-27_any_empty;F-27;01 02;size 2
+constructs;F-27_any_remainder;F-27;01 05 0a 00 0b;size 5, v_a[0] 10, MISSING_DATA not enough data to read v_a[1], error
+constructs;F-27_any_with_length;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11
+constructs;F-27_last_name;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11, v_first 10
+constructs;F-27_one;F-27;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_a[2] 12
+constructs;F-27_one_empty;F-27;01 02;size 2, MISSING_DATA not enough data to read v_a[0], error
+constructs;F-27_one_remainder;F-27;01 05 0a 00 0b;size 5, v_a[0] 10, MISSING_DATA not enough data to read v_a[1], error
+constructs;F-27_one_with_length;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11
+constructs;F-27_structs;F-27;01 06 01 02 03 04;size 6, v_a 1, v_b 2, v_a 3, v_b 4
+constructs;F-27_then_field;F-27;01 05 0a 0b 0c;size 5, v_a[0] 10, v_a[1] 11, v_a[2] 12, MISSING_DATA not enough data to read v_end, error
+constructs;F-28_calculated_case;F-28;01 03 07 05;refused at load
+constructs;F-28_calculated_case_spaces;F-28;01 03 07 05;refused at load
+constructs;F-28_constant_case;F-28;01 03 07 05;v_k 3, v_a 7, v_next 5
+constructs;F-28_default;F-28;01 09 07 05;v_k 9, v_d 7, v_next 5
+constructs;F-28_default_first;F-28;01 01 07 05;v_k 1, v_d 7, v_next 5
+constructs;F-28_default_middle;F-28;01 02 07 05;v_k 2, v_d 7, v_next 5
+constructs;F-28_enum;F-28;01 01 07 05;v_k rain (1), v_r 7, v_next 5
+constructs;F-28_enum_short_name_default;F-28;01 09 07 05;v_k 9 invalid, v_d 7, v_next 5
+constructs;F-28_enum_type_after_name;F-28;01 01 07 05;v_k rain (1), v_r 7, v_next 5
+constructs;F-28_enum_type_and_full_names;F-28;01 01 07 05;v_k rain (1), v_r 7, v_next 5
+constructs;F-28_enum_type_and_number;F-28;01 01 07 05;v_k rain (1), v_r 7, v_next 5
+constructs;F-28_expression;F-28;01 02 07 05;v_k 2, v_one 7, v_next 5
+constructs;F-28_inline;F-28;01 02 07 05;v_k 2, v_two 7, v_next 5
+constructs;F-28_inside_switch;F-28;01 01 01 07 05;v_k 1, v_j 1, v_one 7, v_next 5
+constructs;F-28_named;F-28;01 01 07 05;v_k 1, v_one 7, v_next 5
+constructs;F-28_named_empty_case_name;F-28;01 01 07 05;refused at load
+constructs;F-28_negative_and_hex;F-28;01 fc 07 05;v_k -4, v_n 7, v_next 5
+constructs;F-28_same_case_twice;F-28;01 01 07 05;v_k 1, v_a 7, v_next 5
+constructs;F-28_several_fields;F-28;01 01 07 08 05;v_k 1, v_a 7, v_b 8, v_next 5
+constructs;F-28_shared_with_default;F-28;01 01 07 05;v_k 1, v_next 7, then another message
+constructs;F-28_text;F-28;01 62 07 05;v_k b, v_b 7, v_next 5
+constructs;F-29_default;F-29;01 01 07 05;v_k 1, v_small 7, v_next 5
+constructs;F-29_default_first;F-29;01 09 07 05;v_k 9, v_d 7, v_next 5
+constructs;F-29_first;F-29;01 09 07 05;v_k 9, v_big 7, v_next 5
+constructs;F-29_inline;F-29;01 01 07 05;v_k 1, v_one 7, v_next 5
+constructs;F-29_no_match;F-29;01 01 05;v_k 1, error, v_next 5
+constructs;F-29_second;F-29;01 04 07 05;v_k 4, v_mid 7, v_next 5
+constructs;F-29_shared_case;F-29;01 09 07 05;v_k 9, v_next 7, then another message
+constructs;F-30_unnamed_fields;F-30;01 01 02 03 05;refused at load
+constructs;F-30_unnamed_struct_and_switch;F-30;01 01 02 03 04 05;v_k 1, v_a 2, v_a 3, v_one 4, v_next 5
+constructs;F-31_forward;F-31;01 07 01 05;v_a 7, v_k one (1), v_next 5
+constructs;F-31_never_defined;F-31;01 07;v_a 7
+constructs;F-31_used_before_defined;F-31;01 07;refused at load
+constructs;F-32_else;F-32;01 02 07 05;v_k 2, v_n 7, v_next 5
+constructs;F-32_nested;F-32;01 02 07 05;v_k 2, v_n 7, v_next 5
+constructs;F-32_number_as_condition;F-32;01 02 07 05;v_k 2, v_y 7, v_next 5
+constructs;F-32_unknown_field;F-32;01 07;rest not read
+constructs;F-32_unknown_field_not_reached;F-32;01 01 05;v_k 1, v_next 5
+constructs;F-33_do_while;F-33;01 0a 0b 00 05;v_x 10, v_x 11, v_x 0, v_next 5
+constructs;F-33_do_while_once;F-33;01 0a 05;v_x 10, v_next 5
+constructs;F-33_nested;F-33;01 0a 00 0b 00 05;v_i 0, v_x 10, v_x 0, v_x 11, v_x 0, v_next 5
+constructs;F-33_struct_repeated;F-33;01 01 00 05;v_a 1, v_a 0, v_next 5
+constructs;F-33_while;F-33;01 0a 0b 05;v_i 0, v_x 10, v_x 11, v_next 5
+constructs;F-33_while_never;F-33;01 05;v_next 5
+constructs;F-34_bits;F-34;01 12 34;v_x 1, v_x 2, v_x 3, v_y 4
+constructs;F-34_bytes_from_field;F-34;01 02 0a 0b 05;v_n 2, v_x 10, v_x 11, v_next 5
+constructs;F-34_negative;F-34;01 00 05;refused at load
+constructs;F-34_nested;F-34;01 01 0a 01 0b 05;v_n 1, v_x 10, v_n 1, v_x 11, v_next 5
+constructs;F-34_size_beyond_data;F-34;01 0a 0b;v_x 10, v_x 11, error
+constructs;F-34_size_negative;F-34;01 00 05;v_n 0, v_next 5
+constructs;F-34_size_with_parentheses;F-34;01 01 0a 0b 05;v_n 1, v_x 10, v_x 11, v_next 5
+constructs;F-34_size_without_spaces;F-34;01 01 0a 0b 05;v_n 1, v_x 10, v_x 11, v_next 5
+constructs;F-34_zero;F-34;01 05;v_next 5
+constructs;F-35_break;F-35;01 0a 00 05 06;v_x 10, v_x 0, v_next 5, then another message
+constructs;F-35_break_in_while;F-35;01 0a 00 05;v_x 10, v_x 0, v_next 5
+constructs;F-35_break_inner_loop;F-35;01 0a 00 0b 00 05;v_x 10, v_x 0, v_x 11, v_x 0, v_next 5
+constructs;F-35_continue;F-35;01 0a 01 00 00 05;v_x 10, v_y 1, v_x 0, v_x 0, v_next 5
+constructs;F-36_folder_up;F-36;01 05;v_a 5
+constructs;F-36_missing;F-36;01 05;refused at load
+constructs;F-36_name_with_space;F-36;01 05;refused at load
+constructs;F-36_quoted_name;F-36;01 05;refused at load
+constructs;F-38_as_host;F-38;01 00 01 01 00;v_a 1, v_b 1
+constructs;F-38_as_host_attribute;F-38;01 01 00;v_a 1
+constructs;F-39_array;F-39;01 02;v_n 2, v_a[0] 2, v_a[1] 2, v_r 29
+constructs;F-39_float32_rounding;F-39;01;v_f 0.1, v_same 1
+constructs;F-39_hide;F-39;01;v_b 7
+constructs;F-39_no_statement_copied;F-39;01 05;v_a no statement (5), v_copy no statement (5), v_sum 6, v_paren no statement (5), v_cond no statement (5), v_other no statement (5), v_again no statement (5), v_after no statement (5)
+constructs;F-39_rounding;F-39;01 3d cc cc cd;v_f 1.67772e+07, v_g 1.67772e+07, v_h 0.1, v_same 0, v_i 100
+constructs;F-39_struct;F-39;01 05;rest not read
+constructs;F-39_types;F-39;01 05;v_s a b, v_f 1.5, v_b true (1), v_w rain, v_c 65, v_next 5
+constructs;F-39_without_value;F-39;01 05;refused at load
+constructs;F-40_set_enum;F-40;01 01;v_w rain (1), v_t 0
+constructs;F-40_set_field_then_size;F-40;01 09 0a 0b 05;v_n 9, v_a[0] 10, v_a[1] 11, v_next 5
+constructs;F-40_set_no_statement;F-40;01 07;v_a 7, v_n 5
+constructs;F-40_set_unknown;F-40;01 05;rest not read
+constructs;F-41_all_kinds;F-41;01;v_s x y, v_f 1.5, v_i -3
+constructs;F-41_function;F-41;01;v_s a b
+constructs;F-41_integer_in_float;F-41;01;rest not read
+constructs;F-41_out_of_type;F-41;01;v_a -1, v_b 0.1, v_c 3
+constructs;F-41_set;F-41;01;rest not read
+constructs;F-41_too_large;F-41;01;v_i 300
+constructs;F-41_without_scope;F-41;01;rest not read
+constructs;F-41_wrong_kind;F-41;01;rest not read
+constructs;F-42_system;F-42;01;v_os win, v_bits 64, rest not read
+constructs;F-42_system_osbits_text;F-42;01;v_osbits win64
+constructs;F-43_shark;F-43;01;v_r 1
+constructs;F-44_binary_literal;F-44;01;refused at load
+constructs;F-44_character;F-44;01;rest not read
+constructs;F-44_large_number_in_float;F-44;01;v_1 9.22337e+18, rest not read
+constructs;F-44_literal_too_large;F-44;01;rest not read
+constructs;F-44_literals;F-44;01;v_1 255, v_2 31, v_3 8, v_4 1000, v_5 0.5, v_6 2, v_7 3, v_8 9223372036854775807
+constructs;F-44_octal;F-44;01;refused at load
+constructs;F-44_octal_case;F-44;01 08 07 05;v_k 8, v_octal 7, v_next 5
+constructs;F-44_octal_enum;F-44;01 08 0a;v_1 one (8), v_2 two (10)
+constructs;F-44_octal_quantum;F-44;01 01 0a 09 01 02;v_a 8 (1), v_b no statement (10), v_c 9 invalid, v_d[0] 1, v_d[1] 2
+constructs;F-44_octal_size;F-44;01 01 02 03 04 05 06 07 08 05 0a;v_a 0102030405060708, v_next 5, then another message
+constructs;F-44_octal_wrong_digit;F-44;01;refused at load
+constructs;F-44_plus_sign;F-44;01;refused at load
+constructs;F-44_several_operators;F-44;01;v_1 0, v_2 9, v_3 12, v_4 3, v_5 1, v_6 40, v_7 1, v_8 8, v_9 3
+constructs;F-44_single_quotes;F-44;01;v_1 A, v_2 1, v_3 say "x", v_4 it's
+constructs;F-44_smallest;F-44;01;rest not read
+constructs;F-44_spaces;F-44;01;refused at load
+constructs;F-44_text_times;F-44;01;refused at load
+constructs;F-45_after_struct;F-45;01 07 08;value 7, value 8, v_r 8
+constructs;F-45_array_path;F-45;01 02 03;value 2, value 3, v_r 23
+constructs;F-45_first;F-45;01 07 08;value 7, value 8, v_r 7
+constructs;F-45_full;F-45;01 07 08;value 7, value 8, v_r 8
+constructs;F-45_header;F-45;01 07 08;value 7, value 8, v_r 1
+constructs;F-45_header_short;F-45;01 07 08;value 7, value 8, v_r 1
+constructs;F-45_index_expression;F-45;01 01 0a 0b 0c;v_i 1, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_r 12
+constructs;F-45_index_field;F-45;01 01 0a 0b 0c;v_i 1, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_r 11
+constructs;F-45_index_negative;F-45;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_a[2] 12, rest not read
+constructs;F-45_loop_index;F-45;01 0a 0b 0c;v_x 10, v_x 11, v_x 12, rest not read
+constructs;F-45_partial;F-45;01 07 08;value 7, value 8, v_r 8
+constructs;F-45_repeated_field;F-45;01 07 08;v_a 7, v_a 8, v_r 8
+constructs;F-45_short;F-45;01 07 08;value 7, value 8, v_r 8
+constructs;F-45_this_outside;F-45;01;rest not read
+constructs;F-45_type_name;F-45;01 07 08;value 7, value 8, rest not read
+constructs;F-45_wrong_path;F-45;01 07 08;value 7, value 8, rest not read
+constructs;F-46_any;F-46;01;v_r 5x
+constructs;F-46_argument_range;F-46;01;refused at load
+constructs;F-46_argument_range_in_message;F-46;01 09 05;v_a 9, rest not read
+constructs;F-46_call;F-46;01;v_r 3
+constructs;F-46_call_with_result;F-46;01 05;v_next 5
+constructs;F-46_default_middle;F-46;01;refused at load
+constructs;F-46_default_value;F-46;01;v_r 11
+constructs;F-46_function_after_use;F-46;01;refused at load
+constructs;F-46_in_changed;F-46;01;v_n 1, v_r 9, v_seen 1
+constructs;F-46_in_condition;F-46;01 07 05;v_yes 7, v_next 5
+constructs;F-46_in_out;F-46;01;v_n 5, v_m 0, v_seen 610
+constructs;F-46_in_size;F-46;01 07 08 05;v_a[0] 7, v_a[1] 8, v_next 5
+constructs;F-46_in_switch;F-46;01 01 07 05;v_k 1, v_two 7, v_next 5
+constructs;F-46_loop;F-46;01;t 0, i 0, v_r 10
+constructs;F-46_nested_calls;F-46;01;v_r 16
+constructs;F-46_no_return;F-46;01;a 1, rest not read
+constructs;F-46_out_only;F-46;01;v_m 3, v_seen 9
+constructs;F-46_reads_message;F-46;01 07 05;v_in 7, v_r 7, v_next 5
+constructs;F-46_recursion;F-46;01;refused at load
+constructs;F-46_same_name;F-46;01;refused at load
+constructs;F-46_sees_caller;F-46;01 07;v_a 7, v_r 7
+constructs;F-46_too_few;F-46;01;refused at load
+constructs;F-46_too_many;F-46;01;refused at load
+constructs;F-46_unknown;F-46;01;refused at load
+constructs;F-46_used_before_defined;F-46;01;refused at load
+constructs;F-46_void_in_expression;F-46;01;v_n 1, rest not read
+constructs;F-46_void_reads_fields;F-46;01 07 05;v_in 7, v_next 5
+constructs;F-46_wrong_type;F-46;01;refused at load
+constructs;F-47_nil;F-47;01;rest not read
+constructs;F-47_nil_compared;F-47;01;v_r 1
+constructs;F-47_this_msg;F-47;01;rest not read
+constructs;F-48_floats;F-48;01;v_r 1.500000|1.26|1.500000e+00|1.5
+constructs;F-48_formats;F-48;01;v_r 42|   42|42   |00042|ff|FF|10|A|%
+constructs;F-48_integer_as_float;F-48;01;v_r 1.000000
+constructs;F-48_large;F-48;01;v_r 9007199254740993
+constructs;F-48_negative_unsigned;F-48;01;v_r 18446744073709551615
+constructs;F-48_text;F-48;01;v_r abc|  abc|abc  |ab
+constructs;F-48_too_few;F-48;01;refused at load
+constructs;F-48_too_many;F-48;01;v_r 1
+constructs;F-48_wrong_type;F-48;01;v_r 1853296781320
+constructs;F-49_to_float;F-49;01;v_r 3
+constructs;F-49_to_float_text;F-49;01;v_r 2.5
+constructs;F-49_to_integer_base0;F-49;01;v_r 0x10 (16)
+constructs;F-49_to_integer_base16;F-49;01;v_r ff (255)
+constructs;F-49_to_integer_base2;F-49;01;v_r 101 (5)
+constructs;F-49_to_integer_decimal_text;F-49;01;v_r 2.9 (2)
+constructs;F-49_to_integer_down;F-49;01;v_r 2
+constructs;F-49_to_integer_negative;F-49;01;v_r -2
+constructs;F-49_to_integer_octal;F-49;01;v_r 010 (8)
+constructs;F-49_to_integer_wrong;F-49;01;refused at load
+constructs;F-49_to_numeric_empty;F-49;01;refused at load
+constructs;F-49_to_numeric_float;F-49;01;v_r 4.5
+constructs;F-49_to_numeric_hex;F-49;01;v_r 0x10 (16)
+constructs;F-49_to_numeric_integer;F-49;01;v_r 42
+constructs;F-49_to_numeric_spaces;F-49;01;refused at load
+constructs;F-49_to_numeric_wrong;F-49;01;refused at load
+constructs;F-49_to_string_float;F-49;01;v_r 1.5
+constructs;F-49_to_string_integer;F-49;01;v_r -5
+constructs;F-49_to_string_large_float;F-49;01;v_r 1e+20
+constructs;F-49_to_string_text;F-49;01;v_r a
+constructs;F-49_to_string_third;F-49;01;v_r 0.333333
+constructs;F-49_to_string_whole_float;F-49;01;v_r 2
+constructs;F-50_erase;F-50;01;v_r hlo
+constructs;F-50_erase_end;F-50;01;v_r he
+constructs;F-50_find;F-50;01;v_r 2
+constructs;F-50_find_empty;F-50;01;v_r 0
+constructs;F-50_find_missing;F-50;01;v_r 4294967295
+constructs;F-50_insert;F-50;01;v_r heXYllo
+constructs;F-50_insert_end;F-50;01;v_r hello!
+constructs;F-50_insert_outside;F-50;01;refused at load
+constructs;F-50_length;F-50;01;v_r 5
+constructs;F-50_length_empty;F-50;01;v_r 0
+constructs;F-50_npos;F-50;01;v_r 4294967295
+constructs;F-50_replace;F-50;01;v_r hippo
+constructs;F-50_replace_all;F-50;01;v_r heLLLLo
+constructs;F-50_replace_all_empty;F-50;01;v_r abc
+constructs;F-50_replace_all_growing;F-50;01;v_r aaaaaa
+constructs;F-50_replace_all_overlap;F-50;01;v_r ba
+constructs;F-50_substr;F-50;01;v_r ell
+constructs;F-50_substr_at_end;F-50;01;v_r empty
+constructs;F-50_substr_end;F-50;01;v_r lo
+constructs;F-50_substr_negative;F-50;01;refused at load
+constructs;F-50_substr_outside;F-50;01;refused at load
+constructs;F-50_substr_too_long;F-50;01;v_r lo
+constructs;F-51_days;F-51;01;v_r 2000/03/01
+constructs;F-51_days_before_1583;F-51;01;v_r a text that tells the lowest year
+constructs;F-51_days_not_leap;F-51;01;v_r 1900/03/02
+constructs;F-51_days_zero;F-51;01;v_r 2000/01/01
+constructs;F-51_seconds;F-51;01;v_r 1970/01/01 23:59:59
+constructs;F-51_seconds_day;F-51;01;v_r 1970/01/02 00:00:00
+constructs;F-51_seconds_large;F-51;01;v_r 2026/12/28 23:20:00
+constructs;F-52_getenv;F-52;01;v_r Windows_NT
+constructs;F-52_getenv_missing;F-52;01;v_r empty
+constructs;F-53_forward;F-53;01 0a 0b 0c 05;v_a 10, v_b 11, v_next 5
+constructs;F-53_go_back;F-53;01 01 02 05;v_a 1, v_b 2, v_c 513, v_next 5
+constructs;F-53_unknown;F-53;01 05;error, v_next 5
+constructs;F-54_after_end;F-54;01 05;error, v_next 5
+constructs;F-54_back;F-54;01 0a;v_a 10, v_b 10
+constructs;F-54_before_start;F-54;01 05;error, v_next 5
+constructs;F-54_beyond_length;F-54;01 03 0a 0b 0c;size 3, v_a 10, error, MISSING_DATA not enough data to read v_b, error, then another message
+constructs;F-54_bits;F-54;01 1f 05;v_a 1, v_next 5
+constructs;F-54_bits_back;F-54;01 1f;v_a 31, v_b 15
+constructs;F-54_bytes;F-54;01 0a 0b 05;v_next 5
+constructs;F-54_field;F-54;01 02 0a 0b 05;v_n 2, v_next 5
+constructs;F-54_not_aligned;F-54;01 1f 23;v_a 1, v_b 3
+constructs;F-55_base64_numbers;F-55;01 41 51 49 44 05;v_a 258, v_b 3, v_next 5
+constructs;F-55_base64_padding;F-55;01 51 55 49 3d 05;v_a AB, v_next 5
+constructs;F-55_base64_until_end;F-55;01 41 51 49 44;v_a 010203
+constructs;F-55_base64_wrong;F-55;01 51 2a 4a 44 05;rest not read
+constructs;F-55_utf16_outside_latin1;F-55;01 20 ac 05;v_a ., v_next 5
+constructs;F-55_utf16be;F-55;01 00 41 00 e9 05;rest not read
+constructs;F-55_utf16be_command;F-55;01 00 41 00 42 05;v_a AB, v_next 5
+constructs;F-55_utf16be_sized;F-55;01 00 41 00 e9 05;v_a A�, v_next 5
+constructs;F-55_utf16le;F-55;01 41 00 e9 00 05;rest not read
+constructs;F-55_utf16le_sized;F-55;01 41 00 e9 00 05;v_a A�, v_next 5
+constructs;F-55_utf8;F-55;01 41 c3 a9 05;v_a A.\x05, error
+constructs;F-55_utf8_outside_latin1;F-55;01 e2 82 ac 05;v_a ., v_next 5
+constructs;F-55_utf8_sized;F-55;01 41 c3 a9 05;v_a A., v_next 5
+constructs;F-56_aes;F-56;01 f5 83 a5 39 ee e9 d7 91 1f 3c 5d 5d de 7f 55 4a 05;decoder_aes_key 0123456789abcdef, v_a ABCDEFGHIJKLMNOP, v_next 5
+constructs;F-57_attribute_two_bytes;F-57;01 fe ff 05;one 254, rest not read
+constructs;F-57_own_decoder;F-57;01 fe fd 05;one 254, v_a 1, one 253, v_b 2, v_next 5
+constructs;F-57_own_decoder_attribute;F-57;01 fe 05;one 254, v_a 1, v_next 5
+constructs;F-57_own_decoder_block;F-57;01 fe fd fc fb 05;one 254, two 253, v_a 258, one 252, two 251, v_b 3, v_next 4, then another message
+constructs;F-58_append_only;F-58;01 0a 05;v_a 10, v_next 10, then another message
+constructs;F-58_append_type;F-58;01 07 05;one 7, two 258, rest not read
+constructs;F-58_internal_frame;F-58;01 0a 05;refused at load
+constructs;F-59_hide_field;F-59;01 07 05;v_r 7, v_next 5
+constructs;F-59_hide_struct;F-59;01 07 05;v_r 7, v_next 5
+constructs;F-60_print_position;F-60;01 0a 05;v_a 10, v_next 5
+constructs;F-61_chat;F-61;01 07 05;chat, v_a 7, v_next 5
+constructs;F-61_note;F-61;01 07 05;v_a 7, note, v_next 5
+constructs;F-61_output;F-61;01 07 05;v_next 5
+constructs;F-61_warning;F-61;01 07 05;v_a 7, warning, v_next 5
+constructs;F-62_error;F-62;01 07 05;v_a 7, error, v_next 5
+constructs;F-62_error_not_reached;F-62;01 07 05;v_a 7, v_next 5
+constructs;F-62_fatal;F-62;01 07 05;v_a 7, fatal, v_next 5
+constructs;F-63_check_eof;F-63;01 07 05;v_a 7, v_next 5
+constructs;F-63_check_eof_wrong;F-63;01 07 05;v_a 7, error, v_next 5
+constructs;F-65_insproto;F-65;01 0a 0b 05;rest not read
+constructs;F-65_size_from_field;F-65;01 02 0a 0b 05;v_n 2, v_next 5, rest not read
+constructs;F-65_subproto;F-65;01 0a 0b 05;v_next 5, rest not read
+constructs;F-65_unknown_dissector;F-65;01 0a 0b 05;tshark crashes
+constructs;W-01_comment_end_of_line;W-01;01 05 06;v_a 5, v_b 6
+constructs;W-01_comment_in_settings;W-01;01 05;v_a 5
+constructs;W-01_comments;W-01;01 05 06;refused at load
+constructs;W-02_names_with_signs;W-02;01 05;v_a 5
+constructs;W-03_range;W-03;01 05;v_a 5
+constructs;W-03_several_values;W-03;01 05;v_a 5
+constructs;W-04_heuristic_no;W-04;01 05;rest not read
+constructs;W-04_heuristic_yes;W-04;01 05;v_a 5
+constructs;W-05_decode_as;W-05;01 05;v_a 5
+constructs;W-07_name_missing;W-07;01 05;rest not read
+constructs;W-08_subsidiary_names;W-08;01 05;v_a 5
+constructs;W-08_title_missing;W-08;01 05;v_a 5
+constructs;W-09_length_big_endian;W-09;01 00 04 05;size 4, v_a 5
+constructs;W-09_length_condition;W-09;01 0a 05 01 0a 06;size 10, v_a 5, then another message
+constructs;W-09_length_constant;W-09;01 00 05 01 00 06;size 0, v_a 5, then another message
+constructs;W-09_length_little_endian;W-09;01 04 00 05;size 4, v_a 5
+constructs;W-09_length_mask;W-09;01 f2 05 01 f2 06;size 242, v_a 5, then another message
+constructs;W-09_length_plus;W-09;01 01 05 01 01 06;size 1, v_a 5, then another message
+constructs;W-09_length_times;W-09;01 01 05 01 01 06;size 1, v_a 5, then another message
+constructs;W-09_length_two_fields;W-09;01 02 05 01 02 06;size 2, v_a 5, then another message
+constructs;W-09_length_zero;W-09;01 00 05;MISSING_DATA not enough data to read kind, rest not read
+constructs;W-10_header_length;W-10;01 03 05;size 3, v_a 5
+constructs;W-10_header_length_wrong;W-10;01 03 05;nothing shown
+constructs;W-11_trailer_and_array;W-11;01 06 0a 0b 0c 0d;size 6, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_end 13
+constructs;W-11_trailer_and_raw;W-11;01 06 0a 0b 0c 0d;size 6, v_a 0a0b0c, v_end 13
+constructs;W-12_complete_messages;W-12;01 03 05 01 03 06;size 3, v_a 5, then another message
+constructs;W-12_only_one_message;W-12;01 05 01 06;v_a 5, error
+constructs;W-13_pinfo;W-13;01 05;v_port 47100, v_number 1, v_next 5
+constructs;W-13_pinfo_without_setting;W-13;01 05;rest not read
+constructs;W-14_main_switch_default;W-14;07 05;kind 7, v_a 5
+constructs;W-14_main_switch_no_case;W-14;07 05;error, rest not read
+constructs;W-14_main_type_header;W-14;01 05;v_a 5
+constructs;W-14_main_type_struct;W-14;01 05;v_a 5
+constructs;W-14_main_type_without_header;W-14;01 05;v_k 1, v_a 5
+constructs;W-16_subfield;W-16;01 07 0a 0b 05;v_route 7, v_next 5, rest not read
+constructs;W-18_statistics;W-18;01 05;refused at load
+constructs;W-18_statistics_one_line;W-18;01 05;v_a 5
+constructs;W-20_debug;W-20;01 05;v_a 5
+specifications;alias_array_field_q;F-13 to F-18;01 0a 0b 63;refused at load
+specifications;alias_hex;F-13 to F-18;01 0a 00 63;v_1 0xa (10), v_1_n 10, v_next 99
+specifications;alias_hex_field_hex;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_hex_field_q;F-13 to F-18;01 0a 00 63;v_1 0x1e (10), v_1_n 30, v_next 99
+specifications;alias_min_field_max;F-13 to F-18;01 0a 63;v_1 10 invalid, v_1_n 10, v_next 99
+specifications;alias_min_max;F-13 to F-18;01 0a 00 63;v_1 10 invalid, v_1_n 10, v_next 99
+specifications;alias_min_max_field_q;F-13 to F-18;01 0a 00 63;v_1 30 (10) invalid, v_1_n 30, v_next 99
+specifications;alias_ns;F-13 to F-18;01 0a 00 63;v_1 no statement (10), v_1_n 10, v_next 99
+specifications;alias_ns_field_ns;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_ns_field_q;F-13 to F-18;01 0a 00 63;v_1 no statement (10), v_1_n 10, v_next 99
+specifications;alias_ns_field_tei;F-13 to F-18;01 0a 00 63;v_1 no statement (10), v_1_n 10, v_next 99
+specifications;alias_o;F-13 to F-18;01 0a 00 63;v_1 13 (10), v_1_n 13, v_next 99
+specifications;alias_o_field_o;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_o_field_q;F-13 to F-18;01 0a 00 63;v_1 33 (10), v_1_n 33, v_next 99
+specifications;alias_of_alias_q_o;F-13 to F-18;01 0a 63;refused at load
+specifications;alias_of_alias_ranges;F-13 to F-18;01 0a 63;v_1 10, v_1_n 10, v_next 99
+specifications;alias_of_array_q;F-13 to F-18;01 0a 0b 63;v_1[0] 20 (10), v_1[1] 22 (11), v_next 99
+specifications;alias_of_bool;F-13 to F-18;01 01 02 63;v_1 true (1), v_1_n 1, v_2 2 invalid, v_2_n 2, v_next 99
+specifications;alias_of_char_ns;F-13 to F-18;01 41 63;v_1 no statement (65), v_1_n 65, v_next 99
+specifications;alias_of_enum_plain;F-13 to F-18;01 02 63;v_1 green (2), v_1_n 2, v_next 99
+specifications;alias_of_enum_range;F-13 to F-18;01 02 63;v_1 green (2) invalid, v_1_n 2, v_next 99
+specifications;alias_of_float;F-13 to F-18;01 00 00 20 40 63;v_1 5 (2.5) invalid, v_1_n 5, v_next 99
+specifications;alias_of_string;F-13 to F-18;01 41 42 63;v_1 AB, v_next 99
+specifications;alias_of_struct;F-13 to F-18;01 05 63;v_in 5, v_next 99
+specifications;alias_order;F-13 to F-18;01 0a 00 63;v_1 2560, v_1_n 2560, v_next 99
+specifications;alias_order_field_order;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_order_field_q;F-13 to F-18;01 00 0a 63;v_1 30 (10), v_1_n 30, v_next 99
+specifications;alias_q;F-13 to F-18;01 0a 00 63;v_1 20 (10), v_1_n 20, v_next 99
+specifications;alias_q_field_hex;F-13 to F-18;01 0a 00 63;v_1 024 (10), v_1_n 20, v_next 99
+specifications;alias_q_field_min_max;F-13 to F-18;01 0a 00 63;v_1 20 (10) invalid, v_1_n 20, v_next 99
+specifications;alias_q_field_ns;F-13 to F-18;01 0a 00 63;v_1 20 (10), v_1_n 20, v_next 99
+specifications;alias_q_field_o;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_q_field_q;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_q_field_tei;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_q_o;F-13 to F-18;01 0a 00 63;v_1 23 (10), v_1_n 23, v_next 99
+specifications;alias_range_max_10_max_50;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;alias_range_max_50_max_10;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7, v_2_n 7, v_3 12, v_3_n 12, v_4 32, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;alias_range_max_min;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7, v_2_n 7, v_3 12, v_3_n 12, v_4 32, v_4_n 32, v_5 64, v_5_n 64, v_next 99
+specifications;alias_range_min_max;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7, v_2_n 7, v_3 12, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;alias_range_range_max;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;alias_range_range_range;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;alias_tef;F-13 to F-18;01 0a 00 63;v_1 5 (10), v_1_n 5, v_next 99
+specifications;alias_tei;F-13 to F-18;01 0a 00 63;v_1 11 (10), v_1_n 11, v_next 99
+specifications;alias_tei_field_min_max;F-13 to F-18;01 0a 00 63;v_1 11 (10), v_1_n 11, v_next 99
+specifications;alias_tei_field_q;F-13 to F-18;01 0a 00 63;refused at load
+specifications;alias_tei_field_tei;F-13 to F-18;01 0a 00 63;refused at load
+specifications;array_bool_ns;F-13 to F-18;01 00 01 02 63;v_1[0] false (0), v_1[1] true (1), v_1[2] 2 invalid, v_next 99
+specifications;array_enum_max;F-13 to F-18;01 01 02 03 63;v_1[0] red (1), v_1[1] green (2) invalid, v_1[2] 3 invalid, v_next 99
+specifications;array_ns;F-13 to F-18;01 0a 0b 0c 63;v_1[0] 10, v_1[1] no statement (11), v_1[2] 12, v_next 99
+specifications;array_of_alias;F-13 to F-18;01 0a 0b 63;v_1[0] 20 (10), v_1[1] 22 (11) invalid, v_next 99
+specifications;array_order;F-13 to F-18;01 0a 0b 0c 63;v_1[0] 10, v_1[1] 11, v_1[2] 12, v_next 99
+specifications;array_q;F-13 to F-18;01 0a 0b 0c 63;v_1[0] 20 (10), v_1[1] 22 (11), v_1[2] 24 (12), v_next 99
+specifications;array_q_after_size;F-13 to F-18;01 0a 0b 63;refused at load
+specifications;array_range;F-13 to F-18;01 0a 0b 0c 63;v_1[0] 10, v_1[1] 11 invalid, v_1[2] 12 invalid, v_next 99
+specifications;array_tei;F-13 to F-18;01 0a 0b 0c 63;v_1[0] 11 (10), v_1[1] 12 (11), v_1[2] 13 (12), v_next 99
+specifications;bitfield_hex;F-13 to F-18;01 05 63;v_low 5, v_high 0, v_next 99
+specifications;bitfield_min_error;F-13 to F-18;01 05 63;v_low 5, v_high 0, v_next 99
+specifications;bitfield_ns_equal;F-13 to F-18;01 05 63;v_low 5, v_high 0, v_next 99
+specifications;bitfield_q;F-13 to F-18;01 05 63;v_low 5, v_high 0, v_next 99
+specifications;bool16_max_error;F-13 to F-18;01 01 00 63;v_1 true (1) invalid, v_1_n 1, v_next 99
+specifications;bool16_ns_equal;F-13 to F-18;01 01 00 63;v_1 true (1), v_1_n 1, v_next 99
+specifications;bool16_q;F-13 to F-18;01 01 00 63;dissector error
+specifications;bool8_de;F-13 to F-18;01 01 63;v_1 text (1), v_1_n 1, v_next 99
+specifications;bool8_hex;F-13 to F-18;01 01 63;v_1 0x1 (1), v_1_n 1, v_next 99
+specifications;bool8_max_error;F-13 to F-18;01 01 63;v_1 true (1) invalid, v_1_n 1, v_next 99
+specifications;bool8_min_error;F-13 to F-18;01 01 63;v_1 true (1) invalid, v_1_n 1, v_next 99
+specifications;bool8_ns_equal;F-13 to F-18;01 01 63;v_1 true (1), v_1_n 1, v_next 99
+specifications;bool8_ns_other;F-13 to F-18;01 01 63;v_1 true (1), v_1_n 1, v_next 99
+specifications;bool8_ns_then_range;AMB-39;01 01 02 63;v_1 true (1) invalid, v_1_n 1, v_2 2 invalid, v_2_n 2, v_next 99
+specifications;bool8_o;F-13 to F-18;01 01 63;dissector error
+specifications;bool8_printf;F-13 to F-18;01 01 63;v_1 <1> (1), v_1_n 1, v_next 99
+specifications;bool8_q;F-13 to F-18;01 01 63;dissector error
+specifications;bool8_range_ok;F-13 to F-18;01 01 63;v_1 true (1), v_1_n 1, v_next 99
+specifications;bool8_tef;F-13 to F-18;01 01 63;rest not read
+specifications;bool8_tei;F-13 to F-18;01 01 63;dissector error
+specifications;bool8_two_min_error;F-13 to F-18;01 02 63;v_1 2 invalid, v_1_n 2, v_next 99
+specifications;bool8_two_ns_equal;F-13 to F-18;01 02 63;v_1 2 invalid, v_1_n 2, v_next 99
+specifications;bool8_two_range_ok;F-13 to F-18;01 02 63;v_1 2 invalid, v_1_n 2, v_next 99
+specifications;bool8_two_tei;F-13 to F-18;01 02 63;dissector error
+specifications;boolean_bool1;AMB-03;01 a5;v_1 true (1), v_1_number 1, v_2 false (0), v_2_number 0, v_3 true (1), v_3_number 1, v_4 false (0), v_4_number 0, v_5 false (0), v_5_number 0, v_6 true (1), v_6_number 1, v_7 false (0), v_7_number 0, v_8 true (1), v_8_number 1
+specifications;boolean_bool16_big;AMB-03;01 00 00 01 00 00 01 02 00 ff ff;v_1 false (0), v_1_number 0, v_2 256 invalid, v_2_number 256, v_3 true (1), v_3_number 1, v_4 512 invalid, v_4_number 512, v_5 65535 invalid, v_5_number 65535
+specifications;boolean_bool16_little;AMB-03;01 00 00 01 00 00 01 02 00 ff ff;v_1 false (0), v_1_number 0, v_2 true (1), v_2_number 1, v_3 256 invalid, v_3_number 256, v_4 2 invalid, v_4_number 2, v_5 65535 invalid, v_5_number 65535
+specifications;boolean_bool1_in_bitfield;AMB-03;01 85;v_flag true (1), v_rest 2, v_other true (1), v_number 2
+specifications;boolean_bool32_big;AMB-03;01 00 00 00 00 01 00 00 00 00 00 00 01 02 00 00 00 00 00 00 80 ff ff ff ff;v_1 false (0), v_1_number 0, v_2 16777216 invalid, v_2_number 16777216, v_3 true (1), v_3_number 1, v_4 33554432 invalid, v_4_number 33554432, v_5 128 invalid, v_5_number 128, v_6 4294967295 invalid, v_6_number 4294967295
+specifications;boolean_bool32_little;AMB-03;01 00 00 00 00 01 00 00 00 00 00 00 01 02 00 00 00 00 00 00 80 ff ff ff ff;v_1 false (0), v_1_number 0, v_2 true (1), v_2_number 1, v_3 16777216 invalid, v_3_number 16777216, v_4 2 invalid, v_4_number 2, v_5 2147483648 invalid, v_5_number 2147483648, v_6 4294967295 invalid, v_6_number 4294967295
+specifications;boolean_bool8;AMB-03;01 00 01 02 7f 80 ff;v_1 false (0), v_1_number 0, v_2 true (1), v_2_number 1, v_3 2 invalid, v_3_number 2, v_4 127 invalid, v_4_number 127, v_5 128 invalid, v_5_number 128, v_6 255 invalid, v_6_number 255
+specifications;boolean_bool8_array;AMB-03;01 00 01 02 05;v_flags[0] false (0), v_flags[1] true (1), v_flags[2] 2 invalid, v_next 5
+specifications;boolean_bool8_not_aligned;AMB-03;01 10 15;v_start 1, v_flag true (1), v_end 5
+specifications;boolean_compare;AMB-03;01 01 02 07 08;v_a true (1), v_b 2 invalid, v_a_is_1 1, v_b_is_1 0, v_same 0, v_inside 7, v_next 8
+specifications;boolean_compare_with_true;AMB-03;01 01;v_a true (1), rest not read
+specifications;boolean_no_statement;AMB-03;01 ff 02 05;v_a 255 invalid, v_b 2 invalid, v_next 5
+specifications;boolean_set;AMB-03;01 01;v_a true (1), v_number 2
+specifications;boolean_switch_on_one;AMB-03;01 01 05 06;v_k true (1), v_one 5, v_next 6
+specifications;boolean_switch_on_two;AMB-03;01 02 05 06;v_k 2 invalid, error, v_next 5, then another message
+specifications;boolean_type_bool;AMB-03;01 01 05 00 00 00 00 00 00 06;refused at load
+specifications;boolean_type_bool2;AMB-03;01 01 05 00 00 00 00 00 00 06;refused at load
+specifications;boolean_type_bool24;AMB-03;01 01 05 00 00 00 00 00 00 06;refused at load
+specifications;boolean_type_bool4;AMB-03;01 01 05 00 00 00 00 00 00 06;refused at load
+specifications;boolean_type_bool64;AMB-03;01 01 05 00 00 00 00 00 00 06;refused at load
+specifications;boolean_variable;AMB-03;01;v_one true (1), v_two 2 invalid, v_number 2
+specifications;char_de;F-13 to F-18;01 41 63;v_1 text (65), v_1_n 65, v_next 99
+specifications;char_hex;F-13 to F-18;01 41 63;v_1 0x41 (65), v_1_n 65, v_next 99
+specifications;char_max_error;F-13 to F-18;01 41 63;v_1 65 invalid, v_1_n 65, v_next 99
+specifications;char_min_error;F-13 to F-18;01 41 63;v_1 65 invalid, v_1_n 65, v_next 99
+specifications;char_ns_equal;F-13 to F-18;01 41 63;v_1 no statement (65), v_1_n 65, v_next 99
+specifications;char_ns_other;F-13 to F-18;01 41 63;v_1 65, v_1_n 65, v_next 99
+specifications;char_ns_text;F-13 to F-18;01 41 63;rest not read
+specifications;char_o;F-13 to F-18;01 41 63;v_1 68 (65), v_1_n 68, v_next 99
+specifications;char_printf;F-13 to F-18;01 41 63;v_1 <65> (65), v_1_n 65, v_next 99
+specifications;char_q;F-13 to F-18;01 41 63;v_1 130 (65), v_1_n 130, v_next 99
+specifications;char_range_ok;F-13 to F-18;01 41 63;v_1 65, v_1_n 65, v_next 99
+specifications;char_tef;F-13 to F-18;01 41 63;v_1 32.5 (65), v_1_n 32.5, v_next 99
+specifications;char_tei;F-13 to F-18;01 41 63;v_1 66 (65), v_1_n 66, v_next 99
+specifications;const_ns;F-13 to F-18;01;refused at load
+specifications;const_q;F-13 to F-18;01;refused at load
+specifications;const_range;F-13 to F-18;01;refused at load
+specifications;enum_de;F-13 to F-18;01 02 63;v_1 text (2), v_1_n 2, v_next 99
+specifications;enum_hex;F-13 to F-18;01 02 63;v_1 0x2 (2), v_1_n 2, v_next 99
+specifications;enum_max_error;F-13 to F-18;01 02 63;v_1 green (2) invalid, v_1_n 2, v_next 99
+specifications;enum_min_error;F-13 to F-18;01 02 63;v_1 green (2) invalid, v_1_n 2, v_next 99
+specifications;enum_negative_min_error;F-13 to F-18;01 ff 63;v_1 unknown (-1) invalid, v_1_n -1, v_next 99
+specifications;enum_negative_ns_equal;F-13 to F-18;01 ff 63;v_1 unknown (-1), v_1_n -1, v_next 99
+specifications;enum_negative_o;F-13 to F-18;01 ff 63;dissector error
+specifications;enum_negative_range_ok;F-13 to F-18;01 ff 63;v_1 unknown (-1), v_1_n -1, v_next 99
+specifications;enum_ns_equal;F-13 to F-18;01 02 63;v_1 green (2), v_1_n 2, v_next 99
+specifications;enum_ns_member;F-13 to F-18;01 02 63;v_1 green (2), v_1_n 2, v_next 99
+specifications;enum_ns_other;F-13 to F-18;01 02 63;v_1 green (2), v_1_n 2, v_next 99
+specifications;enum_o;F-13 to F-18;01 02 63;dissector error
+specifications;enum_printf;F-13 to F-18;01 02 63;v_1 <2> (2), v_1_n 2, v_next 99
+specifications;enum_q;F-13 to F-18;01 02 63;dissector error
+specifications;enum_range_member;F-13 to F-18;01 02 63;v_1 green (2) invalid, v_1_n 2, v_next 99
+specifications;enum_range_ok;F-13 to F-18;01 02 63;v_1 green (2), v_1_n 2, v_next 99
+specifications;enum_tef;F-13 to F-18;01 02 63;rest not read
+specifications;enum_tei;F-13 to F-18;01 02 63;dissector error
+specifications;enum_unknown_max_error;F-13 to F-18;01 09 63;v_1 9 invalid, v_1_n 9, v_next 99
+specifications;enum_unknown_ns_equal;F-13 to F-18;01 09 63;v_1 9 invalid, v_1_n 9, v_next 99
+specifications;enum_unknown_range_ok;F-13 to F-18;01 09 63;v_1 9 invalid, v_1_n 9, v_next 99
+specifications;float32_ns_close;AMB-07;01 00 00 20 40 9a 99 99 99 99 99 b9 3f cd cc cc 3d 63;v_1 no statement (2.5), v_1_n 2.5, v_2 no statement (0.1), v_2_n 0.1, v_3 0.1, v_3_n 0.1, v_next 99
+specifications;member_alias_q;F-13 to F-18;01 5a 63;v_low 20 (10), v_high 5, v_next 99
+specifications;member_bool1_min;F-13 to F-18;01 80 63;v_flag false (0) invalid, v_rest 64, v_next 99
+specifications;member_bool1_ns;F-13 to F-18;01 81 63;v_flag true (1), v_rest 64, v_next 99
+specifications;member_enum4_max;F-13 to F-18;01 5a 63;v_low ten (10) invalid, v_high 5, v_next 99
+specifications;member_enum4_ns;F-13 to F-18;01 5a 63;v_low ten (10), v_high 5, v_next 99
+specifications;member_uint4_hex;F-13 to F-18;01 5a 63;v_low 0xa (10), v_high 5, v_next 99
+specifications;member_uint4_max;F-13 to F-18;01 5a 63;v_low 10 invalid, v_high 5, v_next 99
+specifications;member_uint4_min;F-13 to F-18;01 5a 63;v_low 10 invalid, v_high 5, v_next 99
+specifications;member_uint4_ns;F-13 to F-18;01 5a 63;v_low no statement (10), v_high 5, v_next 99
+specifications;member_uint4_o;F-13 to F-18;01 5a 63;v_low 13 (10), v_high 5, v_next 99
+specifications;member_uint4_order;F-13 to F-18;01 5a 63;v_low 10, v_high 5, v_next 99
+specifications;member_uint4_q;F-13 to F-18;01 5a 63;v_low 20 (10), v_high 5, v_next 99
+specifications;member_uint4_q_decimal;F-13 to F-18;01 5a 63;v_low 5 (10), v_high 5, v_next 99
+specifications;member_uint4_tef;F-13 to F-18;01 5a 63;v_low 5 (10), v_high 5, v_next 99
+specifications;member_uint4_tei;F-13 to F-18;01 5a 63;v_low 11 (10), v_high 5, v_next 99
+specifications;mix_all_in_one_brace;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_all_together;F-13 to F-18;01 0a 63;v_1 0x17 (10), v_1_n 23, v_next 99
+specifications;mix_empty_braces;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_exact_large_o;F-13 to F-18;01 01 00 00 00 00 00 20 00 01 00 00 00 00 00 20 00 63;v_1 9007199254740994 (9007199254740993), v_1_n 9007199254740994, v_2 27021597764222979 (9007199254740993), v_2_n 27021597764222979, v_next 99
+specifications;mix_float_tef_range;F-13 to F-18;01 00 00 20 40 63;v_1 5 (2.5) invalid, v_1_n 5, v_next 99
+specifications;mix_hide;F-13 to F-18;01 0a 63;v_seen 20, v_next 99
+specifications;mix_max_before_min;F-13 to F-18;01 0a 63;v_1 10 invalid, v_1_n 10, v_next 99
+specifications;mix_min_above_max;F-13 to F-18;01 0a 63;v_1 10 invalid, v_1_n 10, v_next 99
+specifications;mix_min_max_two_braces;F-13 to F-18;01 0a 02 1e 63;v_1 10, v_1_n 10, v_2 2 invalid, v_2_n 2, v_3 30 invalid, v_3_n 30, v_next 99
+specifications;mix_ns_beats_range;F-13 to F-18;01 ff 63;v_1 no statement (255), v_1_n 255, v_next 99
+specifications;mix_ns_before_q;F-13 to F-18;01 0a 05 63;v_1 no statement (10), v_1_n 10, v_2 10 (5), v_2_n 10, v_next 99
+specifications;mix_ns_decimal_on_integer;F-13 to F-18;01 02 63;v_1 2, v_1_n 2, v_next 99
+specifications;mix_ns_float32_not_exact;F-13 to F-18;01 cd cc cc 3d 63;v_1 0.1, v_1_n 0.1, v_next 99
+specifications;mix_ns_integer_on_float;F-13 to F-18;01 00 00 00 40 63;v_1 no statement (2), v_1_n 2, v_next 99
+specifications;mix_ns_nan;F-13 to F-18;01 00 00 c0 7f 00 00 c0 7f 00 00 80 7f 63;v_1 nan, v_2 nan, v_3 inf invalid, v_next 99
+specifications;mix_ns_negative_on_unsigned;F-13 to F-18;01 ff 63;v_1 255, v_1_n 255, v_next 99
+specifications;mix_ns_seen_with_q;F-13 to F-18;01 0a 63;v_1 no statement (10), v_seen no statement (10), v_raw 99
+specifications;mix_ns_too_large;F-13 to F-18;01 2c 63;v_1 44, v_1_n 44, v_next 99
+specifications;mix_ns_twice;F-13 to F-18;01 0a 0b 63;refused at load
+specifications;mix_o_before_q_in_text;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_o_q_two_braces;F-13 to F-18;01 0a 63;v_1 23 (10), v_1_n 23, v_next 99
+specifications;mix_o_twice;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_overflow_q;F-13 to F-18;01 ff ff ff ff ff ff 63;v_1 -1048576 (281474976710655), v_1_n -1048576, v_next 99
+specifications;mix_padding_bits_q;F-13 to F-18;01 1f 63;refused at load
+specifications;mix_q_and_tei;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_q_calculated;F-13 to F-18;01 0a 63;v_1 15 (10), v_1_n 15, v_next 99
+specifications;mix_q_integer_division;F-13 to F-18;01 0a 63;v_1 10, v_1_n 10, v_next 99
+specifications;mix_q_negative;F-13 to F-18;01 0a 63;v_1 -20 (10), v_1_n -20, v_next 99
+specifications;mix_q_o_two_braces;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_q_one_decimal;F-13 to F-18;01 0a 63;v_1 10, v_1_n 10, v_next 99
+specifications;mix_q_twice;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_q_zero;F-13 to F-18;01 0a 63;v_1 0 (10), v_1_n 0, v_next 99
+specifications;mix_range_after_q_o;F-13 to F-18;01 0a 63;v_1 23 (10), v_1_n 23, v_next 99
+specifications;mix_range_calculated;F-13 to F-18;01 0a 63;v_1 10, v_1_n 10, v_next 99
+specifications;mix_range_decimal;F-13 to F-18;01 0a 0a 63;v_1 10, v_1_n 10, v_2 10 invalid, v_2_n 10, v_next 99
+specifications;mix_range_float32_not_exact;F-13 to F-18;01 cd cc cc 3d 63;v_1 0.1 invalid, v_1_n 0.1, v_next 99
+specifications;mix_space_before_braces;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_space_in_braces;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_spare_q;F-13 to F-18;01 0a 63;v_next 99
+specifications;mix_tef_gives_integer;F-13 to F-18;01 0a 63;rest not read
+specifications;mix_tei_and_ns;F-13 to F-18;01 0a 0a 63;v_1 no statement (10), v_1_n 10, v_2 11 (10), v_2_n 11, v_next 99
+specifications;mix_tei_and_q;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_tei_and_range;F-13 to F-18;01 0a 63;v_1 11 (10) invalid, v_1_n 11, v_next 99
+specifications;mix_tei_and_tef;F-13 to F-18;01 0a 63;refused at load
+specifications;mix_tei_condition;F-13 to F-18;01 0a 63;v_1 5 (10), v_1_n 5, v_next 99
+specifications;mix_tei_constant;F-13 to F-18;01 0a 63;v_1 7 (10), v_1_n 7, v_next 99
+specifications;mix_tei_gives_decimal;F-13 to F-18;01 0a 63;rest not read
+specifications;mix_tei_previous_field;F-13 to F-18;01 02 0a 63;v_1 2, v_1_n 2, v_2 20 (10), v_2_n 20, v_next 99
+specifications;mix_unknown_specification;F-13 to F-18;01 0a 63;refused at load
+specifications;number_bits;F-13 to F-18;01 1f  a5 f0    63;v_1 2 (1), v_1_n 2, v_2 2 (-1), v_2_n 2, v_3 no statement (5), v_3_n 5, v_4 5 invalid, v_4_n 5, v_5 2 (1), v_5_n 2, v_6 -8 (-16), v_6_n -8, v_next 99
+specifications;number_float32_range;F-13 to F-18;01 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 63;v_1 2.5, v_1_n 2.5, v_2 2.5 invalid, v_2_n 2.5, v_3 2.5, v_3_n 2.5, v_4 2.5 invalid, v_4_n 2.5, v_5 2.5, v_5_n 2.5, v_6 2.5 invalid, v_6_n 2.5, v_7 2.5, v_7_n 2.5, v_next 99
+specifications;number_float32_tef;F-13 to F-18;01 00 00 20 40 63;v_1 2.25 (2.5), v_1_n 2.25, v_next 99
+specifications;number_float32_tei;F-13 to F-18;01 00 00 20 40 63;rest not read
+specifications;number_float32_transform;F-13 to F-18;01 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 00 00 20 40 63;v_1 no statement (2.5), v_1_n 2.5, v_2 2.5, v_2_n 2.5, v_3 5 (2.5), v_3_n 5, v_4 5.5 (2.5), v_4_n 5.5, v_5 8 (2.5), v_5_n 8, v_6 1.25 (2.5), v_6_n 1.25, v_7 2.75 (2.5), v_7_n 2.75, v_8 -1 (2.5), v_8_n -1, v_next 99
+specifications;number_float64_range;F-13 to F-18;01 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 63;v_1 2.5, v_1_n 2.5, v_2 2.5 invalid, v_2_n 2.5, v_3 2.5, v_3_n 2.5, v_4 2.5 invalid, v_4_n 2.5, v_5 2.5, v_5_n 2.5, v_6 2.5 invalid, v_6_n 2.5, v_7 2.5, v_7_n 2.5, v_next 99
+specifications;number_float64_tef;F-13 to F-18;01 00 00 00 00 00 00 04 40 63;v_1 2.25 (2.5), v_1_n 2.25, v_next 99
+specifications;number_float64_tei;F-13 to F-18;01 00 00 00 00 00 00 04 40 63;rest not read
+specifications;number_float64_transform;F-13 to F-18;01 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40 63;v_1 no statement (2.5), v_1_n 2.5, v_2 2.5, v_2_n 2.5, v_3 5 (2.5), v_3_n 5, v_4 5.5 (2.5), v_4_n 5.5, v_5 8 (2.5), v_5_n 8, v_6 1.25 (2.5), v_6_n 1.25, v_7 2.75 (2.5), v_7_n 2.75, v_8 -1 (2.5), v_8_n -1, v_next 99
+specifications;number_int16_range;F-13 to F-18;01 f9 ff f9 ff f9 ff f9 ff f9 ff f9 ff f9 ff 63;v_1 -7, v_1_n -7, v_2 -7 invalid, v_2_n -7, v_3 -7, v_3_n -7, v_4 -7 invalid, v_4_n -7, v_5 -7, v_5_n -7, v_6 -7 invalid, v_6_n -7, v_7 -7 invalid, v_7_n -7, v_next 99
+specifications;number_int16_tef;F-13 to F-18;01 f9 ff 63;v_1 -2.5 (-7), v_1_n -2.5, v_next 99
+specifications;number_int16_tei;F-13 to F-18;01 f9 ff 63;v_1 -13 (-7), v_1_n -13, v_next 99
+specifications;number_int16_transform;F-13 to F-18;01 f9 ff f9 ff f9 ff f9 ff f9 ff f9 ff f9 ff f9 ff 63;v_1 no statement (-7), v_1_n -7, v_2 -7, v_2_n -7, v_3 -14 (-7), v_3_n -14, v_4 -4 (-7), v_4_n -4, v_5 -11 (-7), v_5_n -11, v_6 -3.5 (-7), v_6_n -3.5, v_7 -2 (-7), v_7_n -2, v_8 -10.5 (-7), v_8_n -10.5, v_next 99
+specifications;number_int24_range;F-13 to F-18;01 f9 ff ff f9 ff ff f9 ff ff f9 ff ff f9 ff ff f9 ff ff f9 ff ff 63;v_1 -7, v_1_n -7, v_2 -7 invalid, v_2_n -7, v_3 -7, v_3_n -7, v_4 -7 invalid, v_4_n -7, v_5 -7, v_5_n -7, v_6 -7 invalid, v_6_n -7, v_7 -7 invalid, v_7_n -7, v_next 99
+specifications;number_int24_tef;F-13 to F-18;01 f9 ff ff 63;v_1 -2.5 (-7), v_1_n -2.5, v_next 99
+specifications;number_int24_tei;F-13 to F-18;01 f9 ff ff 63;v_1 -13 (-7), v_1_n -13, v_next 99
+specifications;number_int24_transform;F-13 to F-18;01 f9 ff ff f9 ff ff f9 ff ff f9 ff ff f9 ff ff f9 ff ff f9 ff ff f9 ff ff 63;v_1 no statement (-7), v_1_n -7, v_2 -7, v_2_n -7, v_3 -14 (-7), v_3_n -14, v_4 -4 (-7), v_4_n -4, v_5 -11 (-7), v_5_n -11, v_6 -3.5 (-7), v_6_n -3.5, v_7 -2 (-7), v_7_n -2, v_8 -10.5 (-7), v_8_n -10.5, v_next 99
+specifications;number_int40_range;F-13 to F-18;01 f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff 63;v_1 -7, v_1_n -7, v_2 -7 invalid, v_2_n -7, v_3 -7, v_3_n -7, v_4 -7 invalid, v_4_n -7, v_5 -7, v_5_n -7, v_6 -7 invalid, v_6_n -7, v_7 -7 invalid, v_7_n -7, v_next 99
+specifications;number_int40_tef;F-13 to F-18;01 f9 ff ff ff ff 63;v_1 -2.5 (-7), v_1_n -2.5, v_next 99
+specifications;number_int40_tei;F-13 to F-18;01 f9 ff ff ff ff 63;v_1 -13 (-7), v_1_n -13, v_next 99
+specifications;number_int40_transform;F-13 to F-18;01 f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff f9 ff ff ff ff 63;v_1 no statement (-7), v_1_n -7, v_2 -7, v_2_n -7, v_3 -14 (-7), v_3_n -14, v_4 -4 (-7), v_4_n -4, v_5 -11 (-7), v_5_n -11, v_6 -3.5 (-7), v_6_n -3.5, v_7 -2 (-7), v_7_n -2, v_8 -10.5 (-7), v_8_n -10.5, v_next 99
+specifications;number_int64_range;F-13 to F-18;01 f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff 63;v_1 -7, v_1_n -7, v_2 -7 invalid, v_2_n -7, v_3 -7, v_3_n -7, v_4 -7 invalid, v_4_n -7, v_5 -7, v_5_n -7, v_6 -7 invalid, v_6_n -7, v_7 -7 invalid, v_7_n -7, v_next 99
+specifications;number_int64_tef;F-13 to F-18;01 f9 ff ff ff ff ff ff ff 63;v_1 -2.5 (-7), v_1_n -2.5, v_next 99
+specifications;number_int64_tei;F-13 to F-18;01 f9 ff ff ff ff ff ff ff 63;v_1 -13 (-7), v_1_n -13, v_next 99
+specifications;number_int64_transform;F-13 to F-18;01 f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff 63;v_1 no statement (-7), v_1_n -7, v_2 -7, v_2_n -7, v_3 -14 (-7), v_3_n -14, v_4 -4 (-7), v_4_n -4, v_5 -11 (-7), v_5_n -11, v_6 -3.5 (-7), v_6_n -3.5, v_7 -2 (-7), v_7_n -2, v_8 -10.5 (-7), v_8_n -10.5, v_next 99
+specifications;number_int8_range;F-13 to F-18;01 f9 f9 f9 f9 f9 f9 f9 63;v_1 -7, v_1_n -7, v_2 -7 invalid, v_2_n -7, v_3 -7, v_3_n -7, v_4 -7 invalid, v_4_n -7, v_5 -7, v_5_n -7, v_6 -7 invalid, v_6_n -7, v_7 -7 invalid, v_7_n -7, v_next 99
+specifications;number_int8_tef;F-13 to F-18;01 f9 63;v_1 -2.5 (-7), v_1_n -2.5, v_next 99
+specifications;number_int8_tei;F-13 to F-18;01 f9 63;v_1 -13 (-7), v_1_n -13, v_next 99
+specifications;number_int8_transform;F-13 to F-18;01 f9 f9 f9 f9 f9 f9 f9 f9 63;v_1 no statement (-7), v_1_n -7, v_2 -7, v_2_n -7, v_3 -14 (-7), v_3_n -14, v_4 -4 (-7), v_4_n -4, v_5 -11 (-7), v_5_n -11, v_6 -3.5 (-7), v_6_n -3.5, v_7 -2 (-7), v_7_n -2, v_8 -10.5 (-7), v_8_n -10.5, v_next 99
+specifications;number_schar_range;F-13 to F-18;01 f9 f9 f9 f9 f9 f9 f9 63;v_1 -7, v_1_n -7, v_2 -7 invalid, v_2_n -7, v_3 -7, v_3_n -7, v_4 -7 invalid, v_4_n -7, v_5 -7, v_5_n -7, v_6 -7 invalid, v_6_n -7, v_7 -7 invalid, v_7_n -7, v_next 99
+specifications;number_schar_tef;F-13 to F-18;01 f9 63;v_1 -2.5 (-7), v_1_n -2.5, v_next 99
+specifications;number_schar_tei;F-13 to F-18;01 f9 63;v_1 -13 (-7), v_1_n -13, v_next 99
+specifications;number_schar_transform;F-13 to F-18;01 f9 f9 f9 f9 f9 f9 f9 f9 63;v_1 no statement (-7), v_1_n -7, v_2 -7, v_2_n -7, v_3 -14 (-7), v_3_n -14, v_4 -4 (-7), v_4_n -4, v_5 -11 (-7), v_5_n -11, v_6 -3.5 (-7), v_6_n -3.5, v_7 -2 (-7), v_7_n -2, v_8 -10.5 (-7), v_8_n -10.5, v_next 99
+specifications;number_uchar_range;F-13 to F-18;01 0a 0a 0a 0a 0a 0a 0a 63;v_1 10, v_1_n 10, v_2 10 invalid, v_2_n 10, v_3 10, v_3_n 10, v_4 10 invalid, v_4_n 10, v_5 10, v_5_n 10, v_6 10 invalid, v_6_n 10, v_7 10, v_7_n 10, v_next 99
+specifications;number_uchar_tef;F-13 to F-18;01 0a 63;v_1 6 (10), v_1_n 6, v_next 99
+specifications;number_uchar_tei;F-13 to F-18;01 0a 63;v_1 21 (10), v_1_n 21, v_next 99
+specifications;number_uchar_transform;F-13 to F-18;01 0a 0a 0a 0a 0a 0a 0a 0a 63;v_1 no statement (10), v_1_n 10, v_2 10, v_2_n 10, v_3 20 (10), v_3_n 20, v_4 13 (10), v_4_n 13, v_5 23 (10), v_5_n 23, v_6 5 (10), v_6_n 5, v_7 6.5 (10), v_7_n 6.5, v_8 6.5 (10), v_8_n 6.5, v_next 99
+specifications;number_uint16_range;F-13 to F-18;01 0a 00 0a 00 0a 00 0a 00 0a 00 0a 00 0a 00 63;v_1 10, v_1_n 10, v_2 10 invalid, v_2_n 10, v_3 10, v_3_n 10, v_4 10 invalid, v_4_n 10, v_5 10, v_5_n 10, v_6 10 invalid, v_6_n 10, v_7 10, v_7_n 10, v_next 99
+specifications;number_uint16_tef;F-13 to F-18;01 0a 00 63;v_1 6 (10), v_1_n 6, v_next 99
+specifications;number_uint16_tei;F-13 to F-18;01 0a 00 63;v_1 21 (10), v_1_n 21, v_next 99
+specifications;number_uint16_transform;F-13 to F-18;01 0a 00 0a 00 0a 00 0a 00 0a 00 0a 00 0a 00 0a 00 63;v_1 no statement (10), v_1_n 10, v_2 10, v_2_n 10, v_3 20 (10), v_3_n 20, v_4 13 (10), v_4_n 13, v_5 23 (10), v_5_n 23, v_6 5 (10), v_6_n 5, v_7 6.5 (10), v_7_n 6.5, v_8 6.5 (10), v_8_n 6.5, v_next 99
+specifications;number_uint32_range;F-13 to F-18;01 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 63;v_1 10, v_1_n 10, v_2 10 invalid, v_2_n 10, v_3 10, v_3_n 10, v_4 10 invalid, v_4_n 10, v_5 10, v_5_n 10, v_6 10 invalid, v_6_n 10, v_7 10, v_7_n 10, v_next 99
+specifications;number_uint32_tef;F-13 to F-18;01 0a 00 00 00 63;v_1 6 (10), v_1_n 6, v_next 99
+specifications;number_uint32_tei;F-13 to F-18;01 0a 00 00 00 63;v_1 21 (10), v_1_n 21, v_next 99
+specifications;number_uint32_transform;F-13 to F-18;01 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 0a 00 00 00 63;v_1 no statement (10), v_1_n 10, v_2 10, v_2_n 10, v_3 20 (10), v_3_n 20, v_4 13 (10), v_4_n 13, v_5 23 (10), v_5_n 23, v_6 5 (10), v_6_n 5, v_7 6.5 (10), v_7_n 6.5, v_8 6.5 (10), v_8_n 6.5, v_next 99
+specifications;number_uint48_range;F-13 to F-18;01 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 63;v_1 10, v_1_n 10, v_2 10 invalid, v_2_n 10, v_3 10, v_3_n 10, v_4 10 invalid, v_4_n 10, v_5 10, v_5_n 10, v_6 10 invalid, v_6_n 10, v_7 10, v_7_n 10, v_next 99
+specifications;number_uint48_tef;F-13 to F-18;01 0a 00 00 00 00 00 63;v_1 6 (10), v_1_n 6, v_next 99
+specifications;number_uint48_tei;F-13 to F-18;01 0a 00 00 00 00 00 63;v_1 21 (10), v_1_n 21, v_next 99
+specifications;number_uint48_transform;F-13 to F-18;01 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 0a 00 00 00 00 00 63;v_1 no statement (10), v_1_n 10, v_2 10, v_2_n 10, v_3 20 (10), v_3_n 20, v_4 13 (10), v_4_n 13, v_5 23 (10), v_5_n 23, v_6 5 (10), v_6_n 5, v_7 6.5 (10), v_7_n 6.5, v_8 6.5 (10), v_8_n 6.5, v_next 99
+specifications;number_uint8_range;F-13 to F-18;01 0a 0a 0a 0a 0a 0a 0a 63;v_1 10, v_1_n 10, v_2 10 invalid, v_2_n 10, v_3 10, v_3_n 10, v_4 10 invalid, v_4_n 10, v_5 10, v_5_n 10, v_6 10 invalid, v_6_n 10, v_7 10, v_7_n 10, v_next 99
+specifications;number_uint8_tef;F-13 to F-18;01 0a 63;v_1 6 (10), v_1_n 6, v_next 99
+specifications;number_uint8_tei;F-13 to F-18;01 0a 63;v_1 21 (10), v_1_n 21, v_next 99
+specifications;number_uint8_transform;F-13 to F-18;01 0a 0a 0a 0a 0a 0a 0a 0a 63;v_1 no statement (10), v_1_n 10, v_2 10, v_2_n 10, v_3 20 (10), v_3_n 20, v_4 13 (10), v_4_n 13, v_5 23 (10), v_5_n 23, v_6 5 (10), v_6_n 5, v_7 6.5 (10), v_7_n 6.5, v_8 6.5 (10), v_8_n 6.5, v_next 99
+specifications;order_after_ns;F-13 to F-18;01 00 0a 63;v_1 no statement (10), v_1_n 10, v_next 99
+specifications;order_after_o;F-13 to F-18;01 00 0a 63;v_1 13 (10), v_1_n 13, v_next 99
+specifications;order_after_q;F-13 to F-18;01 00 0a 63;v_1 20 (10), v_1_n 20, v_next 99
+specifications;order_after_range;F-13 to F-18;01 00 0a 63;v_1 10 invalid, v_1_n 10, v_next 99
+specifications;order_after_tei;F-13 to F-18;01 00 0a 63;v_1 11 (10), v_1_n 11, v_next 99
+specifications;order_bitfield16;F-13 to F-18;01 12 34 63;v_low 4, v_high 291, v_next 99
+specifications;order_bool16;F-13 to F-18;01 00 01 63;v_1 true (1), v_1_n 1, v_next 99
+specifications;order_enum16;F-13 to F-18;01 00 02 63;v_1 green (2), v_1_n 2, v_next 99
+specifications;order_float32;F-13 to F-18;01 40 20 00 00 63;v_1 2.5, v_1_n 2.5, v_next 99
+specifications;order_float64;F-13 to F-18;01 40 04 00 00 00 00 00 00 63;v_1 2.5, v_1_n 2.5, v_next 99
+specifications;order_int16;F-13 to F-18;01 ff f9 63;v_1 -7, v_1_n -7, v_next 99
+specifications;order_int40;F-13 to F-18;01 ff ff ff ff f9 63;v_1 -7, v_1_n -7, v_next 99
+specifications;order_raw;F-13 to F-18;01 41 42 63;v_1 4142, v_next 99
+specifications;order_same_braces;F-13 to F-18;01 00 0a 63;rest not read
+specifications;order_string;F-13 to F-18;01 41 42 63;v_1 AB, v_next 99
+specifications;order_then_ns;F-13 to F-18;01 00 0a 63;v_1 no statement (10), v_1_n 10, v_next 99
+specifications;order_then_o;F-13 to F-18;01 00 0a 63;v_1 13 (10), v_1_n 13, v_next 99
+specifications;order_then_q;F-13 to F-18;01 00 0a 63;v_1 20 (10), v_1_n 20, v_next 99
+specifications;order_then_range;F-13 to F-18;01 00 0a 63;v_1 10 invalid, v_1_n 10, v_next 99
+specifications;order_then_tei;F-13 to F-18;01 00 0a 63;v_1 11 (10), v_1_n 11, v_next 99
+specifications;order_uint32;F-13 to F-18;01 00 00 00 0a 63;v_1 10, v_1_n 10, v_next 99
+specifications;order_uint8;F-13 to F-18;01 0a 63;v_1 10, v_1_n 10, v_next 99
+specifications;range_max_max_down;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7, v_2_n 7, v_3 12, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;range_max_max_up;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7 invalid, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;range_max_min;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7 invalid, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32, v_4_n 32, v_5 64, v_5_n 64, v_next 99
+specifications;range_max_min_inside;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7, v_2_n 7, v_3 12, v_3_n 12, v_4 32, v_4_n 32, v_5 64, v_5_n 64, v_next 99
+specifications;range_max_then_range;AMB-39;01 02 07 0c 20 40 63;v_1 2, v_1_n 2, v_2 7, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;range_min_max;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7, v_2_n 7, v_3 12, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;range_min_min;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7 invalid, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32, v_4_n 32, v_5 64, v_5_n 64, v_next 99
+specifications;range_min_min_down;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7 invalid, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32, v_4_n 32, v_5 64, v_5_n 64, v_next 99
+specifications;range_min_then_range;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7 invalid, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;range_range_then_max;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32 invalid, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;range_range_then_min;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32, v_4_n 32, v_5 64, v_5_n 64, v_next 99
+specifications;range_two_ranges_reversed;AMB-39;01 02 07 0c 20 40 63;v_1 2 invalid, v_1_n 2, v_2 7 invalid, v_2_n 7, v_3 12 invalid, v_3_n 12, v_4 32, v_4_n 32, v_5 64 invalid, v_5_n 64, v_next 99
+specifications;raw_hex;F-13 to F-18;01 41 42 63;v_1 4142, v_next 99
+specifications;raw_min_error;F-13 to F-18;01 41 42 63;v_1 4142, v_next 99
+specifications;raw_ns_equal;F-13 to F-18;01 41 42 63;v_1 4142, v_next 99
+specifications;raw_q;F-13 to F-18;01 41 42 63;v_1 4142, v_next 99
+specifications;specification_after_size;F-13 to F-18;01 41 42 63;v_1 <AB> (AB), v_next 99
+specifications;string_de;F-13 to F-18;01 41 42 00 63;v_1 text (AB), v_next 99
+specifications;string_hex;F-13 to F-18;01 41 42 00 63;v_1 AB, v_next 99
+specifications;string_min_error;F-13 to F-18;01 41 42 00 63;rest not read
+specifications;string_nl_de;F-13 to F-18;01 41 42 0a 63;v_1 text (AB), v_next 99
+specifications;string_nl_ns_equal;F-13 to F-18;01 41 42 0a 63;v_1 no statement (AB), v_next 99
+specifications;string_nl_printf;F-13 to F-18;01 41 42 0a 63;v_1 AB, v_next 99
+specifications;string_ns_equal;F-13 to F-18;01 41 42 00 63;v_1 no statement (AB), v_next 99
+specifications;string_ns_other;AMB-07;01 41 42 00 41 43 00 00 00 63;v_1 no statement (AB), v_2 AC, v_3 empty, v_4 empty, v_next 99
+specifications;string_printf;F-13 to F-18;01 41 42 00 63;v_1 AB, v_next 99
+specifications;string_printf_text;F-13 to F-18;01 41 42 63;v_1 <AB> (AB), v_next 99
+specifications;string_q;F-13 to F-18;01 41 42 00 63;rest not read
+specifications;string_sized_de;F-13 to F-18;01 41 42 63;v_1 text (AB), v_next 99
+specifications;string_sized_hex;F-13 to F-18;01 41 42 63;v_1 AB, v_next 99
+specifications;string_sized_min_error;F-13 to F-18;01 41 42 63;rest not read
+specifications;string_sized_ns_equal;F-13 to F-18;01 41 42 63;v_1 no statement (AB), v_next 99
+specifications;string_sized_printf;F-13 to F-18;01 41 42 63;v_1 AB, v_next 99
+specifications;string_sized_q;F-13 to F-18;01 41 42 63;rest not read
+specifications;string_sized_tei;F-13 to F-18;01 41 42 63;rest not read
+specifications;string_tei;F-13 to F-18;01 41 42 00 63;rest not read
+specifications;struct_hex;F-13 to F-18;01 05 63;v_in 5, v_next 99
+specifications;struct_min_error;F-13 to F-18;01 05 63;v_in 5, v_next 99
+specifications;struct_ns_equal;F-13 to F-18;01 05 63;v_in 5, v_next 99
+specifications;struct_q;F-13 to F-18;01 05 63;v_in 5, v_next 99
+specifications;var_alias;F-13 to F-18;01 63;v_1 20 (10) invalid, v_1_n 20, v_next 99
+specifications;var_bool;F-13 to F-18;01 63;v_1 2 invalid, v_1_n 2, v_next 99
+specifications;var_char;F-13 to F-18;01 63;v_1 65, v_1_n 65, v_next 99
+specifications;var_enum;F-13 to F-18;01 63;v_1 green (2), v_1_n 2, v_next 99
+specifications;var_enum_range;F-13 to F-18;01 63;v_1 green (2) invalid, v_1_n 2, v_next 99
+specifications;var_enum_unknown;F-13 to F-18;01 63;v_1 9 invalid, v_1_n 9, v_next 99
+specifications;var_float_q;F-13 to F-18;01 63;v_1 5 (2.5), v_1_n 5, v_next 99
+specifications;var_float_range;F-13 to F-18;01 63;v_1 2.5 invalid, v_1_n 2.5, v_next 99
+specifications;var_hex;F-13 to F-18;01 63;v_1 0xa (10), v_1_n 10, v_next 99
+specifications;var_ns_equal;F-13 to F-18;01 63;v_1 no statement (10), v_1_n 10, v_next 99
+specifications;var_ns_other;F-13 to F-18;01 63;v_1 10, v_1_n 10, v_next 99
+specifications;var_o;F-13 to F-18;01 63;v_1 13 (10), v_1_n 13, v_next 99
+specifications;var_q;F-13 to F-18;01 63;v_1 20 (10), v_1_n 20, v_next 99
+specifications;var_q_decimal;F-13 to F-18;01 63;v_1 2.5 (5), v_1_n 2.5, v_next 99
+specifications;var_q_range;F-13 to F-18;01 63;v_1 20 (10) invalid, v_1_n 20, v_next 99
+specifications;var_range;F-13 to F-18;01 63;v_1 10 invalid, v_1_n 10, v_next 99
+specifications;var_string_ns;F-13 to F-18;01 63;v_1 no statement (a), v_next 99
+specifications;var_tef;F-13 to F-18;01 63;v_1 5 (10), v_1_n 5, v_next 99
+specifications;var_tei;F-13 to F-18;01 63;v_1 11 (10), v_1_n 11, v_next 99
+specifications;var_too_large_after_q;F-13 to F-18;01 63;v_1 400 (200), v_1_n 400, v_next 99

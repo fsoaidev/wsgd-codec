@@ -1,0 +1,19 @@
+# Message: 01
+const string Test::name = "x y";
+const float64 Math::half::pi = 3.0 / 2;
+const int64 Test::a::b = -3;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string v_s = Test::name;
+  var float64 v_f = Math::half::pi;
+  var int64 v_i = Test::a::b;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

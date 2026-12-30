@@ -1,0 +1,22 @@
+# Message: 01 5a 63
+
+struct Header { uint8 kind; }
+
+enum4 Small { red 1 ten 10 }
+bitfield8 Bits
+{
+  Small{ns=10} v_low;
+  uint4 v_high;
+}
+
+struct Content
+{
+  Header v_header;
+  Bits v_1;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,15 @@
+# Message: 01
+const int64 alone = 3;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_i = alone;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

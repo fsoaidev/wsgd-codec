@@ -1,0 +1,21 @@
+# Message: 01 80 63
+
+struct Header { uint8 kind; }
+
+bitfield8 Bits
+{
+  bool1{min=1} v_flag;
+  uint7 v_rest;
+}
+
+struct Content
+{
+  Header v_header;
+  Bits v_1;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

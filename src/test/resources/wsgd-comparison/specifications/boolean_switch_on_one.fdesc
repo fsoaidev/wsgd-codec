@@ -1,0 +1,22 @@
+# Message: 01 01 05 06
+
+struct Header { uint8 kind; }
+
+switch Pick
+{
+  case 0 : uint8 v_zero;
+  case 1 : uint8 v_one;
+}
+
+struct Content
+{
+  Header v_header;
+  bool8 v_k;
+  Pick(v_k) "";
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

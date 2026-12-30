@@ -1,0 +1,18 @@
+# Message: 01 01
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 }
+
+struct Content
+{
+  Header v_header;
+  Weather v_1;
+  var int64 v_same = (v_1 == Weather::rain) ? 1 : 0;
+  var int64 v_number = Weather::rain + 1;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

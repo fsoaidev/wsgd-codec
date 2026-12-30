@@ -1,0 +1,18 @@
+# Message: 01 07 00
+
+struct Header { uint8 kind; }
+
+enum8 Base { a 5 b 6 }
+enum8 More expand Base { c - }
+
+struct Content
+{
+  Header v_header;
+  More v_1;
+  More v_2;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

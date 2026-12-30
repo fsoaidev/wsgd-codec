@@ -1,0 +1,15 @@
+# Message: 01
+const uint8{max=1} Test::one = 5;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_1 = Test::one;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,14 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var float64 v_r = to_numeric("4.5");
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

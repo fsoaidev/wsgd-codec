@@ -1,0 +1,16 @@
+# Message: 01 02 07 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  if (v_k > 1) { if (v_k > 5) { uint8 v_y; } else { uint8 v_n; } }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

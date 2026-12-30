@@ -1,0 +1,20 @@
+# Message: 01 01 02 07 08
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  bool8 v_a;
+  bool8 v_b;
+  var int64 v_a_is_1 = (v_a == 1) ? 1 : 0;
+  var int64 v_b_is_1 = (v_b == 1) ? 1 : 0;
+  var int64 v_same = (v_a == v_b) ? 1 : 0;
+  if (v_b) { uint8 v_inside; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,17 @@
+# Message: 01 0a 00 05 06
+
+struct Header { uint8 kind; }
+
+switch Pick { case 0 : break; default : spare v_s; }
+
+struct Content
+{
+  Header v_header;
+  loop_size_bytes 3 { uint8 v_x; Pick(v_x) ""; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

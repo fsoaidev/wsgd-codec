@@ -1,0 +1,15 @@
+# Message: 01 1f 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  bitfield8 { int4 v_a; uint4 v_b; } v_1;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

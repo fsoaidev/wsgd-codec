@@ -1,0 +1,6 @@
+# Message: 01 00 00 01
+
+struct Header { uint16 kind; byte_order big_endian; }
+
+struct Body { uint16 v_k; uint16 v_y; }
+switch Message { default : Body ""; }

@@ -1,0 +1,22 @@
+# Message: 01 0a 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+  call frame_append_data (internal_frame, v_a);
+  call frame_append_hexa_data (internal_frame, "00 ff");
+  decoder internal_frame;
+  uint8 v_b;
+  uint8 v_c;
+  uint8 v_d;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

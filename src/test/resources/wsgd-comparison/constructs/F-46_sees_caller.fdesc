@@ -1,0 +1,17 @@
+# Message: 01 07
+
+struct Header { uint8 kind; }
+
+function int64 see () { return v_a; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+  var int64 v_r = see();
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

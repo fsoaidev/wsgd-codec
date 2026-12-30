@@ -1,0 +1,15 @@
+# Message: 01
+const uint8 Test::a = 300;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_i = Test::a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

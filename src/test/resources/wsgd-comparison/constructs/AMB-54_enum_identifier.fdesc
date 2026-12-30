@@ -1,0 +1,8 @@
+# Message: 02 05
+
+enum8 Kind { first 1 second 2 }
+struct Header { Kind kind; }
+
+struct A { Header v_header; uint8 v_a; }
+struct B { Header v_header; uint8 v_b; }
+switch Message { case Kind::first : A ""; case Kind::second : B ""; }

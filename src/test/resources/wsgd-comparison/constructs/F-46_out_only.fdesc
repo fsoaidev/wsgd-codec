@@ -1,0 +1,18 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+function void fill (out int64 m) { set m = 9; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_m = 3;
+  call fill (v_m);
+  var int64 v_seen = v_m;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

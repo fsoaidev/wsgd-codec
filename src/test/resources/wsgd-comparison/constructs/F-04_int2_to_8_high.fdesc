@@ -1,0 +1,23 @@
+# Message: 01 ec c6 18 30 20 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  byte_order big_endian;
+  int2 v_2;
+  int3 v_3;
+  int4 v_4;
+  int5 v_5;
+  int6 v_6;
+  int7 v_7;
+  int8 v_8;
+  padding_bits v_p;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,7 @@
+# Message: 01 09 02 07
+
+struct Header { uint8 v_f; if (v_f == 1) { uint8 v_o; } uint8 kind; }
+
+struct A { Header v_header; uint8 v_a; }
+struct B { Header v_header; uint8 v_b; }
+switch Message { case 1 : A ""; case 2 : B ""; }

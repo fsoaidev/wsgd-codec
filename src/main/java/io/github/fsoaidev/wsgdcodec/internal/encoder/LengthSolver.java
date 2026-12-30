@@ -20,6 +20,7 @@ import io.github.fsoaidev.wsgdcodec.internal.converter.NumberEncoder;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
@@ -263,7 +264,25 @@ final class LengthSolver {
                 one -> candidates.add(NumberEncoder.bits(basic, PlainValues.number(one))));
         return candidates.stream().map(one -> HeaderView.convert(field.header(), field.content(), one))
                 .filter(one -> whole(field, one).equals(Optional.of(length)))
+                .filter(one -> isReadable(field.content().type(), one))
                 .filter(one -> !converter.isOutOfRange(field.content().type(), one)).findFirst();
+    }
+
+    /**
+     * Tells whether a reader of the content gets a value from some bits. Its type can differ from the one of the
+     * header, and its transformation can exceed 64 bits.
+     *
+     * @param type type of the field of the content
+     * @param found the bits
+     * @return false if the reader would refuse the message
+     */
+    private boolean isReadable(ResolvedType type, long found) {
+        try {
+            description.value(type, found);
+            return true;
+        } catch (CodecFailure _) {
+            return false;
+        }
     }
 
     /**

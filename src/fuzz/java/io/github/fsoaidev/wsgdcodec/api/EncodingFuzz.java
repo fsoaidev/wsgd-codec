@@ -153,7 +153,12 @@ class EncodingFuzz {
             shown.append(e).append(e.diagnostics());
             check(buffer.position() == GUARD, "a failure moves the position");
             check(e.toString().chars().noneMatch(Character::isISOControl), "control character in a text");
-            check(e.bitOffset().orElse(0) <= (long) space * Byte.SIZE, "the offset leaves the space");
+            // The places of the length and of the identifier are searched first: this can meet what the library does
+            // not handle further in the message.
+            boolean isBeforeWriting = e.code() == ErrorCode.UNSUPPORTED_CONSTRUCT
+                    || e.code() == ErrorCode.LIMIT_EXCEEDED;
+            check(isBeforeWriting || e.bitOffset().orElse(0) <= (long) space * Byte.SIZE,
+                    "the offset leaves the space");
         }
         check(buffer.limit() == end, "the limit changes");
         check(values.equals(given) && List.copyOf(values.keySet()).equals(List.copyOf(given.keySet())),

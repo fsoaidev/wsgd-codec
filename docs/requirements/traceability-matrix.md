@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Status: accepted. Version: 0.3.0.
+Status: accepted. Version: 0.4.0.
 
 One row for each of the 111 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
@@ -155,7 +155,7 @@ A dash means that no specific decision or threat applies.
 | QR-SEC-009 | restrictFormats | Must | `evaluator` | - | TH-09 | U, F |
 | QR-SEC-010 | boundDiagnostics | Must | `diagnostics` | 0013 | TH-14 | U, F |
 | QR-SEC-011 | checkDependencies | Must | `build` | 0001, 0022 | TH-25 | R |
-| QR-SEC-012 | signReleases | Must | `build` | 0027 | TH-27, TH-28 | R |
+| QR-SEC-012 | proveOrigin | Must | `build` | 0027 | TH-27, TH-28, TH-29 | R |
 | QR-MNT-001 | branchCoverage | Must | `build`, `tests` | 0009, 0021 | - | R |
 | QR-MNT-002 | mutationScore | Must | `build`, `tests` | 0009, 0021 | - | R |
 | QR-MNT-003 | propertyTests | Must | `tests` | 0009, 0019 | - | R |
@@ -176,10 +176,10 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one planned test | 111 of 111 |
 | Requirements with an acceptance criterion | 111 of 111 |
 | Decisions linked to at least one requirement | 32 of 32 |
-| Threats linked to at least one requirement | 28 of 28 |
+| Threats linked to at least one requirement | 29 of 29 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
-## 10. Codes tested after version 0.3.0
+## 10. Codes tested after version 0.4.0
 
 These codes can arise when loading or decoding, but need parts that come later.
 
@@ -189,9 +189,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 103 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 81 are verified in full, and 22 in part.
-Some rules were changed by ADR 0031, and the code follows them step by step.
+State of the 104 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 81 are verified in full, and 23 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -272,6 +271,7 @@ cites a requirement.
 | FR-CFG-003 | `CodecOptionsTest`, `IncludeTest`, `MatrixLoadingTest` | Partial | Error for a refused name, and value of an allowed one |
 | FR-CFG-004 | `MatrixLoadingTest` | Full | - |
 | FR-CFG-005 | `CodecOptionsTest`, `ObservedValuesTest`, `SourceReaderTest` | Full | - |
+| QR-PER-001 | `LargeMessageTest` | Full | - |
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
 | QR-COM-001 | `WsgdComparisonTest` | Partial | Constructs of the later versions |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
@@ -301,8 +301,30 @@ Requirements verified by the build or by a review, without a test class:
 | QR-MNT-004 | Checkstyle, each build | Full | - |
 | QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
 | QR-FLX-002 | Maven Enforcer, each build | Full | - |
-| QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project | Full | - |
+| QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project. For GitHub, the workflow `release` | Partial | First real attestation, on the files of version 0.4.0 |
 | QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
 | QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
 | QR-LEG-001 | Checklist of each pull request | Full | - |
 | QR-LEG-002 | Licence check, each build | Full | - |
+
+**QR-PER-001.** Measured on 2026-12-30, on Linux with JDK 25 and two processors at 2.1 GHz. The time of
+the library is divided by the time to fill a `LinkedHashMap` with the same keys, already
+created. Each time is the median of 60 to 2,000 measures, after a warm-up.
+
+| Content | Decoding: 1,000, 10,000, 100,000 fields | Encoding: 1,000, 10,000, 100,000 fields |
+|---|---|---|
+| Array | 8.6, 6.2, 5.4 | 12.7, 8.7, 7.4 |
+| Loop | 18.2, 14.9, 12.6 | 21.7, 17.7, 15.2 |
+| Structures | 17.6, 16.8, 12.5 | 21.9, 18.6, 12.2 |
+| Condition in a loop | 29.6, 19.6, 15.8 | 34.2, 22.8, 19.5 |
+
+The ratio does not grow, where the requirement lets it double. A second run gave the same
+result, with 1.06 as the largest growth. 100,000 fields took 53 to 154 ms to decode and 74 to
+183 ms to encode; the map alone took 9 to 11 ms. `LinearTimeMeasure` makes these measures,
+outside the ordinary build. In each build, `LargeMessageTest` checks that the number of steps
+grows in proportion.
+
+**Compatibility.** An application compiled with version 0.3.0, which calls every public method, runs
+with version 0.4.0 without being compiled again, on the class path as on the module path. Its
+results change where the changelog says so: the map must name the message with `@id`. The
+public API has four more diagnostic codes, and nothing less.

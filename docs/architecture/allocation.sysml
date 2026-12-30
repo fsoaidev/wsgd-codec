@@ -160,7 +160,7 @@ package WsgdAllocation {
     satisfy security.restrictFormats by project.codec.evaluator;
     satisfy security.boundDiagnostics by project.codec.diagnostics;
     satisfy security.checkDependencies by project.build;
-    satisfy security.signReleases by project.build;
+    satisfy security.proveOrigin by project.build;
 
     /* ISO/IEC 25010: maintainability */
     satisfy maintainability.branchCoverage by project.build;

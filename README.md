@@ -3,8 +3,9 @@
 A Java library that decodes and encodes binary messages from descriptions in the
 Wireshark Generic Dissector (WSGD) format: `.wsgd` and `.fdesc` files.
 
-Status: version 0.3.0 decodes and encodes messages of a fixed structure. Before
-1.0.0, the API may change from one minor version to the next.
+Status: version 0.4.0 decodes and encodes messages with variables, conditions and
+loops. Before 1.0.0, the API may change from one minor version to the next. The
+[changelog](CHANGELOG.md) lists what differs from version 0.3.0: some values change.
 
 ## Example
 
@@ -189,7 +190,18 @@ map.
 A loaded description never changes, and threads can share it. The contracts are
 in the [public API](docs/api/public-api.md).
 
-### What the next version does not handle yet
+### Conditions, variables and loops
+
+A field inside a loop has the number of the iteration in its key: `sample[0]`, then
+`sample[1]`. A variable (`var`) has a key too, with its first value. When encoding, it is
+calculated again: its value in the map has no effect.
+
+When encoding, the values that are written choose the branches and end the loops, as a
+reader will do. A field of a branch that is not taken gives the `WARNING` `UNUSED_KEY`. The
+map must give the size of a loop (`loop_size_bytes`, `loop_size_bits`), and the total length
+if a condition depends on it.
+
+### What this version does not handle yet
 
 - Functions, position commands and decoders
 - Arrays and texts whose size depends on another field, or on the end of the

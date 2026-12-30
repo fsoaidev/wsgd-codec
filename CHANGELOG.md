@@ -4,7 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 [Semantic Versioning](https://semver.org/). Before 1.0.0, the API may change
 from one minor version to the next.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-30
+
+This version handles expressions, variables, conditions and loops, in both directions, and
+follows the behaviour of WSGD in Wireshark. It is on GitHub only: the next version on Maven
+Central will be 1.0.0. An application compiled with version 0.3.0 runs without being compiled
+again, but must give the key `@id` to encode, and some descriptions give other values: read
+"Incompatible changes".
 
 ### Added
 
@@ -222,7 +228,7 @@ There is no usable code yet.
 
 - Requirements, architecture, decision records, threat model and public API.
 
-[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.3.0...HEAD
+[0.4.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.0.2...0.1.0

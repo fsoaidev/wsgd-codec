@@ -133,7 +133,7 @@ public final class WsgdCodec {
 | After success | The position is at the end of the message. Bytes that the content leaves there give the diagnostic `REMAINING_BYTES` |
 | After failure | The position is the initial one |
 | Key of a failure | The header is read alone first, to choose the main type. A failure found there, or in the total length, gives the key from the header type: `kind`, even if the map would hold `header.kind`. The map always gives full keys |
-| Message identifier | If a single field of the header chooses the content, the map gives its value under `@id`, first, and under its own key too. The two differ only if the content reads the field with another type, or another byte order, than the header. No `@id` if the main type is not a switch, or if its choice is constant or uses several fields |
+| Message identifier | If a single field of the header chooses the content, the map gives its value under `@id`, first, and under its own key too. It is the same identifier, even if the header changes the byte order after it. No `@id` if the main type is not a switch, or if its choice is constant or uses several fields |
 | Never changed | Content, limit, mark and byte order of the buffer |
 | Direction | Needed only if the description has one main type per direction. Without it, the code is `DIRECTION_REQUIRED`. Ignored in other cases |
 | Failure | `DecodeException` |
@@ -147,7 +147,7 @@ public final class WsgdCodec {
 | After success | The position is just after the message |
 | After failure | The position is the initial one. Bytes between it and the limit may have changed |
 | Map | Read only, never changed. May hold `null` values. A key that is `null`, or that is not a `String`, gives the code `INVALID_KEY` |
-| Message identifier | If a single field of the header chooses the content, the map must give its value under `@id`. Missing or `null`: `IDENTIFIER_REQUIRED`. No case for it: `NO_MATCHING_CASE`. The field itself is left out. A decoded map holds it, and is accepted as it is; any other value gives `IDENTIFIER_REQUIRED`. If several fields choose the content, or if the case does not hold the identifier on the same bits as the header: `UNSUPPORTED_CONSTRUCT`. A switch whose choice is constant cannot be encoded: `IDENTIFIER_REQUIRED`. If the main type is not a switch, `@id` gives `UNUSED_KEY` |
+| Message identifier | If a single field of the header chooses the content, the map must give its value under `@id`. Missing or `null`: `IDENTIFIER_REQUIRED`. No case for it: `NO_MATCHING_CASE`. This is the only place to give it: the library writes it in its field. A decoded map also holds the key of this field, and is accepted as it is; another identifier there gives `IDENTIFIER_REQUIRED`. If several fields choose the content, or if the case does not hold the identifier on the same bits as the header: `UNSUPPORTED_CONSTRUCT`. A switch whose choice is constant cannot be encoded: `IDENTIFIER_REQUIRED`. If the main type is not a switch, `@id` gives `UNUSED_KEY` |
 | Total length | Computed: the map may leave it out. A wrong value is replaced, with `LENGTH_REPLACED`. If it is a sum of several fields, the map must give all of them, or all but one: otherwise `LENGTH_REQUIRED`. If they do not match the content, or if the field is too small: `LENGTH_INCONSISTENT` |
 | Read-only buffer | `ReadOnlyBufferException` |
 | Failure | `EncodeException` |

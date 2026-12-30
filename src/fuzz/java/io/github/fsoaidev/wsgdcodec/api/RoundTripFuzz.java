@@ -68,11 +68,21 @@ class RoundTripFuzz {
         } catch (DecodeException _) {
             return;
         }
-        if (decoded.values().get("@id") instanceof Boolean) {
-            // Any number but 0 is true: another one than 1 can designate another message.
-            return;
+        ByteBuffer buffer = bufferFor(message.length, decoded);
+        if (decoded.values().containsValue(true)) {
+            // Any number but 0 is true, and is written as 1: another one can choose another content (AMB-03).
+            // The message written holds only 0 and 1, so it is the one that must not change.
+            try {
+                codec.encode(decoded.values(), buffer, direction);
+            } catch (EncodeException _) {
+                return;
+            }
+            if (buffer.position() == 0) {
+                return;
+            }
+            decoded = codec.decode(buffer.flip(), direction);
+            buffer = bufferFor(buffer.limit(), decoded);
         }
-        ByteBuffer buffer = ByteBuffer.allocate(1024);
         EncodeResult encoded;
         try {
             encoded = codec.encode(decoded.values(), buffer, direction);
@@ -95,6 +105,17 @@ class RoundTripFuzz {
             String after = show(again);
             check(before.equals(after), "the values change: " + before + " / " + after);
         }
+    }
+
+    /**
+     * Makes a buffer that is large enough for a message once it is written again.
+     *
+     * @param size size of the message
+     * @param decoded its values
+     * @return the buffer. Each text that had no end mark gets one (AMB-05)
+     */
+    private static ByteBuffer bufferFor(int size, DecodeResult decoded) {
+        return ByteBuffer.allocate(size + decoded.values().size() + 1024);
     }
 
     /**

@@ -22,6 +22,7 @@ import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Ranges;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
@@ -91,18 +92,19 @@ final class ContentDecoder implements FieldHandler {
      *
      * @param description what the messages of the description share
      * @param buffer holds the message, from its position to its limit; never changed
-     * @param order byte order in effect at the first byte
+     * @param headerOrders commands of the header that change the byte order, or empty to decode the header alone
      * @param values receives the values, in the order of the message
      * @param diagnostics receives the diagnostics
      */
     ContentDecoder(
-            PreparedDescription description, ByteBuffer buffer, ByteOrder order, Map<String, Object> values,
-            Consumer<Diagnostic> diagnostics) {
+            PreparedDescription description, ByteBuffer buffer, Optional<List<OrderChange>> headerOrders,
+            Map<String, Object> values, Consumer<Diagnostic> diagnostics) {
         this.description = description;
         this.reader = BitReader.of(buffer);
         this.values = values;
         this.diagnostics = diagnostics;
-        this.walker = new ContentWalker(description, this, order);
+        this.walker = headerOrders.map(orders -> new ContentWalker(description, this, orders))
+                .orElseGet(() -> new ContentWalker(description, this));
         this.fields = new ValueReader(description, reader);
     }
 
@@ -118,12 +120,12 @@ final class ContentDecoder implements FieldHandler {
     }
 
     /**
-     * Byte order in effect after what was decoded (AMB-30).
+     * Commands of the header that change the byte order, once it is decoded (AMB-30).
      *
-     * @return the order
+     * @return the commands
      */
-    ByteOrder order() {
-        return walker.order();
+    List<OrderChange> headerOrders() {
+        return walker.headerOrders();
     }
 
     /**

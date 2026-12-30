@@ -20,6 +20,7 @@ import io.github.fsoaidev.wsgdcodec.internal.bits.BitReader;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
@@ -31,6 +32,7 @@ import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -68,18 +70,16 @@ final class HeaderCheck implements FieldHandler {
         this.reader = BitReader.of(message);
         this.description = description;
         this.fields = new ValueReader(description, reader);
-        this.walker = new ContentWalker(description, this, description.firstOrder());
+        this.walker = new ContentWalker(description, this);
         this.header = description.header();
     }
 
     /**
-     * Reads the header, and fails if the message does not hold all of it, or if it designates another message.
+     * Reads the header, and fails if the message does not hold all of it.
      *
-     * @param selection how a reader chooses the content, if there is a choice
-     * @param written the content that was written with its identifier, if there is a choice
-     * @return the byte order in effect at the end of the header, with which a reader starts the content (AMB-30)
+     * @return its commands that change the byte order, which a reader applies to the content too (AMB-30)
      */
-    ByteOrder run(Optional<Selection> selection, Optional<ContentChooser.Chosen> written) {
+    List<OrderChange> read() {
         try {
             walker.walk(header);
         } catch (CodecFailure failure) {
@@ -89,12 +89,21 @@ final class HeaderCheck implements FieldHandler {
             throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT,
                     "the message does not hold a whole header, so nobody could read it").build();
         }
-        if (written.isPresent() && !isFound(selection.orElseThrow(), written.get())) {
+        return walker.headerOrders();
+    }
+
+    /**
+     * Fails if the header, once read, designates another message.
+     *
+     * @param selection how a reader chooses the content
+     * @param written the content that was written, with its identifier
+     */
+    void compare(Selection selection, ContentChooser.Chosen written) {
+        if (!isFound(selection, written)) {
             throw CodecFailure.because(ErrorCode.IDENTIFIER_REQUIRED,
                     "a reader of the header would not find the identifier of this message")
                     .key(ReservedKeys.IDENTIFIER).build();
         }
-        return walker.order();
     }
 
     /**

@@ -19,18 +19,19 @@ import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.MessageDirection;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -42,14 +43,14 @@ public final class MessageEncoder {
     /** What every message shares. */
     private final PreparedDescription description;
 
-    /** What encoding needs to know of the messages of each side, by the byte order in effect at their first byte. */
-    private final Map<ByteOrder, Side> fromSides = new ConcurrentHashMap<>();
+    /**
+     * Largest number of times that a message is written. Each time settles one command at least of a header whose
+     * conditions change the byte order.
+     */
+    private static final int LARGEST_ATTEMPTS = 8;
 
-    /** The same for the messages sent by the side "to", if they are not the same. */
-    private final Map<ByteOrder, Side> toSides = new ConcurrentHashMap<>();
-
-    /** Byte order at the end of the header, or {@code null} before the first message. */
-    private volatile HeaderOrder headerOrder;
+    /** What encoding needs to know of the messages of each side. */
+    private final Map<MessageDirection, Side> sides = new ConcurrentHashMap<>();
 
     /**
      * What is known of the messages of one side.
@@ -58,15 +59,6 @@ public final class MessageEncoder {
      * @param length finds their length
      */
     private record Side(ContentChooser chooser, LengthFinder length) {
-    }
-
-    /**
-     * Byte order at the end of the header.
-     *
-     * @param order the order
-     * @param isSure false if a condition of the header can change it
-     */
-    private record HeaderOrder(ByteOrder order, boolean isSure) {
     }
 
     /**
@@ -103,116 +95,36 @@ public final class MessageEncoder {
         }
         // A copy: another map could change meanwhile, or have its own idea of what equal keys are.
         Map<String, Object> given = new LinkedHashMap<>(values);
-        Map<ByteOrder, Side> sides = direction.equals(Optional.of(MessageDirection.TO)) ? toSides : fromSides;
-        HeaderOrder start = headerOrder();
-        if (start.isSure()) {
-            return encoder(sides, main, start.order(), given, buffer, diagnostics).run();
-        }
-        // A value of the header decides of the order with which the whole message is read, header included. Both orders
-        // are tried apart: the right one is the one that the header then gives.
-        CodecFailure failure = null;
-        for (ByteOrder order : List.of(start.order(), opposite(start.order()))) {
-            try {
-                if (isRight(sides, main, order, given, buffer.remaining())) {
-                    return encoder(sides, main, order, given, buffer, diagnostics).run();
-                }
-            } catch (CodecFailure e) {
-                failure = failure == null ? e : failure;
-            }
-        }
-        throw failure != null ? failure
-                : Unsupported.because("a header whose byte order depends on this order itself")
-                        .location(description.header().definition().orElseThrow().location()).build();
-    }
-
-    /**
-     * Finds the byte order at the end of the header. This is searched for the first message, then kept.
-     *
-     * @return the order
-     */
-    private HeaderOrder headerOrder() {
-        HeaderOrder known = headerOrder;
-        if (known == null) {
-            ContentWalker walker = new FieldFinder(
-                    description, List.of(), List.of(), description.firstOrder()).walker();
-            try {
-                walker.walk(description.header());
-            } catch (CodecFailure _) {
-                // The choice of the content meets the same construct, and tells its place.
-            }
-            known = new HeaderOrder(walker.order(), walker.isOrderSure());
-            headerOrder = known;
-        }
-        return known;
-    }
-
-    /**
-     * Gives the other byte order.
-     *
-     * @param order an order
-     * @return the other one
-     */
-    private static ByteOrder opposite(ByteOrder order) {
-        return order == ByteOrder.BIG_ENDIAN ? ByteOrder.LITTLE_ENDIAN : ByteOrder.BIG_ENDIAN;
-    }
-
-    /**
-     * Writes a message apart, and tells whether a reader would read it with the same byte order.
-     *
-     * @param sides what is known of the messages of this side
-     * @param main their main type
-     * @param order byte order in effect at the first byte
-     * @param values values by key
-     * @param space number of bytes that the message can take
-     * @return true if the header gives this order
-     */
-    private boolean isRight(
-            Map<ByteOrder, Side> sides, MainType main, ByteOrder order, Map<String, Object> values, int space) {
-        Encoding trial = encoder(sides, main, order, values, ByteBuffer.allocate(space), _ -> { });
-        trial.run();
-        return trial.encoder().orderOfHeader().equals(order);
-    }
-
-    /**
-     * Prepares the encoding of a message.
-     *
-     * @param sides what is known of the messages of this side
-     * @param main their main type
-     * @param order byte order in effect at the first byte
-     * @param values values by key
-     * @param buffer receives the message
-     * @param diagnostics receives the diagnostics
-     * @return the encoding, ready to be run
-     */
-    private Encoding encoder(
-            Map<ByteOrder, Side> sides, MainType main, ByteOrder order, Map<String, Object> values, ByteBuffer buffer,
-            Consumer<Diagnostic> diagnostics) {
-        Side side = sides.computeIfAbsent(order, one -> new Side(
-                new ContentChooser(description, main, one), new LengthFinder(description, main, one)));
-        Optional<ContentChooser.Chosen> chosen = side.chooser().choose(values);
+        // Without a direction, there is only one main type.
+        Side side = sides.computeIfAbsent(direction.orElse(MessageDirection.FROM),
+                _ -> new Side(new ContentChooser(description, main), new LengthFinder(description, main)));
+        Optional<ContentChooser.Chosen> chosen = side.chooser().choose(given);
         // First, since it names the place if the header itself is not supported.
         long headerBits = side.chooser().headerBits();
-        return new Encoding(new ContentEncoder(
-                description, buffer, order, values, chosen,
-                side.length().find(chosen.map(ContentChooser.Chosen::choice)), diagnostics), main, headerBits);
-    }
-
-    /**
-     * Encoding of one message, ready to be run once.
-     *
-     * @param encoder writes the message
-     * @param main its main type
-     * @param headerBits smallest size of the header
-     */
-    private record Encoding(ContentEncoder encoder, MainType main, long headerBits) {
-
-        /**
-         * Writes the message.
-         *
-         * @return its size in bytes
-         */
-        int run() {
-            return encoder.encode(main, headerBits);
+        Optional<LengthPlan> plan = side.length().find(chosen.map(ContentChooser.Chosen::choice));
+        // Only the commands whose place is known, up to the first one that depends on the message.
+        List<OrderChange> known = side.chooser().headerOrders();
+        List<OrderChange> orders = known.stream().takeWhile(one -> one.texts().isEmpty()).toList();
+        boolean isWrittenOnce = known.size() == orders.size();
+        for (int attempt = 0; attempt < LARGEST_ATTEMPTS; attempt++) {
+            // Kept until the message is right, if it can be written again.
+            List<Diagnostic> kept = new ArrayList<>();
+            ContentEncoder encoder = new ContentEncoder(description, buffer, orders, given, chosen, plan,
+                    isWrittenOnce ? diagnostics : kept::add);
+            OptionalInt size;
+            try {
+                size = encoder.encode(main, headerBits);
+            } catch (CodecFailure failure) {
+                kept.forEach(diagnostics);
+                throw failure;
+            }
+            if (size.isPresent()) {
+                kept.forEach(diagnostics);
+                return size.getAsInt();
+            }
+            orders = encoder.headerOrders();
         }
+        throw Unsupported.because("a header whose conditions change the byte order so many times")
+                .location(description.header().definition().orElseThrow().location()).build();
     }
 }

@@ -59,7 +59,9 @@ library now does as WSGD:
 - Without any `byte_order`, a message is little endian, no longer big endian. Write
   `byte_order big_endian;` at the start of the header to keep the values. The diagnostic
   `BYTE_ORDER_NOT_STATED` now comes only if the order matters, at the first field concerned.
-- The order that the header leaves applies when the main type starts, no longer the first one.
+- The byte order set by the header still applies after it, whatever the content. It ended with
+  the header before, if the content did not hold it. As before, a command `byte_order` never
+  applies to a field that precedes it, in the header too.
 - A `char` is an integer from -128 to 127, in the map as in expressions, no longer a text of
   one character. When encoding, a text is refused for it.
 - In an expression, a boolean has its raw value: 2 stays 2. The map still gives `true`.

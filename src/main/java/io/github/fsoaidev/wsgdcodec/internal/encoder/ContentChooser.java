@@ -17,6 +17,7 @@ package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
@@ -27,7 +28,6 @@ import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -49,9 +49,6 @@ final class ContentChooser {
     /** The main type. */
     private final MainType main;
 
-    /** Byte order in effect at its first byte. */
-    private final ByteOrder order;
-
     /** What was found in the description, or {@code null} before the first message. */
     private volatile Findings findings;
 
@@ -63,8 +60,9 @@ final class ContentChooser {
      *
      * @param headerBits its smallest size in bits
      * @param identifier the field that chooses the content, if there is a choice
+     * @param orders its commands that change the byte order
      */
-    private record Findings(long headerBits, Optional<FieldPlace.Field> identifier) {
+    private record Findings(long headerBits, Optional<FieldPlace.Field> identifier, List<OrderChange> orders) {
     }
 
     /**
@@ -81,10 +79,8 @@ final class ContentChooser {
      *
      * @param description what the messages of the description share
      * @param main the main type
-     * @param order byte order in effect at its first byte
      */
-    ContentChooser(PreparedDescription description, MainType main, ByteOrder order) {
-        this.order = order;
+    ContentChooser(PreparedDescription description, MainType main) {
         this.description = description;
         this.main = main;
     }
@@ -148,6 +144,16 @@ final class ContentChooser {
     }
 
     /**
+     * Commands of the header that change the byte order, as far as they are known without any message. In a message, a
+     * condition decides of some of them, and others follow a text.
+     *
+     * @return the commands
+     */
+    List<OrderChange> headerOrders() {
+        return findings().orders();
+    }
+
+    /**
      * Creates the failure of a missing identifier.
      *
      * @param text what is wrong
@@ -184,7 +190,7 @@ final class ContentChooser {
             String name = FieldNames.nameOf(reference);
             wanted.add(field -> FieldNames.isNamed(field.key(), name));
         }
-        FieldFinder finder = new FieldFinder(description, wanted, List.of(), description.firstOrder());
+        FieldFinder finder = new FieldFinder(description, wanted);
         try {
             finder.walker().walk(description.header());
         } catch (CodecFailure failure) {
@@ -204,7 +210,7 @@ final class ContentChooser {
             }
             identifier = Optional.of(field);
         }
-        return new Findings(finder.smallestSize(), identifier);
+        return new Findings(finder.smallestSize(), identifier, finder.walker().headerOrders());
     }
 
     /**
@@ -215,7 +221,8 @@ final class ContentChooser {
      * @return the field that takes the same bits
      */
     private FieldPlace.Field search(FieldPlace.Field header, SwitchTable.Choice choice) {
-        FieldFinder finder = new FieldFinder(description, List.of(header::isSameAs), List.of(header.place()), order);
+        FieldFinder finder = new FieldFinder(
+                description, List.of(header::isSameAs), List.of(header.place()), findings().orders());
         try {
             finder.walker().walk(main.type(), choice.content());
         } catch (CodecFailure failure) {

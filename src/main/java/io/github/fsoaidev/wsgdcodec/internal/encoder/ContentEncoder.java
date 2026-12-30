@@ -24,6 +24,7 @@ import io.github.fsoaidev.wsgdcodec.internal.converter.Encoded;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Pending;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
@@ -78,8 +79,8 @@ final class ContentEncoder implements FieldHandler {
     /** Finds the fields. */
     private final ContentWalker walker;
 
-    /** Byte order at the end of the header, once the message is written. */
-    private ByteOrder orderOfHeader;
+    /** Commands of the header that change the byte order, once the message is written. */
+    private List<OrderChange> headerOrders;
 
     /** Converts the values. */
     private final ValueWriter converter;
@@ -137,14 +138,15 @@ final class ContentEncoder implements FieldHandler {
      *
      * @param description what the messages of the description share
      * @param buffer receives the message, from its position to its limit
-     * @param order byte order in effect at the first byte
+     * @param headerOrders commands of the header that change the byte order, as far as they are known
      * @param values values by key, never changed
      * @param chosen content chosen, or empty if the main type is not a switch
      * @param plan how the content gives the total length, or empty if the description states none
      * @param diagnostics receives the diagnostics
      */
     ContentEncoder(
-            PreparedDescription description, ByteBuffer buffer, ByteOrder order, Map<String, Object> values,
+            PreparedDescription description, ByteBuffer buffer, List<OrderChange> headerOrders,
+            Map<String, Object> values,
             Optional<ContentChooser.Chosen> chosen, Optional<LengthPlan> plan, Consumer<Diagnostic> diagnostics) {
         this.description = description;
         this.chosen = chosen;
@@ -156,7 +158,7 @@ final class ContentEncoder implements FieldHandler {
         this.writer = BitWriter.of(buffer);
         this.values = values;
         this.diagnostics = diagnostics;
-        this.walker = new ContentWalker(description, this, order);
+        this.walker = new ContentWalker(description, this, headerOrders);
         this.converter = new ValueWriter(description, walker::countSteps);
     }
 
@@ -165,9 +167,10 @@ final class ContentEncoder implements FieldHandler {
      *
      * @param main type applied from its first byte
      * @param headerBits smallest size of the header: a shorter message could not be read
-     * @return the size of the message in bytes
+     * @return the size of the message in bytes, or empty if a reader would apply other commands of the header than
+     *     those given: see {@link #headerOrders()}
      */
-    int encode(MainType main, long headerBits) {
+    OptionalInt encode(MainType main, long headerBits) {
         try {
             if (chosen.isPresent()) {
                 walker.walk(main.type(), chosen.get().choice().content());
@@ -184,7 +187,14 @@ final class ContentEncoder implements FieldHandler {
                 writeLength(plan.get());
             }
             int size = (int) Math.ceilDiv(writer.position(), Byte.SIZE);
-            orderOfHeader = new HeaderCheck(description, buffer.slice(0, size)).run(main.selection(), chosen);
+            HeaderCheck check = new HeaderCheck(description, buffer.slice(0, size));
+            headerOrders = check.read();
+            if (!walker.isSameWith(headerOrders)) {
+                return OptionalInt.empty();
+            }
+            if (chosen.isPresent()) {
+                check.compare(main.selection().orElseThrow(), chosen.get());
+            }
         } catch (CodecFailure failure) {
             if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
                 Reserved place = reserved.get(failure.key().get());
@@ -195,17 +205,16 @@ final class ContentEncoder implements FieldHandler {
                     writer.position());
         }
         reportUnusedKeys();
-        return (int) Math.ceilDiv(writer.position(), Byte.SIZE);
+        return OptionalInt.of((int) Math.ceilDiv(writer.position(), Byte.SIZE));
     }
 
     /**
-     * Byte order at the end of the header. A reader starts the content with it: the message is right only if it was
-     * written with the same one (AMB-30).
+     * Commands of the header that change the byte order, as a reader of this message finds them (AMB-30).
      *
-     * @return the order, once the message is written
+     * @return the commands, once the message is written
      */
-    ByteOrder orderOfHeader() {
-        return orderOfHeader;
+    List<OrderChange> headerOrders() {
+        return headerOrders;
     }
 
     /**

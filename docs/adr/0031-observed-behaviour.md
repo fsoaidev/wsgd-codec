@@ -97,7 +97,8 @@ shows is described, in the words of this project.
 1. WSGD gives a wrong value, or stops. This covers what exceeds 64 bits, a shift outside 0
    to 63, a division or a remainder by 0, `0 ** -1`, a total length beyond the data, little
    endian on more than one byte when the width is not a whole number of bytes, and
-   `string_nl(n)` with a line end inside, whose text WSGD loses.
+   `string_nl(n)` with a line end inside, whose text WSGD loses. It also covers the fields
+   of the header that come before a `byte_order` (see below).
 2. WSGD refuses a description that has one clear meaning. This covers `~`, `!`, a `? :`
    before the colon of another one, `else if`, a semicolon after a brace, `{hex}`, an integer
    given to a float variable and `3.0` to an integer one, a float as a condition, cases of
@@ -117,8 +118,13 @@ the same rule, so it knows the order of a field when it writes it. One case rema
 that does not hold the header, while a condition of the header decides of the order. If a reader
 of the result would not find the order used, encoding fails with `UNSUPPORTED_CONSTRUCT`.
 
-**Not compared.** The cases of AMB-30 have an identifier of one byte only. What WSGD shows for a field of
-several bytes, placed in the header before the command, was not observed.
+**Fields before a `byte_order` of the header.** WSGD reads the header twice. It chooses the
+message with the right order, then starts the second reading with the order that the header
+left. A field of several bytes placed before the command is then shown with a wrong value:
+with `uint16 kind; byte_order big_endian;` and the bytes `01 00 00 01`, WSGD chooses the
+message 1 and shows 256. The library gives 1 in both readings
+([ADR 0006](0006-byte-order.md)). This belongs to the first exception. It was observed on
+2026-12-30. Project owner decision: D38.
 
 **Charsets.** WSGD compares the bytes of a description with those of a message. The library
 does the same as long as the charset of the description and the one of the strings are the

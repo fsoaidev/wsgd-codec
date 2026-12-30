@@ -1,0 +1,17 @@
+# Message: 01 07 05
+
+struct Header { uint8 kind; }
+
+function int64 get () { uint8 v_in; return v_in; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_r = get();
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

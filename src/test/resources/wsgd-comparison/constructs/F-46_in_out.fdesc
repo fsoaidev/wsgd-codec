@@ -1,0 +1,22 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+function int64 add (in int64 a, in int64 b = 10) { return a + b; }
+function void bump (in_out int64 n, out int64 m) { set m = n * 2; set n = n + 1; }
+function int64 fact (in int64 n) { if (n < 2) { return 1; } return n * fact(n - 1); }
+function int64 count (in int64 n) { var int64 t = 0; var int64 i = 0; while (i < n) { set t = t + i; set i = i + 1; } return t; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_n = 5;
+  var int64 v_m = 0;
+  call bump(v_n, v_m);
+  var int64 v_seen = v_n * 100 + v_m;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

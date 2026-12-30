@@ -1,0 +1,7 @@
+# Message: 42 05
+
+struct Header { string(1) kind; }
+
+struct A { Header v_header; uint8 v_a; }
+struct B { Header v_header; uint8 v_b; }
+switch Message { case "A" : A ""; case "B" : B ""; }

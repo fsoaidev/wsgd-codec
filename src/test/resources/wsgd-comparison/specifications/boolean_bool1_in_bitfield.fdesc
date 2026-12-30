@@ -1,0 +1,22 @@
+# Message: 01 85
+
+struct Header { uint8 kind; }
+
+bitfield8 Bits
+{
+  bool1 v_flag;
+  uint6 v_rest;
+  bool1 v_other;
+}
+
+struct Content
+{
+  Header v_header;
+  Bits v_bits;
+  var int64 v_number = v_flag + v_other;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

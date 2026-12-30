@@ -1,0 +1,17 @@
+# Message: 01 0a 05
+
+struct Header { uint8 kind; }
+
+function int64 twice (in int64 x) { return x * 2; }
+
+struct Content
+{
+  Header v_header;
+  uint8{tei=twice(this)} v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

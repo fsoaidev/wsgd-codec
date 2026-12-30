@@ -1,0 +1,19 @@
+# Message: 01 01 05 06
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 }
+enum8 More expand Weather { hail 5 snow - }
+
+struct Content
+{
+  Header v_header;
+  More v_1;
+  More v_2;
+  More v_3;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

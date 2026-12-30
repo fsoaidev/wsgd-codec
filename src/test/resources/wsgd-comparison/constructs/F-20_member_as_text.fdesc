@@ -1,0 +1,18 @@
+# Message: 01 01
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 }
+
+struct Content
+{
+  Header v_header;
+  Weather v_1;
+  var string v_t = to_string(v_1);
+  var string v_u = print("%s", v_1);
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,8 @@
+# Message: 25 07
+
+bitfield8 Flags { uint4 low; uint4 kind; }
+struct Header { Flags f; }
+
+struct A { Header v_header; uint8 v_a; }
+struct B { Header v_header; uint8 v_b; }
+switch Message { case 5 : A ""; case 2 : B ""; }

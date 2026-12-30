@@ -1,0 +1,16 @@
+# Message: 01 02 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  bool8{tei=this+1} v_1;
+  var float64 v_1_n = v_1 + 0.0;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,15 @@
+# Message: 01
+const string Test::a = string.replace_all("a-b", "-", " ");
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string v_s = Test::a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

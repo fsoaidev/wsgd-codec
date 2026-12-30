@@ -1,0 +1,17 @@
+# Message: 01 03 41 42 43 44 45 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  string(v_n) v_t;
+  string(v_n - 1) v_u;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

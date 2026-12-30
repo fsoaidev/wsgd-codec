@@ -1,0 +1,19 @@
+# Message: 01 00 00 80 7f 00 00 00 80 ff ff 7f 7f 01 00 00 00 9a 99 99 99 99 99 b9 3f 9c 75 00 88 3c e4 37 fe
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  float32 v_1;
+  float32 v_2;
+  float32 v_3;
+  float32 v_4;
+  float64 v_5;
+  float64 v_6;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

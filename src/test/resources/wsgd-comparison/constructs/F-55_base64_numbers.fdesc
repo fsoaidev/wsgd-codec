@@ -1,0 +1,18 @@
+# Message: 01 41 51 49 44 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  decoder decoder_base64;
+  uint16{byte_order=big_endian} v_a;
+  uint8 v_b;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,30 @@
+# Message: 01 f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff f9 ff ff ff ff ff ff ff 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  int64{ns=-7} v_1;
+  var float64 v_1_n = v_1 + 0.0;
+  int64{ns=1} v_2;
+  var float64 v_2_n = v_2 + 0.0;
+  int64{q=2} v_3;
+  var float64 v_3_n = v_3 + 0.0;
+  int64{o=3} v_4;
+  var float64 v_4_n = v_4 + 0.0;
+  int64{q=2:o=3} v_5;
+  var float64 v_5_n = v_5 + 0.0;
+  int64{q=0.5} v_6;
+  var float64 v_6_n = v_6 + 0.0;
+  int64{q=0.5:o=1.5} v_7;
+  var float64 v_7_n = v_7 + 0.0;
+  int64{o=-3.5} v_8;
+  var float64 v_8_n = v_8 + 0.0;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

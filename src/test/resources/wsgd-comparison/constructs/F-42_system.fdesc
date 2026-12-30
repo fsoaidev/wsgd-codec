@@ -1,0 +1,16 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string v_os = system::os;
+  var int64 v_bits = system::bits;
+  var int64 v_osbits = system::osbits;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

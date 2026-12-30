@@ -1,0 +1,21 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_1 = 0xFF;
+  var int64 v_2 = 0X1f;
+  var int64 v_3 = 010;
+  var float64 v_4 = 1e3;
+  var float64 v_5 = .5;
+  var float64 v_6 = 2.;
+  var int64 v_7 = - -3;
+  var int64 v_8 = 9223372036854775807;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

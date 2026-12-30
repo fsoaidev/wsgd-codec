@@ -69,6 +69,17 @@ public final class ExpressionEvaluator {
      * @return a {@code Long}, a {@code Double} or a {@code String}
      */
     Object evaluate(Expression expression) {
+        return NoStatement.raw(copy(expression));
+    }
+
+    /**
+     * Calculates an expression for a variable. A field alone, or chosen by a condition, keeps its mark if it means
+     * "not provided" (AMB-16).
+     *
+     * @param expression the expression
+     * @return a {@code Long}, a {@code Double}, a {@code String} or a {@link NoStatement}
+     */
+    Object copy(Expression expression) {
         return switch (expression) {
             case Expression.Signed signed -> signed(signed);
             case Expression.Chain chain -> chain(chain);
@@ -81,7 +92,7 @@ public final class ExpressionEvaluator {
      * Gives a value that has no operator.
      *
      * @param expression the value
-     * @return a {@code Long}, a {@code Double} or a {@code String}
+     * @return a {@code Long}, a {@code Double}, a {@code String} or a {@link NoStatement}
      */
     private Object value(Expression expression) {
         limits.countStep(0);
@@ -138,7 +149,7 @@ public final class ExpressionEvaluator {
      * @return the same value
      */
     private Object counted(Object value) {
-        if (value instanceof String text) {
+        if (NoStatement.raw(value) instanceof String text) {
             limits.countText(text.length());
         }
         return value;
@@ -231,9 +242,9 @@ public final class ExpressionEvaluator {
         for (Choice choice : conditional.choices()) {
             limits.countStep(0);
             if (holds(choice.condition())) {
-                return evaluate(choice.value());
+                return copy(choice.value());
             }
         }
-        return evaluate(conditional.otherwise());
+        return copy(conditional.otherwise());
     }
 }

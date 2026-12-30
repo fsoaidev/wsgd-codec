@@ -103,6 +103,11 @@ public interface FieldHandler {
         return "";
     }
 
+    /** Notes that the size of a loop is negative: the loop is skipped (AMB-50). */
+    default void negativeLoopSize() {
+        // Nothing to do, unless the caller reports it.
+    }
+
     /** Notes that the last iteration of a loop went past the size of this loop (AMB-50). */
     default void loopSizeExceeded() {
         // Only what the caller sees must tell it.

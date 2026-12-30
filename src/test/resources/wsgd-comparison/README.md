@@ -14,7 +14,7 @@ None comes from WSGD (see ADR 0007).
 | Path | Content |
 |---|---|
 | `cases.csv` | One row per case: message, result wanted from the library, result observed in WSGD, and decision |
-| `pending.csv` | One row per case observed in WSGD, but not compared with the library yet. No test reads it |
+| `pending.csv` | One row per case that needs a construct of a later version, with the result observed in WSGD |
 | `calculations/` | Expressions (ADR 0028) |
 | `language/` | The points that the documentation leaves open |
 | `specifications/` | Specifications between braces, on each kind of type |
@@ -36,13 +36,21 @@ The library follows WSGD. The `decision` column of `cases.csv` tells how the two
 | `follow` | The first reading was different: the library changes, and does as WSGD |
 | `safer` | WSGD gives a wrong value, or stops: the library reports an error, or gives the right value |
 | `wider` | WSGD refuses what the library accepts |
-| `scope` | WSGD sees a whole packet, the library one message |
+| `scope` | WSGD sees a whole packet, the library one message. Or WSGD formats a text for the screen, or calls another protocol |
 
 Observed on 2026-12-29 and 2026-12-30 with Wireshark 5.0.1 and the WSGD plugin built for Wireshark 5.0.0, on
-Windows. A `follow` row states the aim: the library may not do it yet.
+Windows.
 
-In the `wsgd` column of `pending.csv`, `invalid` follows a value that WSGD shows as wrong, and
-`no statement` stands for a value equal to `ns`, followed by the raw one.
+For the folders `specifications` and `constructs`, both results are lists of values, such as
+`v_a 5, v_b 6`:
+
+| Words | Meaning |
+|---|---|
+| `invalid`, after a value | WSGD shows it as wrong; the library gives a `WARNING` with its key |
+| `no statement` | A value equal to `ns`: `null` in the library. WSGD shows the raw one after it |
+| `error`, among values | WSGD shows an error, and goes on. The library column says `warning` |
+| `error`, alone | The operation fails |
+| `then another message` | Bytes remain after the message |
 
 ## Run
 

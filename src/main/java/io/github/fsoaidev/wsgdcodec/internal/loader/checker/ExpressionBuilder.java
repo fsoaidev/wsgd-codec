@@ -47,6 +47,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
@@ -61,7 +62,16 @@ import org.antlr.v4.runtime.tree.ParseTree;
 final class ExpressionBuilder {
 
     /** Number of digits that no 64-bit integer reaches, whatever the base. */
-    private static final int TOO_MANY_DIGITS = 20;
+    private static final int TOO_MANY_DIGITS = 22;
+
+    /** Digits that an octal number cannot have. */
+    private static final Pattern NOT_OCTAL = Pattern.compile("[89]");
+
+    /** Base of a number that starts with {@code 0}. */
+    private static final int OCTAL = 8;
+
+    /** Base of a number that starts with {@code 0x}. */
+    private static final int HEXADECIMAL = 16;
 
     /** Text being built. */
     private final SourceText source;
@@ -232,7 +242,7 @@ final class ExpressionBuilder {
     }
 
     /**
-     * Reads an integer, decimal or hexadecimal.
+     * Reads an integer: decimal, hexadecimal, or octal if it starts with 0 (AMB-55).
      *
      * @param digits the digits, with {@code 0x} before a hexadecimal number
      * @param negative true if a minus precedes it
@@ -242,14 +252,33 @@ final class ExpressionBuilder {
     static Expression.IntegerValue integer(String digits, boolean negative, SourceLocation location) {
         boolean hexadecimal = digits.startsWith("0x") || digits.startsWith("0X");
         String significant = (hexadecimal ? digits.substring(2) : digits).replaceFirst("^0+(?=.)", "");
+        int base = 10;
+        if (hexadecimal) {
+            base = HEXADECIMAL;
+        } else if (startsAsOctal(digits)) {
+            base = OCTAL;
+            if (NOT_OCTAL.matcher(digits).find()) {
+                throw Problems.invalid("a number that starts with 0 is octal: it has no 8 and no 9", location);
+            }
+        }
         if (significant.length() < TOO_MANY_DIGITS) {
-            BigInteger size = new BigInteger(significant, hexadecimal ? 16 : 10);
+            BigInteger size = new BigInteger(significant, base);
             BigInteger value = negative ? size.negate() : size;
             if (value.bitLength() < Long.SIZE) {
                 return new Expression.IntegerValue(value.longValue(), location);
             }
         }
         throw Problems.because(ErrorCode.ARITHMETIC_OVERFLOW, "the integer exceeds 64 bits", location);
+    }
+
+    /**
+     * Tells whether a number starts with 0 and another digit.
+     *
+     * @param digits the number
+     * @return true for {@code 010}, false for {@code 0}, {@code 0x10} and {@code 0.5}
+     */
+    private static boolean startsAsOctal(String digits) {
+        return digits.length() > 1 && digits.charAt(0) == '0' && Character.isDigit(digits.charAt(1));
     }
 
     /**
@@ -261,6 +290,9 @@ final class ExpressionBuilder {
      * @return the value
      */
     private static Expression.FloatValue floatValue(String digits, boolean negative, SourceLocation location) {
+        if (startsAsOctal(digits)) {
+            throw Problems.invalid("a number that starts with 0 is octal: it has no decimal part", location);
+        }
         double size = Double.parseDouble(digits);
         if (Double.isInfinite(size)) {
             throw Problems.invalid("the number is too large", location);
@@ -286,8 +318,17 @@ final class ExpressionBuilder {
      * @return the expression
      */
     Expression.ConstantName constant(ScopedNameContext syntax) {
-        String name = syntax.getText();
-        SourceLocation location = locate(syntax);
+        return constant(syntax.getText(), locate(syntax));
+    }
+
+    /**
+     * Builds the name of a constant, or of a member of an enum.
+     *
+     * @param name the full name
+     * @param location its place
+     * @return the expression
+     */
+    Expression.ConstantName constant(String name, SourceLocation location) {
         if (BuiltIns.MACHINE_CONSTANTS.contains(name)) {
             remarks.machineDependent(name, location);
         } else if (name.startsWith(BuiltIns.FOLDER_PREFIX)) {

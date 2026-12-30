@@ -65,7 +65,8 @@ valueCases : OPEN_BRACE valueCase* CLOSE_BRACE ;
 
 valueCase : ( CASE caseValue | DEFAULT ) caseEnd statement* ;
 
-caseValue : MINUS? INTEGER | text | scopedName ;
+// A word alone is a member of the enum that follows the name of the switch.
+caseValue : MINUS? INTEGER | text | scopedName | anyWord ;
 
 conditionCases : OPEN_BRACE conditionCase* CLOSE_BRACE ;
 

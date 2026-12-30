@@ -71,7 +71,7 @@ class RefusedMessageTest {
             uint8[a] b; | b@8 | a size
             uint8[*] b; | b@8 | a size
             uint8[+] b; | b@8 | a size
-            uint8[2][a] b; | b[0]@8 | a size
+            uint8[2][a] b; | b@8 | a size
             raw(*) b; | b@8 | a size
             raw(a) b; | b@8 | a size
             string(a) b; | b@8 | a size

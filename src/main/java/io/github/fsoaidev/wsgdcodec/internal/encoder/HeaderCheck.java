@@ -156,7 +156,7 @@ final class HeaderCheck implements FieldHandler {
      */
     @Override
     public Seen value(ResolvedType type, ByteOrder order) {
-        return new Seen("", fields.read(type, order).inExpressions(), 0);
+        return new Seen("", fields.read(type, order).seen(), 0);
     }
 
     /**
@@ -191,7 +191,7 @@ final class HeaderCheck implements FieldHandler {
         int size = type.bits();
         long bits = unit & (1L << size) - 1;
         unit >>>= size;
-        return new Seen("", description.value(type, bits).inExpressions(), 0);
+        return new Seen("", description.value(type, bits).seen(), 0);
     }
 
     /** Has no effect: the bitfield is already read. */

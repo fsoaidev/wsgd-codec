@@ -109,7 +109,7 @@ class MainTypeDecodingTest {
             uint8 kind; | 10 | case 0x10 : uint8 a; | @id=16, a=16
             int8 kind; | fe | case 254 : uint8 a; case -2 : uint8 b; | @id=-2, b=254
             uint8 kind; | 02 | case 2 : uint8 a; case 2 : uint8 b; | @id=2, a=2
-            uint8 kind; | 02 | default : uint8 a; case 2 : uint8 b; | @id=2, b=2
+            uint8 kind; | 02 | default : uint8 a; case 2 : uint8 b; | @id=2, a=2
             uint8 kind; | 03 | default : uint8 a; case 2 : uint8 b; | @id=3, a=3
             uint8{q=2} kind; | 02 | case 2 : uint8 a; case 4 : uint8 b; | @id=4, b=2
             uint8{q=0.5} kind; | 04 | case 2 : uint8 a; case 4 : uint8 b; | @id=2.0d, a=4

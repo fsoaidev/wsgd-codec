@@ -56,7 +56,7 @@ class TransformationTest {
             uint8{min=2:max=3}{min=6}[3] a; | 03 05 06 | `a[0]=3, a[1]=5, a[2]=6 | OUT a[1]@8`
             uint8{q=2:min=4:max=6}[4] a; | 01 02 03 04 | `a[0]=2, a[1]=4, a[2]=6, a[3]=8 | OUT a[0]@0, OUT a[3]@24`
             uint8{ns=0:min=1} a; | 00 | `a=null | `
-            float32{max=1} a; | 7f c0 00 00 | `a=NaNd | OUT a@0`
+            float32{max=1} a; | 7f c0 00 00 | `a=NaNd | `
             float32{max=1} a; | ff 80 00 00 | `a=-Infinityd | `
             int64{max=9007199254740992.0} a; | 00 20 00 00 00 00 00 01 | `a=9007199254740993 | OUT a@0`
             Steps a; Steps{q=3} b; Steps{min=9} c; | 01 02 03 | `a=2, b=6, c=6 | OUT a@0`
@@ -90,11 +90,11 @@ class TransformationTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            {min=1:max=4}{min=12} | the value is outside [1..4], [12..]
-            {max=0.5} | the value is outside [..0.5]
-            {max=1}{max=2}{max=3}{max=4}{max=5} | the value is outside [..1], [..2], [..3], [..4], [..5]
+            {min=1:max=4}{min=12} | the value is outside its bounds: min=1, max=4, min=12
+            {max=0.5} | the value is outside its bounds: max=0.5
+            {max=1}{max=2}{max=3}{max=4}{max=5} | the value is outside its bounds: max=1, max=2, max=3, max=4, max=5
             {max=1}{max=2}{max=3}{max=4}{max=5}{max=6}{max=7} \
-            | the value is outside [..1], [..2], [..3], [..4], [..5] and 2 other ranges
+            | the value is outside its bounds: max=1, max=2, max=3, max=4, max=5, and 2 more
             """)
     void namesTheRanges(String ranges, String text) {
         assertEquals(text, Message.codec("struct Body { uint8" + ranges + " a; }").decode(Message.bytes("08"))

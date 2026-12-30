@@ -268,11 +268,11 @@ class NumberEncoderTest {
         Number raw = NumberEncoder.rawValue(type, 6553.52, 0.1, 0L);
         assertEquals(65535L, raw);
         CodecFailure failure = assertRefused(ErrorCode.VALUE_DOES_NOT_FIT,
-                () -> NumberEncoder.refuseNoStatement(type, raw, 65535L));
+                () -> NumberEncoder.refuseNoStatement(raw, 65535L));
         assertEquals("the value is written as the no-statement value, which is read as null", failure.getMessage());
-        NumberEncoder.refuseNoStatement(type, 65534L, 65535L);
-        assertRefused(ErrorCode.VALUE_DOES_NOT_FIT,
-                () -> NumberEncoder.refuseNoStatement(typeOf("float32"), (double) 0.1f, 0.1));
+        NumberEncoder.refuseNoStatement(65534L, 65535L);
+        // A float of 32 bits cannot hold 0.1 (AMB-07).
+        NumberEncoder.refuseNoStatement((double) 0.1f, 0.1);
     }
 
     /**

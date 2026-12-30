@@ -17,6 +17,7 @@ package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
@@ -79,7 +80,7 @@ final class TotalLength {
         if (field.isEmpty()) {
             field = Optional.of(found);
         }
-        if (PlainValues.comparable(found.content()) instanceof Long number) {
+        if (PlainValues.comparable(FieldValue.raw(found.content())) instanceof Long number) {
             return number;
         }
         throw invalid("the total length is not a whole number of bytes", reference);

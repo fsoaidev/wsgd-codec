@@ -26,6 +26,7 @@ import java.nio.charset.CodingErrorAction;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.OptionalLong;
 
 /**
  * Turns bytes into texts and back, with the charset chosen by the application (FR-CFG-001). Threads can share it.
@@ -126,6 +127,37 @@ public final class TextConverter {
         }
         refuseMark(bytes, endsAtLine);
         return bytes;
+    }
+
+    /**
+     * Refuses a text that a reader would take for "not provided". The caller gives {@code null} to say so.
+     *
+     * @param value value of the map
+     * @param noStatement the no-statement value
+     */
+    public static void refuseNoStatement(Object value, String noStatement) {
+        if (noStatement.equals(value)) {
+            throw MapValue.doesNotFit("the value is written as the no-statement value, which is read as null");
+        }
+    }
+
+    /**
+     * Tells whether a field can hold a text.
+     *
+     * @param text the text
+     * @param size size of the field in bytes, or empty if it is not known
+     * @return true if a reader can find this text
+     */
+    public boolean canHold(String text, OptionalLong size) {
+        if (!charset.canEncode()) {
+            // Only a reader uses it.
+            return true;
+        }
+        try {
+            return encode(text).length <= size.orElse(Long.MAX_VALUE);
+        } catch (CodecFailure _) {
+            return false;
+        }
     }
 
     /**

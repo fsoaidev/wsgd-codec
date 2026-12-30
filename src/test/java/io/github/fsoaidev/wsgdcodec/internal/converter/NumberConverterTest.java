@@ -94,23 +94,36 @@ class NumberConverterTest {
     }
 
     /**
-     * The no-statement value is compared with the raw value, in the size of the field.
+     * The no-statement value is compared with the raw value, and nothing is rounded (AMB-07).
      *
-     * @param type name of the type
      * @param raw the raw value
      * @param noStatement the no-statement value
      * @param expected true if they match
      */
     @ParameterizedTest
     @CsvSource({
-        "uint16, 65535, 65535, true", "uint16, 65535, 65534, false", "int8, -1, -1, true", "int8, -1, 255, false",
-        "int64, 9007199254740993, 9007199254740992, false", "float64, 1.5, 1.5, true", "float64, 1.5, 1.25, false",
-        "float64, 0.10000000149011612, 0.1, false", "float32, 0.10000000149011612, 0.1, true", "float32, 2.0, 2, true",
-        "float64, 2.0, 2, true", "float64, -0.0, 0, true", "float64, 0.0, -0.0, true",
-        "float64, NaN, NaN, true", "float32, NaN, NaN, true",
-        "float64, 1.0, NaN, false", "float64, NaN, 1.0, false", "float32, 1.6777216E7, 16777217, true"})
-    void comparesNoStatement(String type, String raw, String noStatement, boolean expected) {
-        assertEquals(expected, NumberConverter.isNoStatement(typeOf(type), numberOf(raw), numberOf(noStatement)));
+        "65535, 65535, true", "65535, 65534, false", "-1, -1, true", "-1, 255, false", "2, 2.0, true", "2, 2.5, false",
+        "9007199254740993, 9007199254740992, false", "1.5, 1.5, true", "1.5, 1.25, false",
+        "0.10000000149011612, 0.1, false", "2.0, 2, true", "-0.0, 0, true", "0.0, -0.0, true",
+        "1.0, NaN, false", "NaN, 1.0, false", "1.6777216E7, 16777217, false"})
+    void comparesNoStatement(String raw, String noStatement, boolean expected) {
+        assertEquals(expected, NumberConverter.isNoStatement(numberOf(raw), numberOf(noStatement)));
+    }
+
+    /**
+     * A no-statement value that no field holds is found before any message (FR-DSC-010).
+     *
+     * @param type name of the type
+     * @param value the value
+     * @param expected true if a field can hold it
+     */
+    @ParameterizedTest
+    @CsvSource({
+        "uint8, 0, true", "uint8, 255, true", "uint8, 256, false", "uint8, -1, false", "uint8, 2.0, true",
+        "uint8, 2.5, false", "int8, -128, true", "int8, 128, false", "int64, 9.3E18, false", "float32, 2.5, true",
+        "float32, 0.1, false", "float32, 16777216, true", "float32, 16777217, false", "float64, 0.1, true"})
+    void knowsWhatAFieldHolds(String type, String value, boolean expected) {
+        assertEquals(expected, NumberConverter.canHold(typeOf(type), numberOf(value)));
     }
 
     /** Every integer that a type can hold is found again from its bits. */

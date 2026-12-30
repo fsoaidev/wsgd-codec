@@ -21,14 +21,18 @@ import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.converter.EnumConverter;
+import io.github.fsoaidev.wsgdcodec.internal.converter.NumberConverter;
+import io.github.fsoaidev.wsgdcodec.internal.converter.TextConverter;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.ConstantDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.Description;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
+import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
-import io.github.fsoaidev.wsgdcodec.internal.model.Specifications.Range;
+import io.github.fsoaidev.wsgdcodec.internal.model.Specifications.Bound;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -50,6 +54,9 @@ public final class ConstantCalculator {
     /** Knows the bounds of the enums. */
     private final EnumConverter enums;
 
+    /** Knows what the texts can hold. */
+    private final TextConverter texts;
+
     /** Receives the diagnostics. */
     private final Consumer<Diagnostic> diagnostics;
 
@@ -69,6 +76,7 @@ public final class ConstantCalculator {
     private ConstantCalculator(Description description, CodecOptions options, Consumer<Diagnostic> diagnostics) {
         this.types = new TypeResolver(description.types());
         this.enums = new EnumConverter(description.types().values());
+        this.texts = new TextConverter(options.stringCharset());
         this.diagnostics = diagnostics;
         PlainValues members = new PlainValues(types, enums);
         this.evaluator = new ExpressionEvaluator(
@@ -111,7 +119,8 @@ public final class ConstantCalculator {
             Expression value = known(one.value());
             Optional<Object> result = plain(value);
             if (result.isPresent()) {
-                Object fitted = AssignedValues.fit(types.find(one.type()), result.get(), enums).orElseThrow(() ->
+                Object fitted = AssignedValues.fit(types.find(one.type()), result.get(), enums)
+                        .filter(fit -> isBooleanOrOther(types.find(one.type()), fit)).orElseThrow(() ->
                         invalid(ErrorCode.INVALID_DEFINITION, "the value does not fit the type of the constant",
                                 location));
                 constants.put(one.name(), fitted);
@@ -120,6 +129,18 @@ public final class ConstantCalculator {
             calculated.put(one.name(), new ConstantDefinition(one.name(), one.type(), value, one.location()));
         }
         return calculated;
+    }
+
+    /**
+     * Tells whether a value suits a boolean. A variable accepts others, with a remark that a constant cannot have.
+     *
+     * @param type any type
+     * @param value a value that fits the type
+     * @return false for a boolean that is neither 0 nor 1
+     */
+    private static boolean isBooleanOrOther(ResolvedType type, Object value) {
+        boolean isBoolean = type.basic().filter(one -> one.kind() == BasicType.Kind.BOOLEAN).isPresent();
+        return !isBoolean || value.equals(0L) || value.equals(1L);
     }
 
     /**
@@ -156,21 +177,22 @@ public final class ConstantCalculator {
     /**
      * Calculates and checks the specifications of a type.
      *
-     * @param type name of the type that receives them
-     * @param given the specifications
+     * @param type the type that has them
      * @return the same, with their values
      */
-    Specifications specifications(String type, Specifications given) {
-        List<Range> ranges = new ArrayList<>();
-        for (Range range : given.ranges()) {
-            ranges.add(new Range(number("min", range.minimum()), number("max", range.maximum())));
+    Specifications specifications(FieldType.Named type) {
+        Specifications given = type.specifications();
+        List<Bound> bounds = new ArrayList<>();
+        for (Bound bound : given.bounds()) {
+            bounds.add(new Bound(bound.isMinimum(),
+                    number(bound.isMinimum() ? "min" : "max", Optional.of(bound.value())).orElseThrow()));
         }
         Optional<Expression> quantum = number("q", given.quantum());
         if (quantum.flatMap(ConstantCalculator::plain).filter(one -> ((Number) one).doubleValue() == 0).isPresent()) {
             throw invalid(ErrorCode.INVALID_DEFINITION, "a quantum cannot be zero", quantum.get().location());
         }
         return new Specifications(noStatement(type, given.noStatement()), quantum, number("o", given.offset()),
-                given.integerExpression().map(this::value), given.floatExpression().map(this::value), ranges,
+                given.integerExpression().map(this::value), given.floatExpression().map(this::value), bounds,
                 given.byteOrder(), given.decoder());
     }
 
@@ -193,30 +215,47 @@ public final class ConstantCalculator {
     }
 
     /**
-     * Calculates a no-statement value, and checks that a field can hold it (FR-DSC-010).
+     * Calculates a no-statement value, and checks its kind (FR-DSC-010). One that no field can hold is accepted, and
+     * reported: it is never found (AMB-07).
      *
-     * @param type name of the type of the field
+     * @param type the type of the field
      * @param expression the value, if it is given
      * @return the same, calculated
      */
-    private Optional<Expression> noStatement(String type, Optional<Expression> expression) {
+    private Optional<Expression> noStatement(FieldType.Named type, Optional<Expression> expression) {
         if (expression.isEmpty()) {
             return expression;
         }
         Expression value = known(expression.get());
-        // The loader accepts integers and floats only.
-        BasicType basic = types.find(type).basic().orElseThrow();
-        boolean fits = switch (value) {
-            case Expression.IntegerValue number -> !basic.isInteger() || basic.canHold(number.value());
-            case Expression.FloatValue _ -> !basic.isInteger();
-            case Expression.TextValue _ -> false;
-            default -> true;
-        };
-        if (!fits) {
-            throw invalid(ErrorCode.INVALID_NO_STATEMENT, "the value of 'ns' does not fit the type",
-                    value.location());
+        // The loader accepts integers, floats and texts only.
+        ResolvedType resolved = types.find(type.name()).with(type.argument(), ResolvedType.NONE);
+        BasicType basic = resolved.basic().orElseThrow();
+        Optional<Object> plain = plain(value);
+        if (plain.isPresent()) {
+            if (plain.get() instanceof String == basic.isNumber()) {
+                throw invalid(ErrorCode.INVALID_NO_STATEMENT, "the value of 'ns' does not suit the type",
+                        value.location());
+            }
+            boolean isPossible = plain.get() instanceof Number number
+                    ? NumberConverter.canHold(basic, number) : texts.canHold((String) plain.get(), sizeOf(resolved));
+            if (!isPossible) {
+                diagnostics.accept(new Diagnostic(DiagnosticCode.IGNORED_SPECIFICATION,
+                        "'ns' has no effect: this field never has this value", Optional.of(value.location()),
+                        Optional.empty(), OptionalLong.empty()));
+            }
         }
         return Optional.of(value);
+    }
+
+    /**
+     * Finds the size of a text that is known before any message.
+     *
+     * @param type type of the text
+     * @return the size in bytes, or empty if it has none, or if it must be calculated
+     */
+    private static OptionalLong sizeOf(ResolvedType type) {
+        return type.argument().flatMap(Extent::value).orElse(null) instanceof Expression.IntegerValue size
+                ? OptionalLong.of(size.value()) : OptionalLong.empty();
     }
 
     /**

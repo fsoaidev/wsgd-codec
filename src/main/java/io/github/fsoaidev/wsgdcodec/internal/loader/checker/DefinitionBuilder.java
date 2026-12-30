@@ -148,12 +148,15 @@ public final class DefinitionBuilder {
         registry.startType(name, shape, location);
         List<TypeDefinition.Member> members = new ArrayList<>();
         Set<String> added = new HashSet<>();
-        Optional<Long> last = base.flatMap(DefinitionBuilder::lastValue);
+        // A first member without a number is 0, even if the base has members (AMB-57).
+        Optional<Long> last = Optional.empty();
         for (EnumEntryContext entry : entries) {
             String member = entry.anyWord().getText();
             SourceLocation place = expressions.locate(entry);
             if (!added.add(member) || base.isPresent() && registry.hasMember(base.get().name(), member)) {
-                throw Problems.duplicate("enum member", member, place);
+                // Both values have this name. Alone, it stands for the first one (AMB-58).
+                remarks.add(DiagnosticCode.DISCOURAGED_NAME, "the enum member " + Problems.quoted(member)
+                        + " is already defined: its name stands for the first value", place);
             }
             long value = value(entry, last, place);
             last = Optional.of(value);
@@ -191,23 +194,6 @@ public final class DefinitionBuilder {
                     .limit(Limit.TEXT_NESTING).location(location).build();
         }
         return base;
-    }
-
-    /**
-     * Finds the last value of an enum.
-     *
-     * @param type the enum
-     * @return the value of its last member, or empty if it has none
-     */
-    private static Optional<Long> lastValue(TypeDefinition.Enumeration type) {
-        Optional<TypeDefinition.Enumeration> current = Optional.of(type);
-        while (current.isPresent()) {
-            if (!current.get().members().isEmpty()) {
-                return Optional.of(current.get().members().getLast().value());
-            }
-            current = current.get().base();
-        }
-        return Optional.empty();
     }
 
     /**
@@ -275,7 +261,7 @@ public final class DefinitionBuilder {
     }
 
     /**
-     * Builds a switch on a value. Its second name, which is deprecated, has no effect.
+     * Builds a switch on a value. Its second name, which is deprecated, is the enum of the members named alone.
      *
      * @param syntax the definition
      * @param location its place
@@ -284,7 +270,9 @@ public final class DefinitionBuilder {
         String name = syntax.IDENTIFIER(0).getText();
         registry.startType(name, TypeShape.of(TypeShape.Category.SWITCH, name, 0), location);
         registry.defineType(new TypeDefinition.Switch(name, true,
-                statements.valueCases(syntax.valueCases().valueCase(), StatementBuilder.Holder.TYPE), location));
+                statements.valueCases(syntax.valueCases().valueCase(),
+                        Optional.ofNullable(syntax.IDENTIFIER(1)).map(TerminalNode::getText),
+                        StatementBuilder.Holder.TYPE), location));
     }
 
     /**

@@ -44,7 +44,7 @@ public final class EnumConverter {
      * Members that an enum adds to its base.
      *
      * @param names first name declared for each value
-     * @param values value of each name
+     * @param values first value declared for each name
      * @param hasNegative true if a value is negative
      */
     private record Index(Map<Long, String> names, Map<String, Long> values, boolean hasNegative) {
@@ -156,7 +156,8 @@ public final class EnumConverter {
     }
 
     /**
-     * Gives the value of a member.
+     * Gives the value of a member. If several members have this name, the first one declared wins, and those of the
+     * base come before (AMB-58).
      *
      * @param type the enum
      * @param member name of the member, of the enum or of its base
@@ -164,8 +165,8 @@ public final class EnumConverter {
      */
     public Optional<Long> value(Enumeration type, String member) {
         Long value = null;
-        for (Optional<Enumeration> one = Optional.of(type); value == null && one.isPresent(); one = one.get().base()) {
-            value = indexes.get(one.get().name()).values().get(member);
+        for (Optional<Enumeration> one = Optional.of(type); one.isPresent(); one = one.get().base()) {
+            value = indexes.get(one.get().name()).values().getOrDefault(member, value);
         }
         return Optional.ofNullable(value);
     }
@@ -182,7 +183,7 @@ public final class EnumConverter {
         boolean hasNegative = false;
         for (TypeDefinition.Member member : type.members()) {
             names.putIfAbsent(member.value(), member.name());
-            values.put(member.name(), member.value());
+            values.putIfAbsent(member.name(), member.value());
             hasNegative |= member.value() < 0;
         }
         return new Index(names, values, hasNegative);

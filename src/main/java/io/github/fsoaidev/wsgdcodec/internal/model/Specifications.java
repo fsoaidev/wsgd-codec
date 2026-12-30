@@ -26,7 +26,7 @@ import java.util.Optional;
  * @param offset number added after the quantum
  * @param integerExpression transformation that gives an integer
  * @param floatExpression transformation that gives a float
- * @param ranges ranges of the decoded value; one of them must match; empty if there is no constraint
+ * @param bounds bounds of the decoded value, in the order of the text; empty if there is no constraint (AMB-39)
  * @param byteOrder byte order of this field only
  * @param decoder name of the function that decodes this field only
  */
@@ -36,21 +36,21 @@ public record Specifications(
         Optional<Expression> offset,
         Optional<Expression> integerExpression,
         Optional<Expression> floatExpression,
-        List<Range> ranges,
+        List<Bound> bounds,
         Optional<ByteOrder> byteOrder,
         Optional<String> decoder) {
 
     /** Copies the list. */
     public Specifications {
-        ranges = List.copyOf(ranges);
+        bounds = List.copyOf(bounds);
     }
 
     /**
-     * Range of a constraint. At least one bound is present.
+     * Bound of a value.
      *
-     * @param minimum lowest value
-     * @param maximum highest value
+     * @param isMinimum true for the lowest value, false for the highest one
+     * @param value the value
      */
-    public record Range(Optional<Expression> minimum, Optional<Expression> maximum) {
+    public record Bound(boolean isMinimum, Expression value) {
     }
 }

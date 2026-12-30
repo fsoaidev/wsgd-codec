@@ -57,6 +57,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 /**
@@ -205,7 +206,8 @@ final class StatementBuilder {
             case VarStatementContext variable -> Optional.of(variable(variable, location));
             case SetStatementContext set -> Optional.of(assignment(set, location));
             case InlineSwitchContext one -> Optional.of(new Statement.ValueSwitch(
-                    expressions.build(one.expression()), valueCases(one.valueCases().valueCase(), holder), location));
+                    expressions.build(one.expression()),
+                    valueCases(one.valueCases().valueCase(), Optional.empty(), holder), location));
             case InlineSwitchExprContext one -> Optional.of(new Statement.ConditionSwitch(
                     conditionCases(one.conditionCases().conditionCase(), holder), location));
             case IfStatementContext choice -> Optional.of(choice(choice, holder, location));
@@ -390,15 +392,36 @@ final class StatementBuilder {
      * Builds the cases of a switch on a value.
      *
      * @param cases the cases
+     * @param enumName name of the enum whose members can stand alone, if there is one
      * @param holder what holds them
-     * @return the cases
+     * @return the cases that a value can choose
      */
-    List<Statement.Case> valueCases(List<ValueCaseContext> cases, Holder holder) {
+    List<Statement.Case> valueCases(List<ValueCaseContext> cases, Optional<String> enumName, Holder holder) {
         checkOneDefault(cases.stream().map(ValueCaseContext::DEFAULT).toList());
         List<Statement.Case> built = new ArrayList<>();
         for (ValueCaseContext one : cases) {
             built.add(new Statement.Case(
-                    Optional.ofNullable(one.caseValue()).map(this::caseValue), build(one.statement(), holder)));
+                    Optional.ofNullable(one.caseValue()).map(value -> caseValue(value, enumName)),
+                    build(one.statement(), holder)));
+        }
+        return reachable(built, cases);
+    }
+
+    /**
+     * Leaves out the cases that follow {@code default}. They are tried in the order of the text, and {@code default}
+     * suits any value (AMB-56).
+     *
+     * @param built the cases
+     * @param syntax the same, in the text
+     * @return the cases up to {@code default}
+     */
+    private List<Statement.Case> reachable(List<Statement.Case> built, List<? extends ParserRuleContext> syntax) {
+        for (int rank = 0; rank < built.size() - 1; rank++) {
+            if (built.get(rank).label().isEmpty()) {
+                remarks.add(DiagnosticCode.IGNORED_SPECIFICATION,
+                        "the cases that follow 'default' have no effect", expressions.locate(syntax.get(rank + 1)));
+                return List.copyOf(built.subList(0, rank + 1));
+            }
         }
         return built;
     }
@@ -408,7 +431,7 @@ final class StatementBuilder {
      *
      * @param cases the cases
      * @param holder what holds them
-     * @return the cases
+     * @return the cases that can be chosen
      */
     List<Statement.Case> conditionCases(List<ConditionCaseContext> cases, Holder holder) {
         checkOneDefault(cases.stream().map(ConditionCaseContext::DEFAULT).toList());
@@ -417,7 +440,7 @@ final class StatementBuilder {
             built.add(new Statement.Case(
                     Optional.ofNullable(one.expression()).map(expressions::build), build(one.statement(), holder)));
         }
-        return built;
+        return reachable(built, cases);
     }
 
     /**
@@ -437,14 +460,21 @@ final class StatementBuilder {
      * Builds the value of a case.
      *
      * @param syntax the value
+     * @param enumName name of the enum whose members can stand alone, if there is one
      * @return the value
      */
-    private Expression caseValue(CaseValueContext syntax) {
+    private Expression caseValue(CaseValueContext syntax, Optional<String> enumName) {
         if (syntax.text() != null) {
             return expressions.text(syntax.text());
         }
         if (syntax.scopedName() != null) {
             return expressions.constant(syntax.scopedName());
+        }
+        if (syntax.anyWord() != null) {
+            String member = syntax.anyWord().getText();
+            SourceLocation location = expressions.locate(syntax);
+            return expressions.constant(enumName.orElseThrow(() ->
+                    Problems.undefined("constant", member, location)) + "::" + member, location);
         }
         return ExpressionBuilder.integer(
                 syntax.INTEGER().getText(), syntax.MINUS() != null, expressions.locate(syntax));

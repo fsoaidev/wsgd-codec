@@ -26,49 +26,58 @@ import java.util.function.LongConsumer;
  */
 public final class Ranges {
 
-    /** Number of ranges that a text shows. A type can have many. */
-    private static final int SHOWN_RANGES = 5;
+    /** Number of bounds that a text shows. A type can have many. */
+    private static final int SHOWN_BOUNDS = 5;
 
     /** Not used: this class has only static methods. */
     private Ranges() {
     }
 
     /**
-     * Tells whether a value is outside all its ranges.
+     * Tells whether a value is outside its ranges. The bounds are tried in their order (AMB-39): a minimum that is
+     * too high decides, and a maximum that is high enough ends the search. Otherwise the next bound can still accept a
+     * value that a maximum refused.
      *
      * @param value the value, after its transformation (AMB-08)
-     * @param ranges its ranges, if it has any
-     * @param counter counts the comparisons: a type can have any number of ranges
-     * @return true if it has ranges, and none holds the value
+     * @param bounds its bounds, if it has any
+     * @param counter counts the comparisons: a type can have any number of bounds
+     * @return true if the bounds refuse the value
      */
-    public static boolean exclude(Number value, List<Specifications.Range> ranges, LongConsumer counter) {
-        counter.accept(ranges.size());
-        for (Specifications.Range range : ranges) {
-            boolean isHighEnough = range.minimum().isEmpty()
-                    || NumberConverter.compare(value, PlainValues.number(range.minimum().get())) >= 0;
-            boolean isLowEnough = range.maximum().isEmpty()
-                    || NumberConverter.compare(value, PlainValues.number(range.maximum().get())) <= 0;
-            // NaN is outside every range, but the comparison takes it for the highest number.
-            if (isHighEnough && isLowEnough && !Double.isNaN(value.doubleValue())) {
-                return false;
+    public static boolean exclude(Number value, List<Specifications.Bound> bounds, LongConsumer counter) {
+        counter.accept(bounds.size());
+        // A NaN is neither lower than a minimum nor higher than a maximum.
+        if (Double.isNaN(value.doubleValue())) {
+            return false;
+        }
+        boolean isRefused = false;
+        for (Specifications.Bound bound : bounds) {
+            int order = NumberConverter.compare(value, PlainValues.number(bound.value()));
+            if (bound.isMinimum()) {
+                if (order < 0) {
+                    return true;
+                }
+                isRefused = false;
+            } else if (order <= 0) {
+                return isRefused;
+            } else {
+                isRefused = true;
             }
         }
-        return !ranges.isEmpty();
+        return isRefused;
     }
 
     /**
-     * Shows ranges.
+     * Shows bounds.
      *
-     * @param ranges the ranges
+     * @param bounds the bounds
      * @return the first ones, and the number of the others
      */
-    public static String show(List<Specifications.Range> ranges) {
+    public static String show(List<Specifications.Bound> bounds) {
         StringJoiner text = new StringJoiner(", ");
-        for (Specifications.Range range : ranges.subList(0, Math.min(ranges.size(), SHOWN_RANGES))) {
-            text.add("[" + range.minimum().map(one -> PlainValues.number(one).toString()).orElse("") + ".."
-                    + range.maximum().map(one -> PlainValues.number(one).toString()).orElse("") + "]");
+        for (Specifications.Bound bound : bounds.subList(0, Math.min(bounds.size(), SHOWN_BOUNDS))) {
+            text.add((bound.isMinimum() ? "min=" : "max=") + PlainValues.number(bound.value()));
         }
-        int hidden = ranges.size() - SHOWN_RANGES;
-        return hidden > 0 ? text + " and " + hidden + " other ranges" : text.toString();
+        int hidden = bounds.size() - SHOWN_BOUNDS;
+        return hidden > 0 ? text + ", and " + hidden + " more" : text.toString();
     }
 }

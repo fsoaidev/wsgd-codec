@@ -82,8 +82,8 @@ FLOAT
 fragment EXPONENT : [eE] [+-]? [0-9]+ ;
 
 EMPTY_TEXT : '""' ;
-// A backslash is a plain character: the first quote always ends the text (AMB-24).
-TEXT : '"' ~["\r\n]+ '"' ;
+// A backslash is a plain character: the first quote always ends the text (AMB-24). Apostrophes do the same.
+TEXT : '"' ~["\r\n]+ '"' | '\'' ~['\r\n]* '\'' ;
 
 // Attributes whose value is free text. After ':', the same words can also be a comparison.
 OPEN_FREE_TEXT : '{' SPACE* FREE_TEXT_NAME SPACE* '=' -> pushMode(FREE_TEXT_MODE) ;

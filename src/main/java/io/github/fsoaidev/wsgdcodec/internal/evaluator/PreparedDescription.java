@@ -22,7 +22,6 @@ import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
 import io.github.fsoaidev.wsgdcodec.internal.converter.EnumConverter;
 import io.github.fsoaidev.wsgdcodec.internal.converter.NumberConverter;
-import io.github.fsoaidev.wsgdcodec.internal.converter.NumberEncoder;
 import io.github.fsoaidev.wsgdcodec.internal.converter.TextConverter;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
@@ -202,18 +201,48 @@ public final class PreparedDescription {
      * field (AMB-47).
      *
      * @param type type of the variable
-     * @param value the value
+     * @param value the value, marked if it copies one that means "not provided": the variable means the same (AMB-16)
      * @param location its place
      * @return the value of the variable
      */
     FieldValue assigned(ResolvedType type, Object value, SourceLocation location) {
-        Object raw = fitted(type, value, location);
-        if (raw instanceof String text) {
-            return new FieldValue(Converted.of(text), text);
+        Object raw = fitted(type, NoStatement.raw(value), location);
+        if (value instanceof NoStatement) {
+            return new FieldValue(new Converted(null, List.of()), raw);
         }
-        long bits = type.isEnum() || !type.basic().orElseThrow().isNumber()
-                ? (Long) raw : NumberEncoder.bits(type.basic().get(), (Number) raw);
-        return value(type, bits & -1L >>> Long.SIZE - type.bits());
+        if (raw instanceof String text) {
+            return text(type, Converted.of(text));
+        }
+        if (type.definition().orElse(null) instanceof TypeDefinition.Enumeration enumeration) {
+            return new FieldValue(enums.name(enumeration, (Long) raw), raw);
+        }
+        // Not turned into bits: a float would lose digits.
+        return type.basic().orElseThrow().isNumber() ? number(type, (Number) raw)
+                : new FieldValue(NumberConverter.booleanValue((Long) raw), raw);
+    }
+
+    /**
+     * Gives the value of a text.
+     *
+     * @param type its type
+     * @param text the text read, with what must be said about it
+     * @return the value, without any content if it is the no-statement one
+     */
+    public FieldValue text(ResolvedType type, Converted text) {
+        boolean isMissing = noStatementText(type).filter(text.value()::equals).isPresent();
+        return new FieldValue(isMissing ? new Converted(null, text.remarks()) : text, text.value());
+    }
+
+    /**
+     * Finds the no-statement value of a text (FR-DEC-007).
+     *
+     * @param type type of the text
+     * @return the value, or empty if there is none. An empty text has no effect (ADR 0017)
+     */
+    public Optional<String> noStatementText(ResolvedType type) {
+        return type.specifications().noStatement().map(one -> plainValues.find(one).map(String.class::cast)
+                .orElseThrow(() -> Unsupported.construct("a value that must be calculated")))
+                .filter(one -> !one.isEmpty());
     }
 
     /**
@@ -295,10 +324,20 @@ public final class PreparedDescription {
             // The expressions see the raw value: 2 stays 2 (AMB-03).
             return new FieldValue(NumberConverter.booleanValue(bits), bits);
         }
-        Number raw = NumberConverter.rawValue(basic, bits);
+        return number(type, NumberConverter.rawValue(basic, bits));
+    }
+
+    /**
+     * Gives the value of a number: the no-statement one, or the result of its transformation.
+     *
+     * @param type its type
+     * @param raw its raw value
+     * @return the value
+     */
+    private static FieldValue number(ResolvedType type, Number raw) {
         Specifications specifications = type.specifications();
         if (specifications.noStatement().isPresent() && NumberConverter.isNoStatement(
-                basic, raw, PlainValues.number(specifications.noStatement().get()))) {
+                raw, PlainValues.number(specifications.noStatement().get()))) {
             return new FieldValue(new Converted(null, List.of()), raw);
         }
         Number value = NumberConverter.transform(raw, PlainValues.number(specifications.quantum(), 1L),

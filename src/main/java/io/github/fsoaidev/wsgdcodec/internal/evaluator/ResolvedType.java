@@ -21,6 +21,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Type of a field, once its aliases are followed. Either the basic type or the definition is present.
@@ -98,8 +99,8 @@ public record ResolvedType(
     }
 
     /**
-     * Adds what stands where the type is used. A specification given there replaces the same one of an alias,
-     * except the ranges: those of the alias apply (AMB-39).
+     * Adds what stands where the type is used. A specification given there replaces the same one of an alias. The
+     * bounds add up, those of the alias first (AMB-39).
      *
      * @param given argument given there, if any
      * @param added specifications given there
@@ -112,7 +113,7 @@ public record ResolvedType(
                 added.offset().or(specifications::offset),
                 added.integerExpression().or(specifications::integerExpression),
                 added.floatExpression().or(specifications::floatExpression),
-                specifications.ranges().isEmpty() ? added.ranges() : specifications.ranges(),
+                Stream.concat(specifications.bounds().stream(), added.bounds().stream()).toList(),
                 added.byteOrder().or(specifications::byteOrder),
                 added.decoder().or(specifications::decoder)));
     }

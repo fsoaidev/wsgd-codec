@@ -18,6 +18,7 @@ package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.AttributeContext;
 import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.AttributesContext;
@@ -41,11 +42,14 @@ import org.antlr.v4.runtime.tree.TerminalNode;
  */
 final class SpecificationsBuilder {
 
-    /** Specifications that need an integer or a float, without {@code ns}, which has its own code. */
-    private static final Set<String> NUMERIC = Set.of("q", "o", "tei", "tef", "min", "max");
+    /** Specifications that concern the value of the type. */
+    private static final Set<String> OF_VALUE = Set.of("ns", "q", "o", "tei", "tef", "min", "max");
 
-    /** Specifications that an enum accepts too (AMB-31). */
+    /** Those that an enum and a boolean accept too (AMB-31). */
     private static final Set<String> BOUNDS = Set.of("min", "max");
+
+    /** Those that have no effect on a type without a value of its own (AMB-59). */
+    private static final Set<String> HARMLESS = Set.of("ns", "min", "max", "q");
 
     /** Builds the values. */
     private final ExpressionBuilder expressions;
@@ -59,8 +63,8 @@ final class SpecificationsBuilder {
     /** Values found so far, by name. */
     private final Map<String, Expression> values = new HashMap<>();
 
-    /** Ranges found so far. */
-    private final List<Specifications.Range> ranges = new ArrayList<>();
+    /** Bounds found so far, in the order of the text. */
+    private final List<Specifications.Bound> bounds = new ArrayList<>();
 
     /** Byte order, or {@code null}. */
     private ByteOrder byteOrder;
@@ -95,13 +99,13 @@ final class SpecificationsBuilder {
                 Optional.ofNullable(values.get("o")),
                 Optional.ofNullable(values.get("tei")),
                 Optional.ofNullable(values.get("tef")),
-                ranges,
+                bounds,
                 Optional.ofNullable(byteOrder),
                 Optional.ofNullable(decoder));
     }
 
     /**
-     * Reads one group. Its bounds form one range (AMB-08).
+     * Reads one group. Its minimum comes before its maximum, whatever their order in the text (AMB-39).
      *
      * @param group the group
      */
@@ -116,11 +120,8 @@ final class SpecificationsBuilder {
                 remarks.ignored(nameIn(word.getText()), expressions.locate(group));
             }
         }
-        Optional<Expression> minimum = Optional.ofNullable(values.remove("min"));
-        Optional<Expression> maximum = Optional.ofNullable(values.remove("max"));
-        if (minimum.isPresent() || maximum.isPresent()) {
-            ranges.add(new Specifications.Range(minimum, maximum));
-        }
+        Optional.ofNullable(values.remove("min")).ifPresent(one -> bounds.add(new Specifications.Bound(true, one)));
+        Optional.ofNullable(values.remove("max")).ifPresent(one -> bounds.add(new Specifications.Bound(false, one)));
     }
 
     /**
@@ -160,9 +161,14 @@ final class SpecificationsBuilder {
      * @param location place of the specification
      */
     private void readValue(String name, ExpressionContext syntax, SourceLocation location) {
-        boolean isEnum = shape.category() == TypeShape.Category.ENUM;
-        if (NUMERIC.contains(name) && !shape.isNumber() && !(isEnum && BOUNDS.contains(name))) {
-            throw Problems.invalid("'" + name + "' needs an integer or a float", location);
+        if (OF_VALUE.contains(name) && !shape.isNumber() && !accepts(name)) {
+            if (!ignores(name)) {
+                throw refused(name, location);
+            }
+            // Built all the same, so that its faults are found.
+            expressions.buildWithoutFields(syntax);
+            remarks.add(DiagnosticCode.IGNORED_SPECIFICATION, "'" + name + "' has no effect on this type", location);
+            return;
         }
         if ("decoder".equals(name)) {
             remarks.notYet("a decoder", location);
@@ -170,11 +176,12 @@ final class SpecificationsBuilder {
         switch (name) {
             case "ns" -> {
                 Expression value = expressions.buildWithoutFields(syntax);
-                if (isEnum) {
-                    remarks.add(DiagnosticCode.IGNORED_SPECIFICATION, "'ns' has no effect on an enum", location);
-                    return;
+                // A value that must be calculated is checked just after the loading (ADR 0029).
+                boolean isText = value instanceof Expression.TextValue;
+                boolean isNumber = value instanceof Expression.IntegerValue || value instanceof Expression.FloatValue;
+                if (shape.isNumber() ? isText : isNumber) {
+                    throw refused(name, location);
                 }
-                checkNoStatement(value, location);
                 put(name, value, location);
             }
             case "q" -> {
@@ -211,24 +218,46 @@ final class SpecificationsBuilder {
     }
 
     /**
-     * Checks a no-statement value (FR-DSC-010). A value that must be calculated is checked just
-     * after the loading (ADR 0029).
+     * Tells whether a type that is not a number accepts a specification of its value.
      *
-     * @param value the value
-     * @param location place of the specification
+     * @param name name of the specification
+     * @return true for the bounds of an enum or of a boolean, and for the {@code ns} of a text
      */
-    private void checkNoStatement(Expression value, SourceLocation location) {
-        BasicType type = shape.basic().filter(BasicType::isNumber).orElseThrow(() -> Problems.because(
-                ErrorCode.INVALID_NO_STATEMENT, "'ns' needs an integer or a float", location));
-        boolean possible = switch (value) {
-            case Expression.IntegerValue number -> !type.isInteger() || type.canHold(number.value());
-            case Expression.FloatValue _ -> !type.isInteger();
-            case Expression.TextValue _ -> false;
-            default -> true;
+    private boolean accepts(String name) {
+        boolean hasBounds = shape.category() == TypeShape.Category.ENUM || shape.isBasic(BasicType.Kind.BOOLEAN);
+        return hasBounds && BOUNDS.contains(name) || "ns".equals(name) && shape.isBasic(BasicType.Kind.TEXT);
+    }
+
+    /**
+     * Tells whether a specification is accepted without any effect (AMB-59).
+     *
+     * @param name name of the specification
+     * @return true if it is
+     */
+    private boolean ignores(String name) {
+        return switch (shape.category()) {
+            case ENUM -> "ns".equals(name);
+            case STRUCT, BITFIELD -> HARMLESS.contains(name);
+            case BASIC -> switch (shape.basic().orElseThrow().kind()) {
+                case BOOLEAN -> "ns".equals(name);
+                case BYTES -> HARMLESS.contains(name);
+                case SKIPPED -> "spare".equals(shape.root()) && HARMLESS.contains(name) && !"ns".equals(name);
+                default -> false;
+            };
+            default -> false;
         };
-        if (!possible) {
-            throw Problems.because(ErrorCode.INVALID_NO_STATEMENT, "the value of 'ns' does not fit the type", location);
-        }
+    }
+
+    /**
+     * Creates the failure of a specification that the type does not accept.
+     *
+     * @param name name of the specification
+     * @param location its place
+     * @return the failure, to be thrown
+     */
+    private static CodecFailure refused(String name, SourceLocation location) {
+        return Problems.because("ns".equals(name) ? ErrorCode.INVALID_NO_STATEMENT : ErrorCode.INVALID_DEFINITION,
+                "'" + name + "' does not suit this type", location);
     }
 
     /**

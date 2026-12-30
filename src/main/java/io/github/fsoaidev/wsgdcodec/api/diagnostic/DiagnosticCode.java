@@ -40,7 +40,7 @@ public enum DiagnosticCode {
     /** A field of several bytes can be read before any byte order is stated: little endian is assumed. */
     BYTE_ORDER_NOT_STATED(DiagnosticLevel.WARNING),
 
-    /** A specification has no effect here. */
+    /** A specification, or a case that follows {@code default}, has no effect here. */
     IGNORED_SPECIFICATION(DiagnosticLevel.WARNING),
 
     /** The documentation of WSGD forbids this name, or this repetition of a name. */
@@ -70,7 +70,7 @@ public enum DiagnosticCode {
     /** Bytes remain at the end of the message. */
     REMAINING_BYTES(DiagnosticLevel.WARNING),
 
-    /** The last iteration of a loop went past the size of this loop. */
+    /** The last iteration of a loop went past the size of this loop, or this size is negative: the loop is skipped. */
     LOOP_SIZE_EXCEEDED(DiagnosticLevel.WARNING),
 
     /** The header does not have the stated length. */

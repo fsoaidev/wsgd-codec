@@ -79,12 +79,11 @@ public final class NumberEncoder {
     /**
      * Refuses a value that a reader would take for "not provided". The caller gives {@code null} to say so.
      *
-     * @param type an integer or a float
      * @param raw the raw value
      * @param noStatement the no-statement value: a {@code Long} or a {@code Double}
      */
-    public static void refuseNoStatement(BasicType type, Number raw, Number noStatement) {
-        if (NumberConverter.isNoStatement(type, raw, noStatement)) {
+    public static void refuseNoStatement(Number raw, Number noStatement) {
+        if (NumberConverter.isNoStatement(raw, noStatement)) {
             throw MapValue.doesNotFit("the value is written as the no-statement value, which is read as null");
         }
     }

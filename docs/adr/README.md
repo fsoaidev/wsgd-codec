@@ -21,7 +21,7 @@ replaces it.
 | [0014](0014-thread-safety.md) | Share descriptions, never the state of an operation | accepted |  |
 | [0015](0015-keys-of-unnamed-and-repeated-fields.md) | Give a unique key to unnamed and repeated fields | accepted |  |
 | [0016](0016-default-value-zero.md) | Write raw zero for a missing value, and warn on conflict | accepted |  |
-| [0017](0017-no-statement-scope.md) | Limit no-statement values to integers and floats | accepted |  |
+| [0017](0017-no-statement-scope.md) | Apply no-statement values to numbers and texts | accepted |  |
 | [0018](0018-invertible-length-expressions.md) | Invert length expressions by finding candidates | accepted |  |
 | [0019](0019-property-test-tool.md) | Write property tests with JUnit and seeded generators | accepted |  |
 | [0020](0020-fuzzing-tool.md) | Fuzz with Jazzer, outside the ordinary build | accepted |  |

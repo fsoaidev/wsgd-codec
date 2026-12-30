@@ -25,4 +25,23 @@ import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
  *     {@code String}, or bytes
  */
 public record FieldValue(Converted content, Object inExpressions) {
+
+    /**
+     * Gives the value that the expressions receive. A variable that copies it needs to know that it is missing.
+     *
+     * @return the value, marked if it means "not provided"
+     */
+    public Object seen() {
+        return content.value() == null ? new NoStatement(inExpressions) : inExpressions;
+    }
+
+    /**
+     * Gives the value that a calculation uses.
+     *
+     * @param seen a value that the expressions receive
+     * @return the same value, without any mark
+     */
+    public static Object raw(Object seen) {
+        return NoStatement.raw(seen);
+    }
 }

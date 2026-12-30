@@ -188,7 +188,7 @@ class ObservedValuesTest {
         List<Diagnostic> kept = codec.loadDiagnostics().kept();
         assertEquals(List.of(DiagnosticCode.IGNORED_SPECIFICATION, DiagnosticCode.IGNORED_SPECIFICATION),
                 kept.stream().map(Diagnostic::code).toList());
-        assertEquals("'ns' has no effect on an enum", kept.getFirst().text());
+        assertEquals("'ns' has no effect on this type", kept.getFirst().text());
         assertEquals("struct Body { Kind{".length() + 1, kept.getFirst().location().orElseThrow().column());
     }
 
@@ -201,21 +201,6 @@ class ObservedValuesTest {
         assertEquals("01 | ", Message.encode(codec, "a='one'"));
         assertEquals(ErrorCode.VALUE_OUT_OF_RANGE,
                 assertThrows(EncodeException.class, () -> Message.encode(codec, "a='two'")).code());
-    }
-
-    /** The ranges of an alias hide those of the field, which are reported (AMB-39). */
-    @Test
-    void keepsTheRangesOfTheAlias() {
-        for (String alias : List.of("alias Small uint8{max=4};", "alias Tiny uint8{max=4}; alias Small Tiny;")) {
-            WsgdCodec codec = Message.codec(alias + "\nstruct Body { Small{max=9} a; Small b; }");
-            assertEquals("a=4, b=4 | ", Message.show(codec.decode(Message.bytes("04 04"))));
-            assertEquals("a=7, b=4 | VALUE_OUT_OF_RANGE a@0", Message.show(codec.decode(Message.bytes("07 04"))));
-            assertEquals(ErrorCode.VALUE_OUT_OF_RANGE,
-                    assertThrows(EncodeException.class, () -> Message.encode(codec, "a=7, b=4")).code());
-            List<Diagnostic> kept = codec.loadDiagnostics().kept();
-            assertEquals(List.of(DiagnosticCode.IGNORED_SPECIFICATION), kept.stream().map(Diagnostic::code).toList());
-            assertEquals("these ranges have no effect: those of the alias apply", kept.getFirst().text());
-        }
     }
 
     /** The mark that some editors write before a text in UTF-8 is skipped, whatever the charset (AMB-17). */

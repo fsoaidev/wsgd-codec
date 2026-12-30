@@ -320,8 +320,8 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `UNSUPPORTED_CONSTRUCT` | `WARNING` | A construct will stop any operation that reaches it | FR-DSC-006 |
 | `LENGTH_MAY_BE_REQUIRED` | `WARNING` | A length may have to be given when encoding | FR-ENC-005, FR-ENC-007 |
 | `BYTE_ORDER_NOT_STATED` | `WARNING` | A field of several bytes can be read before any byte order is stated: little endian is assumed | AMB-10 |
-| `IGNORED_SPECIFICATION` | `WARNING` | A specification has no effect here: `ns` on an enum, or ranges that an alias already gives | AMB-07, AMB-39 |
-| `DISCOURAGED_NAME` | `WARNING` | The documentation of WSGD forbids this name, or this repetition of a name | AMB-25, AMB-48 |
+| `IGNORED_SPECIFICATION` | `WARNING` | A part of the description has no effect here: a specification that means nothing for its type, an `ns` that the field never holds, or the cases that follow `default` | AMB-07, AMB-56, AMB-59 |
+| `DISCOURAGED_NAME` | `WARNING` | The documentation of WSGD forbids this name, or this repetition of a name, in an enum too | AMB-25, AMB-48, AMB-58 |
 | `MACHINE_DEPENDENT` | `WARNING` | The result depends on the machine | FR-CFG-004 |
 | `MALFORMED_TEXT` | `WARNING` | A description file, or a text of a message, does not match its charset | FR-CFG-005, AMB-05 |
 | `UNTERMINATED_TEXT` | `WARNING` | The message ends before the end mark of a text | AMB-05 |
@@ -330,7 +330,7 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `UNUSUAL_BOOLEAN` | `WARNING` | A boolean is neither 0 nor 1 | AMB-03 |
 | `NO_MATCHING_CASE` | `WARNING` | No case of a switch matches, and there is no default | AMB-15 |
 | `REMAINING_BYTES` | `WARNING` | Bytes remain at the end of the message, after its content | FR-DEC-021 |
-| `LOOP_SIZE_EXCEEDED` | `WARNING` | The last iteration of a loop went past the size of this loop | FR-DEC-014 |
+| `LOOP_SIZE_EXCEEDED` | `WARNING` | The last iteration of a loop went past the size of this loop, or this size is negative: the loop is skipped | FR-DEC-014, AMB-50 |
 | `HEADER_LENGTH_MISMATCH` | `WARNING` | The header does not have the stated length | FR-DEC-024 |
 | `LENGTH_REPLACED` | `WARNING` | A length in the map was wrong and was computed | FR-ENC-004 |
 | `UNUSED_KEY` | `WARNING` | A key matches no field of the message | FR-ENC-012 |

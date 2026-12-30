@@ -207,7 +207,7 @@ cites a requirement.
 | FR-DSC-007 | `IncludeTest` | Full | - |
 | FR-DSC-008 | `IgnoredConstructTest`, `MatrixLoadingTest`, `ValueEncodingTest` | Full | - |
 | FR-DSC-009 | `DiagnosticTest`, `WsgdCodecTest` | Full | - |
-| FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest`, `ObservedValuesTest` | Full | - |
+| FR-DSC-010 | `ConstantTest`, `DescriptionFaultsTest`, `MainTypeDecodingTest`, `ModelContentTest`, `NumberConverterTest`, `ObservedSpecificationsTest`, `ObservedValuesTest` | Full | - |
 | FR-MAP-001 | `IdentifierKeyTest`, `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-002 | `KeyBuilderTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-003 | `KeyBuilderTest`, `LoopTest`, `StructureDecodingTest` | Full | - |
@@ -223,13 +223,13 @@ cites a requirement.
 | FR-DEC-004 | `ByteOrderScopeTest`, `IdentifierKeyTest`, `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-006 | `DecodingContractTest`, `MainTypeDecodingTest` | Partial | Content up to the end, before the trailer |
-| FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
+| FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `ObservedSpecificationsTest`, `TransformationTest` | Full | - |
 | FR-DEC-008 | `NumberConverterTest`, `TransformationTest` | Partial | Transformation by an expression |
-| FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `ObservedValuesTest`, `TransformationTest` | Full | - |
+| FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `ObservedSpecificationsTest`, `ObservedValuesTest`, `TransformationTest` | Full | - |
 | FR-DEC-010 | `EnumConverterTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-011 | `StructureDecodingTest` | Full | - |
-| FR-DEC-012 | `StructureDecodingTest` | Partial | Sizes that are computed or open |
-| FR-DEC-013 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
+| FR-DEC-012 | `ObservedSpecificationsTest`, `StructureDecodingTest` | Partial | Sizes that are computed or open |
+| FR-DEC-013 | `ConditionTest`, `MainTypeDecodingTest`, `ObservedSpecificationsTest` | Full | - |
 | FR-DEC-014 | `LoopTest` | Full | - |
 | FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions |
 | FR-DEC-016 | `ConditionTest` | Full | - |
@@ -244,7 +244,7 @@ cites a requirement.
 | FR-DEC-027 | `ConditionTest`, `ConstantTest` | Full | - |
 | FR-ENC-001 | `BitWriterTest`, `ByteOrderScopeTest`, `EncodingContractTest`, `ObservedValuesTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
-| FR-ENC-003 | `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-003 | `NumberEncoderTest`, `ObservedSpecificationsTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-004 | `RoundTripPropertyTest`, `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |
 | FR-ENC-005 | `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |
 | FR-ENC-006 | `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |

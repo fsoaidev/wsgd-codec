@@ -47,30 +47,25 @@ final class AssignedValues {
         }
         BasicType basic = type.basic().orElseThrow();
         return switch (basic.kind()) {
-            case SIGNED, UNSIGNED -> plain instanceof Long number && basic.canHold(number)
+            case SIGNED, UNSIGNED, BOOLEAN -> plain instanceof Long number && basic.canHold(number)
                     ? Optional.of(number) : Optional.empty();
-            case BOOLEAN -> plain instanceof Long number && (number == 0 || number == 1)
-                    ? Optional.of(number) : Optional.empty();
-            case FLOAT -> value instanceof Number number ? rounded(basic, number) : Optional.empty();
+            case FLOAT -> value instanceof Number number ? decimal(basic, number) : Optional.empty();
             case TEXT -> value instanceof String text ? Optional.of(text) : Optional.empty();
             case BYTES, SKIPPED -> Optional.empty();
         };
     }
 
     /**
-     * Rounds a number to the precision of a float.
+     * Gives a number to a float. It keeps all its digits, even for 32 bits: only a field is rounded (AMB-47).
      *
      * @param type the float type
      * @param number the number
      * @return the value, or empty if it is too large
      */
-    private static Optional<Object> rounded(BasicType type, Number number) {
-        // A long is rounded once, not twice.
+    private static Optional<Object> decimal(BasicType type, Number number) {
         double value = number.doubleValue();
-        if (type.bits() == Float.SIZE) {
-            value = number.floatValue();
-        }
-        return Double.isInfinite(value) && !Double.isInfinite(number.doubleValue())
-                ? Optional.empty() : Optional.of(value);
+        boolean isTooLarge = type.bits() == Float.SIZE && Float.isInfinite(number.floatValue())
+                && !Double.isInfinite(value);
+        return isTooLarge ? Optional.empty() : Optional.of(value);
     }
 }

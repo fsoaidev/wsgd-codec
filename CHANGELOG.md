@@ -27,8 +27,12 @@ from one minor version to the next.
 - Aliases of arrays, `+` before a value of an enum, and almost every word as the name of a
   field: only `struct`, `switch` and `include` are refused. Diagnostic code
   `DISCOURAGED_NAME`, for the names that the documentation of WSGD forbids.
-- `min` and `max` on an enum. `ns` on an enum has no effect. Diagnostic code
-  `IGNORED_SPECIFICATION`, for what has no effect in a type.
+- `min` and `max` on an enum and on a boolean. `ns` on a text. Diagnostic code
+  `IGNORED_SPECIFICATION`, for what has no effect: `ns` on an enum, a boolean, a structure, a
+  bitfield or raw data, `ns` with a value that the field cannot hold, `min`, `max` and `q` on a
+  type without a value of its own.
+- Texts between apostrophes, the same name for two members of an enum, and the names of members
+  alone in the cases of `switch Name Enum`.
 - Each release on GitHub comes with the library, and an attestation of the tag from which it
   was built.
 - Texts, and little endian integers of whole bytes, that start inside a byte.
@@ -67,8 +71,24 @@ library now does as WSGD:
 - In an expression, a boolean has its raw value: 2 stays 2. The map still gives `true`.
 - A text without its end mark goes on up to the end of the message, with the `WARNING`
   `UNTERMINATED_TEXT`. This was the error `TRUNCATED_MESSAGE`.
-- When an alias and its field both have ranges, those of the alias apply, no longer those of
-  the field. The diagnostic `IGNORED_SPECIFICATION` reports it.
+- Several `min` and `max`, those of an alias and then those of its field, form one list, tried in
+  the order of the text. `{max=10}{max=50}` accepts 7 and refuses 12, and `{max=5}{min=20}`
+  accepts 2 and 32. One range had to match before, and those of a field replaced those of its
+  alias. The rule is in the language ambiguities (AMB-39). `{min=5:max=10}` does not change. A
+  NaN is no longer out of range.
+- A number that starts with 0 is octal: `010` is 8. `09` and `010.5` are refused.
+- The cases that follow `default` are never chosen. Put `default` last. The diagnostic
+  `IGNORED_SPECIFICATION` reports them.
+- In an array of several dimensions, the first index changes the fastest: `[2][3]` reads
+  `[0][0]`, `[1][0]`, `[0][1]`. Exchange the sizes to keep the values.
+- With `expand`, the first member given with `-` is 0. It followed the last member of the base.
+- A variable that only copies a field equal to its no-statement value is also `null`.
+- `ns=0.1` on a `float32` is never found: this type cannot hold 0.1. Write the exact value, or
+  use a `float64`.
+- A variable or a constant of type `float32` keeps all its digits.
+- A variable of a boolean type accepts any number of its size, with `UNUSUAL_BOOLEAN`.
+- A loop whose size is negative is skipped, with `LOOP_SIZE_EXCEEDED`. This was an error.
+- An `ns` that does not fit its type gives `IGNORED_SPECIFICATION`, no longer an error.
 - Description files are read in ISO-8859-1 by default, no longer in UTF-8. For names or texts
   that are not in ASCII, call `withDescriptionCharset(StandardCharsets.UTF_8)`, and choose the
   same charset for the strings of the messages if the description compares them. The mark at

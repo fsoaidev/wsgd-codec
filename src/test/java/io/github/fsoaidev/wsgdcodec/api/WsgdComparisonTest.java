@@ -15,23 +15,24 @@
  */
 package io.github.fsoaidev.wsgdcodec.api;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.Diagnostic;
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticLevel;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.testing.Message;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -39,6 +40,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs with the library the descriptions that were compared with WSGD in Wireshark (QR-COM-001, ADR 0031).
@@ -56,6 +60,24 @@ class WsgdComparisonTest {
 
     /** Result written before an expression of the files {@code pairs}. */
     private static final Pattern PAIR = Pattern.compile("WSGD (-?\\d+)\\s+var \\w+ (v_\\w+) =");
+
+    /** Folders whose results are written as {@code v_a 5, v_b 6 invalid}, for every value. */
+    private static final Set<String> EXACT = Set.of("constructs", "specifications");
+
+    /** Start of a value in one of these results. */
+    private static final Pattern NEXT_VALUE = Pattern.compile(", (?=\\w+(?:\\[\\d+])* )");
+
+    /** Diagnostics of a wrong value. */
+    private static final Set<DiagnosticCode> WRONG_VALUE = Set.of(
+            DiagnosticCode.VALUE_OUT_OF_RANGE, DiagnosticCode.UNKNOWN_ENUM_VALUE, DiagnosticCode.UNUSUAL_BOOLEAN);
+
+    /** Cases whose map does not give the same bytes back: the line ends (AMB-06), and others. */
+    private static final Pattern ONE_WAY = Pattern.compile("AMB-06_line_ends|AMB-01_.*"
+            // One name for two values (AMB-58), no value for the identifier (ADR 0032), and two identifiers.
+            + "|F-20_same_name_.*|AMB-16_identifier_is_no_statement|AMB-54_two_fields");
+
+    /** Number of digits that WSGD shows for a float. */
+    private static final MathContext SHOWN_DIGITS = new MathContext(6);
 
     /** Cases that need a construct of a later version. This list must be empty in version 1.0.0. */
     private static final Set<String> LATER = Set.of(
@@ -129,7 +151,8 @@ class WsgdComparisonTest {
         // A text between quotes can hold the separator.
         Pattern cell = Pattern.compile("(?:^|;)(\"[^\"]*\"|[^;]*)");
         return Files.readAllLines(ROOT.resolve("cases.csv")).stream().skip(1).map(line -> {
-            List<String> cells = cell.matcher(line).results().map(one -> one.group(1).replace("\"", "")).toList();
+            List<String> cells = cell.matcher(line).results().map(one -> one.group(1)).map(text ->
+                    text.startsWith("\"") ? text.substring(1, text.length() - 1) : text).toList();
             return new Case(cells.get(0), cells.get(1), cells.get(3), cells.get(4));
         });
     }
@@ -180,6 +203,14 @@ class WsgdComparisonTest {
             return;
         }
         assertFalse(LATER.contains(one.name()));
+        if (EXACT.contains(one.suite())) {
+            assertEquals(wantedValues(one.wanted()), shownValues(one.wanted(), results), one.wanted());
+            assertEquals(one.wanted().matches(".*(warning|another message).*"), results.size() > 1
+                    || results.stream().flatMap(result -> result.diagnostics().kept().stream()).anyMatch(remark ->
+                            remark.level() == DiagnosticLevel.WARNING && !WRONG_VALUE.contains(remark.code())));
+            checkRoundTrip(one, codec, results);
+            return;
+        }
         if (IN_WORDS.containsKey(one.name())) {
             assertEquals(IN_WORDS.get(one.name()),
                     results.stream().map(Message::show).collect(Collectors.joining(" / ")));
@@ -187,12 +218,89 @@ class WsgdComparisonTest {
         }
         for (DecodeResult result : results) {
             check(one, result);
-            // Without any remark, the map gives the same bytes back, apart from the line ends (AMB-06).
-            if (results.size() == 1 && result.diagnostics().kept().isEmpty()
-                    && !one.name().matches("AMB-06_line_ends|AMB-01_.*")) {
-                assertEquals(one.message().replace(" ", "") + " | ", Message.encode(codec, result.values()));
+            checkRoundTrip(one, codec, results);
+        }
+    }
+
+    /**
+     * Without any remark, the map gives the same bytes back, apart from a few cases.
+     *
+     * @param one the case
+     * @param codec the codec
+     * @param results the messages
+     */
+    private static void checkRoundTrip(Case one, WsgdCodec codec, List<DecodeResult> results) {
+        if (results.size() == 1 && results.getFirst().diagnostics().kept().isEmpty()
+                && !ONE_WAY.matcher(one.name()).matches()) {
+            assertEquals(one.message().replace(" ", "") + " | ",
+                    Message.encode(codec, results.getFirst().values()));
+        }
+    }
+
+    /**
+     * Reads the values that a result gives.
+     *
+     * @param wanted the result
+     * @return the values, by the last part of their name, in the order of the message
+     */
+    private static Map<String, List<String>> wantedValues(String wanted) {
+        Map<String, List<String>> values = new TreeMap<>();
+        for (String part : NEXT_VALUE.split(wanted.replaceAll("(, )?(then another message|warning)", ""))) {
+            int end = part.indexOf(' ');
+            if (end > 0) {
+                values.computeIfAbsent(part.substring(0, end), _ -> new ArrayList<>()).add(part.substring(end + 1));
             }
         }
+        return values;
+    }
+
+    /**
+     * Shows the values that a result names, as it writes them.
+     *
+     * @param wanted the result
+     * @param results the messages
+     * @return the values, by the last part of their name; of the first message only, unless the result gives more
+     */
+    private static Map<String, List<String>> shownValues(String wanted, List<DecodeResult> results) {
+        Map<String, List<String>> values = new TreeMap<>();
+        Set<String> names = wantedValues(wanted).keySet();
+        DecodeResult result = results.getFirst();
+        Set<String> wrong = result.diagnostics().kept().stream().filter(one -> WRONG_VALUE.contains(one.code()))
+                .map(one -> one.key().orElseThrow()).collect(Collectors.toSet());
+        result.values().forEach((key, value) -> {
+            String name = key.substring(key.lastIndexOf('.') + 1).replaceAll("#\\d+", "");
+            String shown = names.contains(name) ? name : name.replaceAll("\\[.*", "");
+            if (names.contains(shown)) {
+                values.computeIfAbsent(shown, _ -> new ArrayList<>())
+                        .add(show(value) + (wrong.contains(key) ? " invalid" : ""));
+            }
+        });
+        return values;
+    }
+
+    /**
+     * Shows a value as the results write it.
+     *
+     * @param value the value
+     * @return its text
+     */
+    private static String show(Object value) {
+        return switch (value) {
+            case null -> "no statement";
+            case byte[] bytes -> HexFormat.of().formatHex(bytes);
+            case String text when text.isEmpty() -> "empty";
+            case Double number when number.isNaN() -> "nan";
+            case Double number when number.isInfinite() -> number > 0 ? "inf" : "-inf";
+            case Double number when number == 0 -> number.equals(0.0) ? "0" : "-0";
+            case Double number -> {
+                BigDecimal rounded = new BigDecimal(number).round(SHOWN_DIGITS).stripTrailingZeros();
+                int exponent = rounded.precision() - rounded.scale() - 1;
+                yield exponent >= -5 && exponent < SHOWN_DIGITS.getPrecision() ? rounded.toPlainString()
+                        : rounded.scaleByPowerOfTen(-exponent).toPlainString()
+                                + String.format("e%+03d", exponent);
+            }
+            default -> value.toString();
+        };
     }
 
     /**
@@ -248,17 +356,21 @@ class WsgdComparisonTest {
                 .toList();
     }
 
-    /** Every file of the comparison has its row in the table, and the other way round. */
+    /** Every file of the comparison has its row in one table, and the other way round. */
     @Test
     void listsEveryCase() throws IOException {
         List<String> files = new ArrayList<>();
-        for (String suite : List.of("language", "calculations")) {
+        for (String suite : List.of("language", "calculations", "constructs", "specifications")) {
             try (Stream<Path> content = Files.list(ROOT.resolve(suite))) {
                 content.map(one -> one.getFileName().toString()).filter(one -> one.endsWith(".fdesc"))
                         .map(one -> one.replace(".fdesc", "")).forEach(files::add);
             }
         }
-        assertEquals(cases().map(Case::name).sorted().toList(), files.stream().sorted().toList());
-        assertEquals(253, files.size());
+        List<String> pending = Files.readAllLines(ROOT.resolve("pending.csv")).stream().skip(1)
+                .map(line -> line.split(";")[1]).toList();
+        assertEquals(Stream.concat(cases().map(Case::name), pending.stream()).sorted().toList(),
+                files.stream().sorted().toList());
+        assertEquals(818, cases().count());
+        assertEquals(221, pending.size());
     }
 }

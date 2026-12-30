@@ -332,6 +332,13 @@ final class ContentDecoder implements FieldHandler {
                 walker.path(), reader.position());
     }
 
+    /** Reports a loop whose size is negative (AMB-50). */
+    @Override
+    public void negativeLoopSize() {
+        report(DiagnosticCode.LOOP_SIZE_EXCEEDED, "the size of the loop is negative: the loop is skipped",
+                walker.path(), reader.position());
+    }
+
     /** Reports a switch that has no case for its value (AMB-15). */
     @Override
     public void noMatchingCase() {
@@ -352,12 +359,13 @@ final class ContentDecoder implements FieldHandler {
         String key = walker.newKey(values.keySet());
         values.put(key, value.content().value());
         reportRemarks(value.content(), key, start);
-        List<Specifications.Range> ranges = type.specifications().ranges();
-        if (!ranges.isEmpty() && value.content().value() != null
-                && Ranges.exclude((Number) value.inExpressions(), ranges, walker::countSteps)) {
-            report(DiagnosticCode.VALUE_OUT_OF_RANGE, "the value is outside " + Ranges.show(ranges), key, start);
+        List<Specifications.Bound> bounds = type.specifications().bounds();
+        if (!bounds.isEmpty() && value.content().value() != null
+                && Ranges.exclude((Number) value.inExpressions(), bounds, walker::countSteps)) {
+            report(DiagnosticCode.VALUE_OUT_OF_RANGE, "the value is outside its bounds: " + Ranges.show(bounds), key,
+                    start);
         }
-        return new Seen(key, value.inExpressions(), start);
+        return new Seen(key, value.seen(), start);
     }
 
     /**

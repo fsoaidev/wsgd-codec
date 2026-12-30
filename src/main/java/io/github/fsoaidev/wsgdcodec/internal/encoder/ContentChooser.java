@@ -112,7 +112,7 @@ final class ContentChooser {
                 bits = writer.bits(header.type(), value).bits() & -1L >>> Long.SIZE - header.type().bits();
             } else {
                 // Checked as it will be when it is written: a reader gets the same text.
-                writer.bytes(header.type(), value);
+                writer.providedBytes(header.type(), value);
                 bits = 0;
             }
             seen = writer.seen(header.type(), value, bits);

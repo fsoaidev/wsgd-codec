@@ -110,8 +110,7 @@ class ConditionTest {
             uint8 n; switch (n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; } | 02 | n=2
             int8 n; switch(n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; }|03 01 00|n=3, b=256
             uint8 n; switch (n) { case 1 : uint8 a; case 2 : case 3 : int16 b; default : char c; } | 04 61 | n=4, c=97
-            uint8 n; switch_expr { default : uint8 c; case (n > 5) : uint8 a; } | 06 07 | n=6, a=7
-            uint8 n; switch_expr { default : uint8 c; case (n > 5) : uint8 a; } | 05 07 | n=5, c=7
+            uint8 n; switch_expr { case (n > 5) : uint8 a; default : uint8 c; } | 05 07 | n=5, c=7
             uint8 n; if (n) { byte_order little_endian; } uint16 v; | 01 01 00 | n=1, v=1
             uint8 n; if (n) { byte_order little_endian; } uint16 v; | 00 01 00 | n=0, v=256
             """)
@@ -131,7 +130,7 @@ class ConditionTest {
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
             uint8 n; var uint16 twice = n * 2; uint8 z; | c8 01 | n=200, twice=400, z=1
             uint8 n; var float64 half = n / 2.0; | 03 | n=3, half=1.5d
-            uint8 n; var float32 tenth = n / 10.0; | 01 | n=1, tenth=0.10000000149011612d
+            uint8 n; var float32 tenth = n / 10.0; | 01 | n=1, tenth=0.1d
             uint8 n; var Kind k = n; | 02 | n=2, k='rain'
             uint8 n; var Kind k = Kind::snow; if (k == n) { uint8 a; } | 03 04 | n=3, k='snow', a=4
             uint8 n; var bool8 big = n > 9; if (big) { uint8 a; } | 0a 04 | n=10, big=true, a=4
@@ -158,8 +157,8 @@ class ConditionTest {
             uint8 n; var uint8{q=2} v = 1; set v = 1.5; if (v == 1.5) { uint8 a; } | 03 04 | n=3, v=2, a=4
             uint8 n; var uint8 v = 1; set v = "a"; if (v == "a") { uint8 a; } | 03 04 | n=3, v=1, a=4
             uint8[2] v; if (v == 5) { uint8 a; } | 04 05 06 | v[0]=4, v[1]=5, a=6
-            uint8[2][2] v; if (v == 4 && v[0][1] == 2) { uint8 a; } | 01 02 03 04 05 \
-            | v[0][0]=1, v[0][1]=2, v[1][0]=3, v[1][1]=4, a=5
+            uint8[2][2] v; if (v == 4 && v[1][0] == 2) { uint8 a; } | 01 02 03 04 05 \
+            | v[0][0]=1, v[1][0]=2, v[0][1]=3, v[1][1]=4, a=5
             struct { var uint8 v = 1; } a; struct { var uint8 v = 2; } b; uint8 n; | 05 | a.v=1, b.v=2, n=5
             uint8 n; if (n) { var uint8 v = 1; } else { var uint8 v = 2; } | 00 | n=0, v=2
             """)

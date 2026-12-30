@@ -42,12 +42,11 @@ public record ValueReader(PreparedDescription description, BitReader reader) {
             return description.value(type, reader.read(type.bits(), order));
         }
         BasicType.Kind kind = type.basic().orElseThrow().kind();
-        Converted value;
         if (kind == BasicType.Kind.TEXT) {
-            value = text(type);
-        } else {
-            value = new Converted(reader.readBytes(PlainValues.size(type.argument().orElseThrow())), List.of());
+            return description.text(type, text(type));
         }
+        Converted value =
+                new Converted(reader.readBytes(PlainValues.size(type.argument().orElseThrow())), List.of());
         return new FieldValue(value, value.value());
     }
 

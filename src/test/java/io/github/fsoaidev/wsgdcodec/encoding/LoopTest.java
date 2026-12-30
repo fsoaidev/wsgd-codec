@@ -213,7 +213,6 @@ class LoopTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            uint8 n; loop_size_bytes n - 1 { uint8 v; }   | 26
             uint8 n; loop_size_bits n + 0.5 { uint8 v; }  | 25
             uint8 n; loop_size_bytes "a" { uint8 v; }     | 26
             uint8 n; while (1 / n) { uint8 v; }           | 21

@@ -130,7 +130,7 @@ class ModelContentTest {
         assertEquals("-1", show(first.noStatement()));
         assertEquals("0.5", show(first.quantum()));
         assertEquals("3", show(first.offset()));
-        assertEquals(List.of("1..4", "none..9"), ranges(first));
+        assertEquals(List.of("min=1", "max=4", "max=9"), bounds(first));
         assertEquals(Optional.of(ByteOrder.LITTLE_ENDIAN), first.byteOrder());
         assertEquals(Optional.empty(), first.decoder());
         Specifications second = alias(description, "B").specifications();
@@ -139,7 +139,7 @@ class ModelContentTest {
         assertEquals(Optional.of("decoder_utf8"), second.decoder());
         Specifications third = alias(description, "C").specifications();
         assertEquals("this", show(third.integerExpression()));
-        assertEquals(List.of("5..none", "none..6"), ranges(third));
+        assertEquals(List.of("min=5", "max=6"), bounds(third));
         assertEquals(Optional.of(ByteOrder.AS_HOST), third.byteOrder());
         assertEquals(Optional.empty(), third.decoder());
     }
@@ -235,7 +235,7 @@ class ModelContentTest {
                 """)).description();
         assertEquals("8 [a=0, b=1, c=16, d=17, e=-3, f=-2]", showEnum(description, "A"));
         assertEquals("16 []", showEnum(description, "B"));
-        assertEquals("32 [g=-1, h=1]", showEnum(description, "D"));
+        assertEquals("32 [g=0, h=1]", showEnum(description, "D"));
         assertEquals("1 [i=0]", showEnum(description, "E"));
         TypeDefinition.Enumeration last = assertInstanceOf(
                 TypeDefinition.Enumeration.class, description.types().get("D"));
@@ -440,14 +440,14 @@ class ModelContentTest {
     }
 
     /**
-     * Shows the ranges of a type.
+     * Shows the bounds of a type.
      *
      * @param specifications the specifications
-     * @return the ranges
+     * @return the bounds, in their order
      */
-    private static List<String> ranges(Specifications specifications) {
-        return specifications.ranges().stream()
-                .map(one -> show(one.minimum()) + ".." + show(one.maximum())).toList();
+    private static List<String> bounds(Specifications specifications) {
+        return specifications.bounds().stream()
+                .map(one -> (one.isMinimum() ? "min=" : "max=") + show(one.value())).toList();
     }
 
     /**

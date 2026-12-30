@@ -61,24 +61,32 @@ public final class NumberConverter {
     }
 
     /**
-     * Compares a raw value with the no-statement value (FR-DEC-007, ADR 0017).
+     * Compares a raw value with the no-statement value (FR-DEC-007, ADR 0017). Nothing is rounded: a float of 32 bits
+     * is never equal to 0.1, which it cannot hold (AMB-07).
      *
-     * @param type type of the value
      * @param raw the raw value
      * @param noStatement the no-statement value: a {@code Long} or a {@code Double}
      * @return true if the field means "not provided"
      */
-    public static boolean isNoStatement(BasicType type, Number raw, Number noStatement) {
+    public static boolean isNoStatement(Number raw, Number noStatement) {
+        // Adding 0 turns -0 into 0, which this comparison would tell apart.
+        return raw instanceof Long ? compare(raw, noStatement) == 0
+                : Double.compare(raw.doubleValue() + 0.0, noStatement.doubleValue() + 0.0) == 0;
+    }
+
+    /**
+     * Tells whether a field can hold a value exactly.
+     *
+     * @param type an integer or a float
+     * @param value a {@code Long} or a {@code Double}
+     * @return true if one raw value is equal to it
+     */
+    public static boolean canHold(BasicType type, Number value) {
         if (type.isInteger()) {
-            return raw.equals(noStatement);
+            long whole = value.longValue();
+            return compare(value, whole) == 0 && type.canHold(whole);
         }
-        // Rounded as the field was, otherwise 0.1 would never match. A long is rounded once, not twice.
-        double wanted = noStatement.doubleValue();
-        if (type.bits() == Float.SIZE) {
-            wanted = noStatement.floatValue();
-        }
-        // This comparison takes any NaN for equal. Adding 0 turns -0 into 0, which it would tell apart.
-        return Double.compare(raw.doubleValue() + 0.0, wanted + 0.0) == 0;
+        return type.bits() > Float.SIZE || compare(value, (double) value.floatValue()) == 0;
     }
 
     /**

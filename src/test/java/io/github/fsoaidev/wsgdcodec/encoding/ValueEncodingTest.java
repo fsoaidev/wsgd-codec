@@ -81,7 +81,7 @@ class ValueEncodingTest {
             big    | struct { uint8 x; uint8 y; } p; | p.x=1, p.y=2     | `0102 | `
             big    | struct { uint8 x; } p; struct { uint8 x; } p; | p.x=1, p#2.x=2 | `0102 | `
             big    | uint8[3] a;                    | a[0]=1, a[2]=3    | `010003 | `
-            big    | uint8[2][2] a;                 | a[0][1]=1, a[1][0]=2 | `00010200 | `
+            big    | uint8[2][2] a;                 | a[0][1]=1, a[1][0]=2 | `00020100 | `
             big    | uint8[2] ""; uint8[2] "";            | [0]=1, [1]=2, [0]#2=3, [1]#2=4 | `01020304 | `
             big    | bitfield16 { uint4 low; uint8 high; } b; | b.low=1, b.high=2 | `0021 | `
             little | bitfield16 { uint4 low; uint8 high; } b; | b.low=1, b.high=2 | `2100 | `
@@ -107,6 +107,14 @@ class ValueEncodingTest {
             big    | int8{ns=-1:max=-1}             | `ff | `
             big    | uint8{ns=9:max=5}              | `09 | `
             big    | float32{ns=1.5}                | `3fc00000 | `
+            big    | float32{ns=0.1}                | `00000000 | `
+            big    | uint8{ns=300}                  | `00 | `
+            big    | string{ns="AB"}                | `414200 | `
+            big    | string(3){ns="AB"}             | `414200 | `
+            big    | string(1){ns="AB"}             | `00 | `
+            big    | string_nl{ns="AB"}             | `41420a | `
+            big    | string{ns=""}                  | `00 | `
+            big    | bool8{min=1}                   | `00 | INVALID_DEFAULT a@0`
             big    | bool8                          | `00 | `
             big    | char                           | `00 | `
             big    | string(3)                      | `000000 | `
@@ -152,7 +160,12 @@ class ValueEncodingTest {
             int16{q=0.1:max=10}          | 10.06d   | VALUE_OUT_OF_RANGE
             int16{q=0.1:min=0}           | -0.04d   | 0000
             float32{max=1}               | 1.0d     | 3f800000
-            float32{max=1}               | NaNd     | VALUE_OUT_OF_RANGE
+            float32{max=1}               | NaNd     | 7fc00000
+            bool8{min=1}                 | true     | 01
+            bool8{min=1}                 | false    | VALUE_OUT_OF_RANGE
+            string{ns="ab"}              | 'ab'     | VALUE_DOES_NOT_FIT
+            string(3){ns="ab"}           | 'ab'     | VALUE_DOES_NOT_FIT
+            string{ns="ab"}              | 'a'      | 6100
             uint8{ns=9:max=5}            | 9        | VALUE_DOES_NOT_FIT
             uint16{q=0.1:ns=65535}       | 6553.5d  | VALUE_DOES_NOT_FIT
             uint8                        | 256      | VALUE_DOES_NOT_FIT

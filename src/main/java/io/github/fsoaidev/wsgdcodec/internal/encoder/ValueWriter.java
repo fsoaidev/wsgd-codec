@@ -18,8 +18,10 @@ package io.github.fsoaidev.wsgdcodec.internal.encoder;
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.internal.bits.BitWriter;
+import io.github.fsoaidev.wsgdcodec.internal.converter.Converted;
 import io.github.fsoaidev.wsgdcodec.internal.converter.Encoded;
 import io.github.fsoaidev.wsgdcodec.internal.converter.MapValue;
+import io.github.fsoaidev.wsgdcodec.internal.converter.NumberConverter;
 import io.github.fsoaidev.wsgdcodec.internal.converter.NumberEncoder;
 import io.github.fsoaidev.wsgdcodec.internal.converter.TextConverter;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
@@ -29,7 +31,6 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.Ranges;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
-import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.util.List;
@@ -63,20 +64,22 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
         }
         BasicType basic = type.basic().orElseThrow();
         if (basic.kind() == BasicType.Kind.BOOLEAN) {
-            return new Encoded(MapValue.flag(value), List.of());
+            long flag = MapValue.flag(value);
+            refuseOutOfRange(type, flag);
+            return new Encoded(flag, List.of());
         }
         Specifications specifications = type.specifications();
         Number raw = NumberEncoder.rawValue(basic, value, PlainValues.number(specifications.quantum(), 1L),
                 PlainValues.number(specifications.offset(), 0L));
         specifications.noStatement().ifPresent(
-                one -> NumberEncoder.refuseNoStatement(basic, raw, PlainValues.number(one)));
+                one -> NumberEncoder.refuseNoStatement(raw, PlainValues.number(one)));
         long bits = NumberEncoder.bits(basic, raw);
         refuseOutOfRange(type, bits);
         return new Encoded(bits, List.of());
     }
 
     /**
-     * Refuses a value that is outside its ranges, enums included (AMB-31).
+     * Refuses a value that is outside its ranges, enums and booleans included (AMB-31).
      *
      * @param type its type
      * @param bits its bits
@@ -85,23 +88,23 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
         if (isOutOfRange(type, bits)) {
             // What counts is the value that a reader gets (FR-ENC-010).
             throw CodecFailure.because(ErrorCode.VALUE_OUT_OF_RANGE,
-                    "the value, once rounded for the field, is outside "
-                            + Ranges.show(type.specifications().ranges())).build();
+                    "the value, once rounded for the field, is outside its bounds: "
+                            + Ranges.show(type.specifications().bounds())).build();
         }
     }
 
     /**
-     * Gives the bits written for a missing value: the no-statement value, otherwise 0 (FR-ENC-002, FR-ENC-003).
+     * Gives the bits written for a missing value: the no-statement value if the field can hold it, otherwise 0
+     * (FR-ENC-002, FR-ENC-003).
      *
      * @param type type of the value
      * @return the bits, with a remark if this 0 breaks a rule of the field (FR-ENC-021)
      */
     private Encoded defaultBits(ResolvedType type) {
-        Optional<Expression> noStatement = type.specifications().noStatement();
+        Optional<Number> noStatement = type.specifications().noStatement().map(PlainValues::number)
+                .filter(one -> NumberConverter.canHold(type.basic().orElseThrow(), one));
         if (noStatement.isPresent()) {
-            BasicType basic = type.basic().orElseThrow();
-            Number raw = PlainValues.number(noStatement.get());
-            return new Encoded(NumberEncoder.bits(basic, raw), List.of());
+            return new Encoded(NumberEncoder.bits(type.basic().orElseThrow(), noStatement.get()), List.of());
         }
         boolean isWrong = isOutOfRange(type, 0)
                 || type.isEnum() && !description.value(type, 0).content().remarks().isEmpty();
@@ -111,45 +114,87 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
     /**
      * Tells whether a reader would find a number outside its ranges.
      *
-     * @param type type of the number, or of a boolean, which has no range
+     * @param type type of the number, of the boolean or of the enum
      * @param bits its bits
      * @return true if it is outside
      */
     boolean isOutOfRange(ResolvedType type, long bits) {
-        List<Specifications.Range> ranges = type.specifications().ranges();
-        if (ranges.isEmpty()) {
+        List<Specifications.Bound> bounds = type.specifications().bounds();
+        if (bounds.isEmpty()) {
             return false;
         }
         // Only the bits of the field: a negative number has others.
         FieldValue read = description.value(type, bits & -1L >>> Long.SIZE - type.bits());
         // A no-statement value has no range (FR-ENC-003).
-        return read.content().value() != null && Ranges.exclude((Number) read.inExpressions(), ranges, counter);
+        return read.content().value() != null && Ranges.exclude((Number) read.inExpressions(), bounds, counter);
     }
 
     /**
-     * Writes a value that is made of bytes: a text or raw data. For a missing one, a text without a fixed
-     * size is empty, and the others are 0 (FR-ENC-002).
+     * Writes a value that is made of bytes: a text or raw data. For a missing one, a text is the no-statement value,
+     * or is empty, and raw data is 0 (FR-ENC-002, FR-ENC-003).
      *
      * @param type its type
      * @param value value of the map, or {@code null}
      * @param writer writes the message
      */
     void writeBytes(ResolvedType type, Object value, BitWriter writer) {
-        if (size(type).isEmpty()) {
-            byte[] text = bytes(type, value == null ? "" : value);
-            writer.writeText(text, text.length);
-            return;
-        }
-        long size = size(type).getAsLong();
-        byte[] bytes = value == null ? new byte[0] : bytes(type, value);
         if (type.basic().orElseThrow().kind() == BasicType.Kind.TEXT) {
-            writer.writeText(bytes, size);
+            if (value != null) {
+                providedBytes(type, value);
+            }
+            Object text = value == null ? defaultText(type) : value;
+            if (value == null && "".equals(text) && size(type).isPresent()) {
+                // Only zeros, even if a line feed ends the text.
+                writer.writeText(new byte[0], size(type).getAsLong());
+            } else {
+                writeText(type, text, writer);
+            }
             return;
         }
+        long size = size(type).orElseThrow();
+        byte[] bytes = value == null ? new byte[0] : bytes(type, value);
         // The whole field, so that nothing is written if it does not fit.
         writer.requireBytes(size);
         writer.writeBytes(bytes);
         writer.writeZeroBytes(size - bytes.length);
+    }
+
+    /**
+     * Gives the text written for a missing value.
+     *
+     * @param type its type
+     * @return the no-statement value, or an empty text if there is none, or if the field cannot hold it
+     */
+    private String defaultText(ResolvedType type) {
+        return description.noStatementText(type)
+                .filter(one -> description.texts().canHold(one, size(type))).orElse("");
+    }
+
+    /**
+     * Writes a text.
+     *
+     * @param type its type
+     * @param value the text
+     * @param writer writes the message
+     */
+    void writeText(ResolvedType type, Object value, BitWriter writer) {
+        byte[] text = bytes(type, value);
+        writer.writeText(text, size(type).orElse(text.length));
+    }
+
+    /**
+     * Gives the bytes of a value of the map, and refuses the one that a reader would take for "not provided".
+     *
+     * @param type its type
+     * @param value value of the map
+     * @return the bytes, without those that complete a field of fixed size
+     */
+    byte[] providedBytes(ResolvedType type, Object value) {
+        byte[] bytes = bytes(type, value);
+        if (type.basic().orElseThrow().kind() == BasicType.Kind.TEXT) {
+            description.noStatementText(type).ifPresent(one -> TextConverter.refuseNoStatement(value, one));
+        }
+        return bytes;
     }
 
     /**
@@ -179,13 +224,13 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
      */
     Object seen(ResolvedType type, Object value, long bits) {
         if (type.isMadeOfBits()) {
-            return description.value(type, bits & -1L >>> Long.SIZE - type.bits()).inExpressions();
+            return description.value(type, bits & -1L >>> Long.SIZE - type.bits()).seen();
         }
         if (type.basic().orElseThrow().kind() != BasicType.Kind.TEXT) {
             return new byte[0];
         }
         // Written as it is, or refused: see bytes.
-        return value == null ? "" : value;
+        return description.text(type, Converted.of(value == null ? defaultText(type) : value)).seen();
     }
 
     /**

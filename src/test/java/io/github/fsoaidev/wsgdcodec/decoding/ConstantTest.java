@@ -113,8 +113,8 @@ class ConstantTest {
             char    | 65                  | a=65
             bool1   | 0.0                 | a=0
             float64 | 3                   | a=3.0d
-            float32 | 0.1                 | a=0.10000000149011612d
-            float32 | 16777217            | a=1.6777216E7d
+            float32 | 0.1                 | a=0.1d
+            float32 | 16777217            | a=1.6777217E7d
             """)
     void keepsTheValueOfTheType(String type, String value, String expected) {
         assertEquals(expected, Message.decode(Message.codec(CONSTANTS
@@ -163,13 +163,10 @@ class ConstantTest {
             const bool8 A::a = »"a";                                     | INVALID_DEFINITION
             const Kind A::a = »256;                                      | INVALID_DEFINITION
             const Kind A::a = »"rain";                                   | INVALID_DEFINITION
-            struct A { uint8{ns=»Limits::high + 1} a; }                  | INVALID_NO_STATEMENT
-            struct A { uint8{ns=»Limits::half} a; }                      | INVALID_NO_STATEMENT
             struct A { uint8{ns=»Limits::word} a; }                      | INVALID_NO_STATEMENT
             struct A { float32{ns=»"a" + "b"} a; }                       | INVALID_NO_STATEMENT
             struct A { uint8{ns=1 / »0} a; }                             | EVALUATION_FAILED
-            alias A uint8{ns=»Limits::high * 2};                         | INVALID_NO_STATEMENT
-            bitfield8 A { uint4{ns=»Limits::high} a; }                   | INVALID_NO_STATEMENT
+            struct A { string{ns=»1 + 1} a; }                            | INVALID_NO_STATEMENT
             struct A { uint8{q=»Limits::low - 2} a; }                    | INVALID_DEFINITION
             struct A { uint8{q=»Limits::half - 0.5} a; }                 | INVALID_DEFINITION
             struct A { uint8{q=»Limits::word} a; }                       | INVALID_DEFINITION

@@ -166,7 +166,13 @@ class BasicTypeDecodingTest {
             uint16{byte_order=little_endian:ns=0xfeff} | ff fe | null
             uint16{ns=0xfeff} | ff fe | 65534
             float32{ns=0} | 80 00 00 00 | null
-            float32{ns=0.1} | 3d cc cc cd | null
+            float32{ns=0.1} | 3d cc cc cd | 0.10000000149011612d
+            float32{ns=2.5} | 40 20 00 00 | null
+            float64{ns=0.1} | 3f b9 99 99 99 99 99 9a | null
+            uint8{ns=300} | 2c | 44
+            uint8{ns=-1} | ff | 255
+            uint8{ns=2.5} | 02 | 2
+            uint8{ns=2.0} | 02 | null
             float64{ns=-1.5} | bf f8 00 00 00 00 00 00 | null
             float64{ns=-1.5} | 3f f8 00 00 00 00 00 00 | 1.5d
             """)

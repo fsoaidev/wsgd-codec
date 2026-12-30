@@ -54,7 +54,7 @@ Synonyms to avoid are listed where confusion is likely.
 | Decoded value | The value given to the caller, after transformation. Avoid: "physical value". |
 | No-statement value | The raw value, set by `{ns=...}`, that means "not provided". It is compared before transformation and written without transformation or `min`/`max` check. Byte order still applies. |
 | Default value | The value encoded when the map gives none: the no-statement value if there is one, otherwise raw 0. It never applies to a length field (see computed length), nor to a message identifier that selects the main type. |
-| Constraint | One or more ranges, set by `min` and `max`, that the decoded value must respect. When several ranges are given, the value must fall in at least one. |
+| Constraint | One or more bounds, set by `min` and `max`, that the decoded value must respect. Several bounds are tried in their order (AMB-39). |
 
 ## 5. Value map
 

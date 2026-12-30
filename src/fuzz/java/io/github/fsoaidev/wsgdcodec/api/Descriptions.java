@@ -48,6 +48,7 @@ final class Descriptions {
             const float64 Limits::half = 1.0 / 2;
             enum8 Kind { none 0 one 1 two 2 minus -1 }
             enum16 Wide expand Kind { many 0x100 }
+            enum8 More expand Wide { fog - ice - }
             enum3 Small { off 0 on 5 }
             struct Empty { }
             struct Shared { var uint8 count = 1; }
@@ -58,6 +59,7 @@ final class Descriptions {
             alias Three Two{o=0.5}{min=1:max=9};
             alias Points Point[2];
             alias Pairs Two[2];
+            alias Grid Three[2][2];
             struct Double { Empty a; Empty b; }
             struct Four { Double a; Double b; }
             """;
@@ -73,13 +75,16 @@ final class Descriptions {
             "int8{q=0.5:o=-4}", "int64{q=9223372036854775807}", "uint8{min=1:max=2}{min=9}", "float32{ns=0:max=1}",
             "uint16{byte_order=little_endian}", "Point{byte_order=little_endian}", "uint12{byte_order=big_endian}",
             "subproto(1)", "struct { uint8 z; }", "bitfield8 { uint5 h; }", "bitfield32 { uint32 h; }",
+            "string{ns=\"ab\"}", "string(3){ns='a'}", "string_nl{ns=\"\"}", "bool8{ns=1:min=1}", "float32{ns=0.1}",
+            "uint8{max=2}{min=9}{max=20}", "Three{min=4}", "Bits{q=2}", "raw(1){ns=1}", "uint8{ns=300}", "More", "Grid",
             "Kind{max=1}", "Wide{ns=1:min=2}", "Three{max=2}", "Points", "Pairs",
             "uint8{tei=this}", "raw(*)", "Other(kind)"
     };
 
     /** Dimensions of fields. */
     private static final String[] DIMENSIONS = {
-            "", "", "", "", "", "", "[0]", "[1]", "[2]", "[2][3]", "[70000]", "[9223372036854775807]", "[*]", "[kind]"
+            "", "", "", "", "", "", "[0]", "[1]", "[2]", "[2][3]", "[2][1][2]", "[70000]",
+            "[9223372036854775807]", "[*]", "[kind]"
     };
 
     /** Names of fields. */
@@ -97,12 +102,16 @@ final class Descriptions {
             "loop_size_bits kind * 8 { uint8 a; if (a) { continue; } int16 b; }", "while (1) { }",
             "uint4 u; string t; uint4 v;",
             "loop_size_bytes 3 { uint8 x; loop_size_bytes x { char c; } }", "do { string q; } while (q != \"\");",
-            "var Two t = kind; if (t > 2) { char d; }"
+            "var Two t = kind; if (t > 2) { char d; }",
+            "uint8{ns=2} n; var int8 m = n; set m = 1 ? n : 0; var int16 o = m;",
+            "var bool8 f = kind; if (f > 1) { int8 g; }",
+            "loop_size_bytes kind - 2 { uint8 a; }",
+            "switch (kind) { case 1 : uint8 a; default : int8 b; case 2 : char c; }"
     };
 
     /** Values of the cases of a switch. */
     private static final String[] CASES = {
-            "case 0 :", "case 1 :", "case 0x80 :", "case -1 :", "case Kind::two :", "case Wide::many :",
+            "case 0 :", "case 1 :", "case 0x80 :", "case 010 :", "case -1 :", "case Kind::two :", "case Wide::many :",
             "case Limits::one :", "case Limits::many :", "case \"a\" :", "default :"
     };
 

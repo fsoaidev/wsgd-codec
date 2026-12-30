@@ -83,11 +83,11 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 
 | ID | Construct | Decode | Encode | Invertible | Priority | Note |
 |---|---|---|---|---|---|---|
-| F-13 | `{ns=...}` | Full | Full | Yes | Must | Raw value, compared before transformation. `null` in the map. AMB-07 |
+| F-13 | `{ns=...}` | Full | Full | Yes | Must | Raw value, compared before transformation. `null` in the map. On numbers and texts. AMB-07 |
 | F-14 | `{q=...}`, `{o=...}` | Full | Partial | Cond | Must | Encoding divides, then rounds to the nearest raw value. Lossless while the decoded value has enough digits to tell two raw values apart. A zero quantum is an error at load |
 | F-15 | `{tei=...}`, `{tef=...}` | Full | Partial | Cond | Should | Encoding supports forms linear in `this`. Other forms: Fail |
 | F-16 | `{d=...}`, `{de=...}` | Skip | Skip | n/a | Won't | EXC-02 |
-| F-17 | `{min=...}`, `{max=...}`, repeated | Full | Full | n/a | Must | Applied to the decoded value, and to the one that a reader will get when encoding. A value out of range is decoded with a `WARNING`, but never encoded. Several ranges: one must match. AMB-08 |
+| F-17 | `{min=...}`, `{max=...}`, repeated | Full | Full | n/a | Must | Applied to the decoded value, and to the one that a reader will get when encoding. A value out of range is decoded with a `WARNING`, but never encoded. Several bounds are tried in their order. AMB-08, AMB-39 |
 | F-18 | `{byte_order=...}` | Full | Full | Yes | Must | Applies to one field |
 
 ### 3.3 Composite types
@@ -95,16 +95,16 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | ID | Construct | Decode | Encode | Invertible | Priority | Note |
 |---|---|---|---|---|---|---|
 | F-19 | `alias` | Full | Full | Yes | Must | Carries its specifications. AMB-07, AMB-09 |
-| F-20 | `enumN`, value `-` | Full | Full | Yes | Must | Unknown value: number in the map and a `WARNING` |
-| F-21 | `enumN ... as`, `enumN ... expand` | Full | Full | Yes | Should | |
+| F-20 | `enumN`, value `-` | Full | Full | Yes | Must | Unknown value: number in the map and a `WARNING`. AMB-57, AMB-58 |
+| F-21 | `enumN ... as`, `enumN ... expand` | Full | Full | Yes | Should | AMB-57, AMB-58 |
 | F-22 | `bitfieldN` | Full | Full | Cond | Must | Byte order on the whole unit, then members from the lowest bits. Lossless if undeclared bits were 0 |
 | F-23 | `struct`, named or inline | Full | Full | Cond | Must | As invertible as its content |
 | F-24 | `print (...)` clause of a struct | Skip | Skip | n/a | Won't | EXC-02 |
-| F-25 | Array of fixed size | Full | Full | Yes | Must | |
+| F-25 | Array of fixed size | Full | Full | Yes | Must | AMB-60 |
 | F-26 | Array sized by a field or an expression | Full | Partial | Cond | Must | Computed length if one value is possible; otherwise the map value if consistent, else error |
 | F-27 | `[*]`, `[+]` | Full | Full | Yes | Must | Needs the message end: total length or buffer limit |
-| F-28 | `switch`, named or inline | Full | Full | Cond | Must | Integer, enum or string cases. The deprecated second name is accepted |
-| F-29 | `switch_expr`, named or inline | Full | Full | Cond | Should | Conditions evaluated on fields already known |
+| F-28 | `switch`, named or inline | Full | Full | Cond | Must | Integer, enum or string cases. AMB-56, AMB-62 |
+| F-29 | `switch_expr`, named or inline | Full | Full | Cond | Should | Conditions evaluated on fields already known. AMB-56 |
 | F-30 | Unnamed field (`""`) | Full | Full | Yes | Must | Key rule in [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
 | F-31 | Forward declarations | n/a | n/a | n/a | Must | |
 
@@ -129,7 +129,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | F-41 | `const` | Full | Full | n/a | Must | |
 | F-42 | `system::os`, `system::bits`, `system::osbits` | Full | Full | n/a | Could | Result depends on the machine: `WARNING` |
 | F-43 | `shark::` directory constants | Fail | Fail | n/a | Won't | EXC-09 |
-| F-44 | Operators, `?:`, literals | Full | Full | Cond | Must | Rules in [ADR 0028](../adr/0028-expressions.md), invertible forms in [ADR 0018](../adr/0018-invertible-length-expressions.md). AMB-11, AMB-43 to AMB-46 |
+| F-44 | Operators, `?:`, literals | Full | Full | Cond | Must | Rules in [ADR 0028](../adr/0028-expressions.md), invertible forms in [ADR 0018](../adr/0018-invertible-length-expressions.md). AMB-11, AMB-43 to AMB-46, AMB-55, AMB-61 |
 | F-45 | Full and partial names | Full | Full | n/a | Must | The last match wins. AMB-12 |
 | F-46 | `function`, `return`, `call` | Full | Partial | Cond | Should | Calculation: both directions. A function that reads message data: decoding only. Recursion limit applies |
 | F-47 | `this_msg`, `nil` | Fail | Fail | n/a | Won't | EXC-08 |

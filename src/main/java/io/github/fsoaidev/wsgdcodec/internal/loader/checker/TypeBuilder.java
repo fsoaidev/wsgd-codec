@@ -16,7 +16,6 @@
 package io.github.fsoaidev.wsgdcodec.internal.loader.checker;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
-import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
@@ -31,6 +30,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * Builds the types given to fields, variables, parameters and aliases, and checks them.
@@ -140,10 +140,7 @@ final class TypeBuilder {
      */
     Checked alias(TypeUseContext syntax) {
         Checked checked = build(syntax, find(syntax));
-        TypeShape shape = checked.shape().withDimensions(checked.type().dimensions());
-        if (!checked.type().specifications().ranges().isEmpty()) {
-            shape = shape.withRanges();
-        }
+        TypeShape shape = checked.shape().withDimensions(checked.type().dimensions(), checked.type().order());
         return new Checked(checked.type(), checked.type().argument().isEmpty() ? shape : shape.withArgument());
     }
 
@@ -179,12 +176,11 @@ final class TypeBuilder {
                 .map(one -> argument(one, shape));
         Specifications specifications =
                 new SpecificationsBuilder(expressions, remarks, shape).build(syntax.attributes());
-        if (shape.hasRanges() && !specifications.ranges().isEmpty()) {
-            remarks.add(DiagnosticCode.IGNORED_SPECIFICATION,
-                    "these ranges have no effect: those of the alias apply", expressions.locate(syntax));
-        }
         // Those of the field come first: it is an array of what the alias names (AMB-34).
         List<Extent> dimensions = new ArrayList<>(dimensions(syntax.dimension()));
+        int own = dimensions.size();
+        List<Integer> order = new ArrayList<>(IntStream.range(0, own).boxed().toList().reversed());
+        shape.order().forEach(rank -> order.add(own + rank));
         dimensions.addAll(shape.dimensions());
         // Aliases of aliases add up: their sum is bounded, as any nesting.
         if (shape.isArray() && dimensions.size() > maximumNesting) {
@@ -193,7 +189,7 @@ final class TypeBuilder {
                     .limit(Limit.TEXT_NESTING).location(expressions.locate(syntax)).build();
         }
         return new Checked(
-                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications, dimensions), shape);
+                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications, dimensions, order), shape);
     }
 
     /**

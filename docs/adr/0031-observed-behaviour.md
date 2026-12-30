@@ -1,6 +1,6 @@
 ---
 status: accepted
-date: 2026-12-29
+date: 2026-12-30
 decision-makers: fsoaidev
 ---
 
@@ -8,9 +8,9 @@ decision-makers: fsoaidev
 
 ## Context and Problem Statement
 
-The documentation of WSGD leaves many points open (AMB-01 to AMB-52). The library first
-chose an interpretation for each one. The project owner then ran 253 small descriptions
-in Wireshark: 57 of them show another behaviour. Which one should the library have?
+The documentation of WSGD leaves many points open (AMB-01 to AMB-62). The library first
+chose an interpretation for each one. The project owner then ran 1,039 small descriptions
+in Wireshark, in two series: many of them show another behaviour. Which one should the library have?
 
 ## Decision Drivers
 
@@ -40,7 +40,7 @@ descriptions are written and tested with WSGD: its behaviour is what their autho
 ### Confirmation
 
 Verified by QR-COM-001: a test reads the table of the comparison, and runs each case with
-the library. The cases that need a construct not supported yet are listed apart, and none
+the library. The cases that need a construct not supported yet stay in another table, and none
 must remain in version 1.0.0, except those that an exclusion covers.
 
 ## Pros and Cons of the Options
@@ -62,18 +62,19 @@ must remain in version 1.0.0, except those that an exclusion covers.
 
 ## More Information
 
-**Conditions of the comparison.** 2026-12-29, Wireshark 5.0.1, with the plugin built for
+**Conditions of the comparison.** 2026-12-29 and 2026-12-30, Wireshark 5.0.1, with the plugin built for
 Wireshark 5.0.0, on Windows. The files and the results are in
 [wsgd-comparison](../../src/test/resources/wsgd-comparison/README.md). Only what WSGD
 shows is described, in the words of this project.
 
 | Result | Cases | Library |
 |---|---|---|
-| Same behaviour | 165 | Nothing to change |
-| Another behaviour | 57 | Follows WSGD |
-| WSGD gives a wrong value, or stops | 12 | Gives an error, or the right value |
-| WSGD refuses the description | 18 | Accepts it |
-| WSGD sees a packet, the library a message | 1 | Global data last for one message |
+| Same behaviour | 542 | Nothing to change |
+| Another behaviour | 139 | Follows WSGD |
+| WSGD gives a wrong value, or stops | 59 | Gives an error, or the right value |
+| WSGD refuses the description | 47 | Accepts it |
+| WSGD sees a packet, or formats a text for the screen | 31 | Handles one message, and gives its values |
+| A construct of a later version | 221 | Not compared yet |
 
 **What changes from version 0.3.0.** The details are in the
 [language ambiguities](../requirements/language-ambiguities.md).
@@ -86,11 +87,17 @@ shows is described, in the words of this project.
 | `char` (AMB-02) | Text of one character | Integer of 8 bits with a sign |
 | `include` (AMB-18) | From the root folder | From the folder of the file that includes |
 | Display text (AMB-23) | Ends at the next specification | Goes on up to the closing brace |
-| Ranges in an alias and in a field (AMB-39) | Those of the field | Those of the alias, with a `WARNING` |
+| Several `min` and `max`, in an alias and in a field too (AMB-39) | One range must match; those of the field only | One list of bounds, tried in their order |
 | Text without its zero byte (AMB-05) | Error | Goes on up to the end of the message, with a `WARNING` |
 | Little endian, or a text, inside a byte (AMB-04) | Error | Read |
 | Range on an enum (AMB-31), alias of an array (AMB-34), `ns` on an enum (AMB-07), most words as names (AMB-25) | Error | Accepted |
 | Charset of the description files (AMB-17) | UTF-8 | ISO-8859-1 |
+| Number that starts with 0 (AMB-55) | Decimal | Octal |
+| `default` before other cases (AMB-56) | The exact case wins | The other cases are never chosen |
+| Array of several dimensions (AMB-60) | The last index changes the fastest | The first one does |
+| Members added by `expand` (AMB-57) | Continue after the base | Start from 0 |
+| `ns=0.1` on a `float32` (AMB-07) | Found | Never found, with a `WARNING` |
+| `ns` on a text, or that no field can hold (AMB-07), texts between apostrophes (AMB-61), one name for two members (AMB-58), specifications without effect (AMB-59), members alone in a case (AMB-62) | Error | Accepted |
 
 **Exceptions.** The library does not follow WSGD in three cases:
 
@@ -103,14 +110,18 @@ shows is described, in the words of this project.
    before the colon of another one, `else if`, a semicolon after a brace, `{hex}`, an integer
    given to a float variable and `3.0` to an integer one, a float as a condition, cases of
    several kinds, `byte_order` outside the types, a quantum in an alias and in its field, and
-   the name of an array without an index.
+   the name of an array without an index. It also covers `+3`, spaces between braces, and quotes
+   or spaces in the name of an included file.
 3. WSGD keeps global data from one message to the next one of a packet. The library receives
    one message at a time, and starts again with each one (AMB-51).
 
 **Not observed.** On the machine of the comparison, "little endian" and "the order of the
 machine" cannot be told apart. The library uses little endian everywhere, so that the
-result is the same on every machine. Expressions with three operators or more follow the
-ranks found with two.
+result is the same on every machine. An array of an alias that is itself an array was only
+seen with one dimension: the library reads the array of the alias whole for each element.
+
+**Kept stricter.** What WSGD finds only when a message reaches it, or shows with a wrong value,
+is refused at load if it is known there: `q=0`, an unknown name, a constant outside its type.
 
 **Encoding a header that changes the order.** The main type starts with the order of the start of the
 message, and each command applies from its place ([ADR 0006](0006-byte-order.md)). The encoder follows

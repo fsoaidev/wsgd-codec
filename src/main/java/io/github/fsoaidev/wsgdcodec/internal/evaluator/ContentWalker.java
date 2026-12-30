@@ -21,7 +21,7 @@ import io.github.fsoaidev.wsgdcodec.internal.keys.KeyBuilder;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
-import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
+import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
@@ -444,7 +444,9 @@ public final class ContentWalker {
             location = place;
         }
         keys.closeLoop();
-        if (isSized && !isLeft && handler.position() - start > size) {
+        if (size < 0) {
+            handler.negativeLoopSize();
+        } else if (isSized && !isLeft && handler.position() - start > size) {
             handler.loopSizeExceeded();
         }
     }
@@ -453,13 +455,15 @@ public final class ContentWalker {
      * Calculates the size of a loop, once for all its iterations.
      *
      * @param loop the loop
-     * @return its size in bits, not negative
+     * @return its size in bits; if it is negative, there is no iteration (AMB-50)
      */
     private long size(Statement.Loop loop) {
         Expression control = loop.control();
-        if (!(PlainValues.comparable(values.size(() -> evaluator.evaluate(control))) instanceof Long size)
-                || size < 0) {
-            throw Operations.noResult("the size of a loop must be a whole number, not negative", control.location());
+        if (!(PlainValues.comparable(values.size(() -> evaluator.evaluate(control))) instanceof Long size)) {
+            throw Operations.noResult("the size of a loop must be a whole number", control.location());
+        }
+        if (size < 0) {
+            return size;
         }
         // No message is so large: the exact product does not matter beyond 64 bits.
         return loop.kind() == Statement.LoopKind.SIZE_IN_BITS ? size
@@ -560,14 +564,14 @@ public final class ContentWalker {
         ResolvedType type = variableType(variable);
         int mark = enter(variable.name());
         if (!handler.hasMessage()) {
-            elements(variable.type().dimensions(), 0, () -> handler.variable(type, null));
+            elements(variable.type(), () -> handler.variable(type, null));
         } else {
             // The total length may be unknown: this matters only if the content depends on the variable (ADR 0030).
             MessageValues.Supposition<FieldValue> found =
                     values.suppose(() -> calculated(type, variable.value()), ErrorCode.LENGTH_REQUIRED);
             FieldValue value = found.value();
-            Object content = found.content(value == null ? null : value.inExpressions());
-            elements(variable.type().dimensions(), 0, () -> {
+            Object content = found.content(value == null ? null : value.seen());
+            elements(variable.type(), () -> {
                 Seen seen = handler.variable(type, value);
                 values.add(keys.name(), new Seen(seen.key(), content, seen.bitOffset()));
             });
@@ -586,8 +590,8 @@ public final class ContentWalker {
         // A value that the library does not handle, such as nil, stops only the message that reads it (FR-DSC-006).
         MessageValues.Supposition<FieldValue> found =
                 values.suppose(() -> calculated(type, variable.value()), ErrorCode.UNSUPPORTED_CONSTRUCT);
-        Object content = found.content(found.value() == null ? null : found.value().inExpressions());
-        elements(variable.type().dimensions(), 0, () -> values.addGlobal(keys.name(), new Seen("", content, 0)));
+        Object content = found.content(found.value() == null ? null : found.value().seen());
+        elements(variable.type(), () -> values.addGlobal(keys.name(), new Seen("", content, 0)));
         keys.leave(mark);
     }
 
@@ -611,7 +615,7 @@ public final class ContentWalker {
      * @return the value
      */
     private FieldValue calculated(ResolvedType type, Expression expression) {
-        return description.assigned(type, evaluator.evaluate(expression), expression.location());
+        return description.assigned(type, evaluator.copy(expression), expression.location());
     }
 
     /**
@@ -627,7 +631,7 @@ public final class ContentWalker {
         MessageValues.Slot slot = values.find(assignment.target(), evaluator.nameOf(assignment.target()));
         Expression expression = assignment.value();
         MessageValues.Supposition<Object> found =
-                values.suppose(() -> evaluator.evaluate(expression), ErrorCode.LENGTH_REQUIRED);
+                values.suppose(() -> evaluator.copy(expression), ErrorCode.LENGTH_REQUIRED);
         slot.change(found.content(found.value()));
     }
 
@@ -639,11 +643,11 @@ public final class ContentWalker {
     private void field(Statement.Field field) {
         ResolvedType type = description.types().resolve(field.type(), field.location());
         if (field.name().isEmpty()) {
-            elements(field.type().dimensions(), 0, () -> element(type));
+            elements(field.type(), () -> element(type));
             return;
         }
         int mark = enter(field.name().get());
-        elements(field.type().dimensions(), 0, () -> element(type));
+        elements(field.type(), () -> element(type));
         keys.leave(mark);
     }
 
@@ -662,25 +666,57 @@ public final class ContentWalker {
     /**
      * Goes through the elements of an array, or a single value (FR-DEC-012).
      *
-     * @param dimensions dimensions of the array, none for a single value
-     * @param depth number of dimensions already entered
+     * @param type type of the field
      * @param action what to do with each element
      */
-    private void elements(List<Extent> dimensions, int depth, Runnable action) {
-        if (depth == dimensions.size()) {
+    private void elements(FieldType type, Runnable action) {
+        if (type.dimensions().isEmpty()) {
             action.run();
-            return;
+        } else {
+            elements(type, new long[type.dimensions().size()], 0, action);
         }
-        long count = PlainValues.size(dimensions.get(depth));
+    }
+
+    /**
+     * Goes through the elements of an array, in their order in the message (AMB-60).
+     *
+     * @param type type of the array
+     * @param indexes receives the indexes of the current element, in the order of the text
+     * @param depth number of indexes already chosen
+     * @param action what to do with each element
+     */
+    private void elements(FieldType type, long[] indexes, int depth, Runnable action) {
+        int rank = type.order().get(depth);
+        long count = PlainValues.size(type.dimensions().get(rank));
         limits.countIterations(count);
         // A type can have any number of dimensions: they use the stack, as structures do.
         limits.enterStructure();
         for (long index = 0; index < count && !handler.isDone(); index++) {
-            int mark = keys.enterElement(index);
-            elements(dimensions, depth + 1, action);
-            keys.leave(mark);
+            indexes[rank] = index;
+            if (depth + 1 < indexes.length) {
+                elements(type, indexes, depth + 1, action);
+            } else {
+                element(indexes, action);
+            }
         }
         limits.leaveStructure();
+    }
+
+    /**
+     * Goes through one element of an array.
+     *
+     * @param indexes its indexes
+     * @param action what to do with it
+     */
+    private void element(long[] indexes, Runnable action) {
+        // Every index is written again for each element.
+        limits.countSteps(indexes.length - 1);
+        int mark = keys.enterElement(indexes[0]);
+        for (int depth = 1; depth < indexes.length; depth++) {
+            keys.enterElement(indexes[depth]);
+        }
+        action.run();
+        keys.leave(mark);
     }
 
     /**

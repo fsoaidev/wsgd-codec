@@ -329,8 +329,9 @@ final class ContentEncoder implements FieldHandler {
                 report(encoded, start);
                 seen = converter.seen(type, value, encoded.bits());
             } else {
-                seen = identifierText(type, value);
-                converter.writeBytes(type, seen, writer);
+                Object text = identifierText(type, value);
+                converter.writeText(type, text, writer);
+                seen = converter.seen(type, text, 0);
             }
         } else if (lengthKeys.contains(key)) {
             reserved.put(key, new Reserved(start, type.bits(), 0, order, walker.location()));
@@ -390,7 +391,7 @@ final class ContentEncoder implements FieldHandler {
     private Object identifierText(ResolvedType type, Object value) {
         Object text = chosen.orElseThrow().identifier().value();
         if (value != null) {
-            refuseOther(Arrays.equals(converter.bytes(type, value), converter.bytes(type, text)));
+            refuseOther(Arrays.equals(converter.providedBytes(type, value), converter.bytes(type, text)));
         }
         return text;
     }
@@ -602,6 +603,13 @@ final class ContentEncoder implements FieldHandler {
     public void loopSizeExceeded() {
         throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT,
                 "the last iteration goes past the size of the loop").build();
+    }
+
+    /** Reports a loop whose size is negative. A reader will be told the same (AMB-50). */
+    @Override
+    public void negativeLoopSize() {
+        report(DiagnosticCode.LOOP_SIZE_EXCEEDED, "the size of the loop is negative: the loop is skipped",
+                walker.path(), writer.position());
     }
 
     /** Writes the current bitfield. */

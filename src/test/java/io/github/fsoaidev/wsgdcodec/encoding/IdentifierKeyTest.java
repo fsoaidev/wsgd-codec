@@ -68,6 +68,29 @@ class IdentifierKeyTest {
     }
 
     /**
+     * The global data are not in the map, so a field called {@code global} keeps its key, and is found when encoding.
+     * Found by fuzzing.
+     *
+     * @param content fields of the content
+     * @param message the bytes
+     * @param expected the map
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            uint8 global; uint8 b;             | 0102   | @id=1, global=1, b=2
+            uint8 global; uint8 global;        | 0102   | @id=1, global=1, global#2=2
+            raw(0) global; uint8 global;       | 01     | @id=1, global=<>, global#2=1
+            struct { uint8 count; } global;    | 01     | @id=1, global.count=1
+            """)
+    void doesNotCountTheNameOfTheGlobalData(String content, String message, String expected) {
+        WsgdCodec codec = Message.load(START.formatted("MSG_MAIN_TYPE Any(kind)\nGLOBAL_DATA_TYPE Shared")
+                + "struct Shared { var uint8 count = 1; } struct Header { uint8 kind; }"
+                + " switch Any { case 1 : " + content + " }", CodecOptions.defaults());
+        assertEquals(expected + " | ", Message.show(codec.decode(Message.bytes(message))));
+        assertEquals(message + " | ", Message.encode(codec, codec.decode(Message.bytes(message)).values()));
+    }
+
+    /**
      * The key comes first, and holds the value of the field that chooses. The map gives the same bytes, with the key
      * of this field or without it.
      *

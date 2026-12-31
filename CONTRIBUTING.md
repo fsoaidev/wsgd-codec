@@ -8,7 +8,9 @@ WSGD is under the GNU GPL, version 2 or later. This project is under the Apache
 License 2.0 and works from the public WSGD documentation alone.
 
 Each pull request confirms that it contains **no code and no example taken from
-WSGD** (QR-LEG-001). Test descriptions and messages must be original.
+WSGD** (QR-LEG-001). Test descriptions and messages must be original. The texts that
+WSGD shows are not copied either: tell its results in your own words. A test checks the
+words of the tables in `src/test/resources/wsgd-comparison`.
 
 ## Build
 

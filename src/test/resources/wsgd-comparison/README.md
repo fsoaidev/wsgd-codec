@@ -70,6 +70,21 @@ For the folders `specifications`, `constructs` and `assemblies`, the results are
 | `and so on` | The list goes on in the same way |
 | `tshark crashes`, `never ends`, `nothing shown` | What WSGD does instead of giving a result |
 | `then another message` | Bytes remain after the message |
+| `not observed` | The result is not known: the case must be run again |
+
+### Words of the results
+
+The texts that WSGD shows are not copied: a result is told with our own words (QR-LEG-001). The results of
+`cases.csv`, `pending.csv` and `observed.csv` use the words below only, besides the names and the values of
+the description and of the message. A test refuses any other. Add a word here only if it is ours.
+
+    accepted acute after an and another applies are as at bits both byte bytes caller can
+    characters charset checked counted crashes days decoded display dissector effect empty ends
+    error false fatal field file fits for given header hexadecimal hold if in inf internal
+    invalid is last length load loaded lost lowest member message messages more nan never next
+    no nodes not nothing number observed of on one only order other part range read reads
+    refused rest sets shown signed so starts statement still tells text than that the then three
+    to true tshark two unless valid value values warning with without written year
 
 ## Run
 

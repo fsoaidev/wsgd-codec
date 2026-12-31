@@ -309,6 +309,22 @@ class ObservedSpecificationsTest {
     }
 
     /**
+     * A boolean is written as 0 or 1, so a content chosen by another number changes (F-03, AMB-03). Both directions
+     * report it, and the message written does not change any more. Found by fuzzing.
+     */
+    @Test
+    void writesAnotherContentForAnUnusualBoolean() {
+        WsgdCodec codec = Message.body("big",
+                "bool8 k; switch (k) { case 1 : uint8 a; default : uint8 b; }");
+        DecodeResult result = codec.decode(Message.bytes("05 07"));
+        assertEquals("k=true, b=7 | UNUSUAL_BOOLEAN k@0", Message.show(result));
+        assertEquals("0100 | UNUSED_KEY b@-", Message.encode(codec, result.values()));
+        DecodeResult again = codec.decode(Message.bytes("01 00"));
+        assertEquals("k=true, a=0 | ", Message.show(again));
+        assertEquals("0100 | ", Message.encode(codec, again.values()));
+    }
+
+    /**
      * A loop whose size is negative is skipped, and reported in both directions (AMB-50).
      *
      * @param size the size

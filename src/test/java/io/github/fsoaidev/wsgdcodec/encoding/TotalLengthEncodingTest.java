@@ -368,6 +368,21 @@ class TotalLengthEncodingTest {
                 "size + " + largest + " + " + largest + " - " + largest, header), ""));
     }
 
+    /**
+     * The content can give another type to the length. A reader of the content must get a value too (FR-ENC-004).
+     * Found by fuzzing.
+     */
+    @Test
+    void refusesALengthThatTheContentCannotRead() {
+        String types = "struct Header { uint8 kind; int64 size; } struct Body { uint8 a; int64{q=%s%s} b; }";
+        // 9 bytes: the content reads twice the length.
+        assertEquals("000000000000000009 | ", encode(codec("Body", "size", types.formatted("2", "")), ""));
+        assertEquals("LENGTH_INCONSISTENT b@8",
+                failure(codec("Body", "size", types.formatted("9223372036854775807", "")), ""));
+        assertEquals("LENGTH_INCONSISTENT b@8",
+                failure(codec("Body", "size", types.formatted("9223372036854775807", ":min=1")), ""));
+    }
+
     /** The failure names a field that the length depends on, and gives the size of the content. */
     @Test
     void explainsAWrongLength() {

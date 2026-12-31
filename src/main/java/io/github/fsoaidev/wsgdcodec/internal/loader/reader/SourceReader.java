@@ -103,19 +103,23 @@ public final class SourceReader {
 
     /**
      * Finds the name of an included file from the root folder. The name written is a path from the folder of the file
-     * that includes it (AMB-18).
+     * that includes it, where a backslash separates folders as {@code /} does (AMB-18).
      *
      * @param written the name written
      * @param includer name of the file that holds the include, from the root folder
-     * @return the name, without any {@code .} or {@code ..} that can be avoided; unchanged if it is absolute
+     * @return the name, with {@code /} only, and without any {@code .} or {@code ..} that can be avoided; an absolute
+     *     path stays absolute
      */
     public static String resolve(String written, String includer) {
-        String folder = includer.substring(0, Math.max(includer.lastIndexOf('/'), includer.lastIndexOf('\\')) + 1);
-        if (written.matches("(?s)[/\\\\].*|[A-Za-z]:.*")) {
-            return written;
+        // First of all: every check that follows sees the same path on each system (TH-04).
+        String path = written.replace('\\', '/');
+        if (path.matches("(?s)/.*|[A-Za-z]:.*")) {
+            return path;
         }
+        String base = includer.replace('\\', '/');
+        String folder = base.substring(0, base.lastIndexOf('/') + 1);
         Deque<String> parts = new ArrayDeque<>();
-        for (String part : (folder + written).split("/", -1)) {
+        for (String part : (folder + path).split("/", -1)) {
             if ("..".equals(part) && !parts.isEmpty() && !"..".equals(parts.getLast())) {
                 parts.removeLast();
             } else if (!".".equals(part)) {

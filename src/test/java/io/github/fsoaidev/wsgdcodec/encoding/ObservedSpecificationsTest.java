@@ -345,8 +345,8 @@ class ObservedSpecificationsTest {
     @Test
     void readsTheArrayOfAnAliasWhole() {
         WsgdCodec codec = Message.codec("alias Grid uint8[2][2]; struct Body { Grid[2] g; }");
-        String expected = "g[0][0][0]=1, g[0][1][0]=2, g[0][0][1]=3, g[0][1][1]=4, "
-                + "g[1][0][0]=5, g[1][1][0]=6, g[1][0][1]=7, g[1][1][1]=8 | ";
+        String expected = "g[0][0][0]=1, g[1][0][0]=2, g[0][1][0]=3, g[1][1][0]=4, "
+                + "g[0][0][1]=5, g[1][0][1]=6, g[0][1][1]=7, g[1][1][1]=8 | ";
         DecodeResult result = codec.decode(Message.bytes("01 02 03 04 05 06 07 08"));
         assertEquals(expected, Message.show(result));
         assertEquals("0102030405060708 | ", Message.encode(codec, result.values()));

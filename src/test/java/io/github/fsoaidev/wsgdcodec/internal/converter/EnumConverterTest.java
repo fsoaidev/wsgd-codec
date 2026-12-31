@@ -56,12 +56,12 @@ class EnumConverterTest {
     /** A name or a number gives the bits. A number without a name is written, with a remark. */
     @Test
     void encodesValues() {
-        assertEquals(new Encoded(1, List.of()), converter.encode(SKY, "shower"));
-        assertEquals(new Encoded(1, List.of()), converter.encode(SKY, (byte) 1));
-        assertEquals(new Encoded(2, List.of()), converter.encode(SHORT, "snow"));
-        assertEquals(new Encoded(-1, List.of()), converter.encode(SHORT, "unknown"));
-        assertEquals(new Encoded(255, List.of(DiagnosticCode.UNKNOWN_ENUM_VALUE)), converter.encode(SKY, 255));
-        assertEquals(new Encoded(-8, List.of(DiagnosticCode.UNKNOWN_ENUM_VALUE)), converter.encode(SHORT, -8L));
+        assertEquals(new Encoded(1, List.of()), converter.encode(SKY, false, "shower"));
+        assertEquals(new Encoded(1, List.of()), converter.encode(SKY, false, (byte) 1));
+        assertEquals(new Encoded(2, List.of()), converter.encode(SHORT, false, "snow"));
+        assertEquals(new Encoded(-1, List.of()), converter.encode(SHORT, false, "unknown"));
+        assertEquals(new Encoded(255, List.of(DiagnosticCode.UNKNOWN_ENUM_VALUE)), converter.encode(SKY, false, 255));
+        assertEquals(new Encoded(-8, List.of(DiagnosticCode.UNKNOWN_ENUM_VALUE)), converter.encode(SHORT, false, -8L));
     }
 
     /** A number outside the enum, an unknown name and another type are refused. */
@@ -83,7 +83,7 @@ class EnumConverterTest {
     void refusesTheEmptyName() {
         Enumeration unnamed = new Enumeration("Odd", 8, Optional.empty(), List.of(new Member("", 0)), PLACE);
         CodecFailure failure = assertThrows(CodecFailure.class,
-                () -> new EnumConverter(List.of(unnamed)).encode(unnamed, ""));
+                () -> new EnumConverter(List.of(unnamed)).encode(unnamed, false, ""));
         assertEquals(ErrorCode.UNKNOWN_ENUM_MEMBER, failure.code());
     }
 
@@ -96,7 +96,7 @@ class EnumConverterTest {
      * @param value the value
      */
     private void assertRefused(ErrorCode code, String text, Enumeration type, Object value) {
-        CodecFailure failure = assertThrows(CodecFailure.class, () -> converter.encode(type, value));
+        CodecFailure failure = assertThrows(CodecFailure.class, () -> converter.encode(type, false, value));
         assertEquals(code, failure.code());
         assertEquals(text, failure.getMessage());
     }
@@ -133,10 +133,10 @@ class EnumConverterTest {
     /** An enum is signed as soon as one of its members, or of its base, is negative. */
     @Test
     void readsSign() {
-        assertEquals(255, converter.rawValue(SKY, 0xFF));
-        assertEquals(-1, converter.rawValue(WEATHER, 0xFFFF));
-        assertEquals(255, converter.rawValue(WEATHER, 0xFF));
-        assertEquals(-1, converter.rawValue(SHORT, 0xF));
-        assertEquals(7, converter.rawValue(SHORT, 7));
+        assertEquals(255, converter.rawValue(SKY, false, 0xFF));
+        assertEquals(-1, converter.rawValue(WEATHER, false, 0xFFFF));
+        assertEquals(255, converter.rawValue(WEATHER, false, 0xFF));
+        assertEquals(-1, converter.rawValue(SHORT, false, 0xF));
+        assertEquals(7, converter.rawValue(SHORT, false, 7));
     }
 }

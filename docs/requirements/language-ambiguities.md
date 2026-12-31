@@ -44,7 +44,7 @@ The last column tells the result:
 | AMB-21 | Which numbers can an enum give? | Integers, and `-` | Decimal, hexadecimal or octal (AMB-55), with an optional sign | Followed |
 | AMB-22 | In which order do the specifications of a type come? | No-statement, transformation, display, then constraints | Any order is accepted, since their meaning does not depend on it | Same |
 | AMB-23 | Where does a free text, such as a display format, end? | Nothing | At the closing brace: `{d=at %d:max=5}` has no `max`. It holds no line end | Followed |
-| AMB-24 | Which escapes does a text have? | Nothing; Windows paths are shown with single backslashes | None. A backslash is a plain character, and the first quote always ends the text, which cannot hold one. A text can hold line ends. The same rule applies to `.wsgd` files | Followed |
+| AMB-24 | Which escapes does a text have? | Nothing; Windows paths are shown with single backslashes | None. A backslash is a plain character, and the first quote always ends the text, which cannot hold one. A text can stand on several lines: it keeps the ends of lines, and the blanks that follow them. The same rule applies to `.wsgd` files | Followed |
 | AMB-25 | Which words cannot name a field? | A list of examples: types, `struct`, `if`, and so on | `struct`, `switch`, and `include`, which was not compared. Any other word is accepted. Those that the documentation forbids give a `WARNING` | Followed |
 | AMB-26 | What does an unknown setting do in a protocol file? | Nothing | Syntax error, located at the setting | Same |
 | AMB-27 | How are several powers, or a sign before a power, grouped? | Nothing | A sign binds first: `-a ** b` is `(-a) ** b`. Several powers group from the right: `2 ** 3 ** 2` is `2 ** 9` | Followed, safer |

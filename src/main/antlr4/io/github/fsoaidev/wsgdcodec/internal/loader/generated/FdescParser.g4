@@ -117,6 +117,8 @@ textCommand
 
 textArgument
     : text
+    | STRUCT
+    | SWITCH
     | OPEN_PARENTHESIS ( STRUCT | SWITCH ) CLOSE_PARENTHESIS
     | OPEN_PARENTHESIS expression ( COMMA expression )* CLOSE_PARENTHESIS
     | reference ( DOT STAR )?
@@ -193,4 +195,4 @@ word
     | LOOP_SIZE_BITS | LOOP_SIZE_BYTES | RETURN | SET | SWITCH_EXPR | VAR | WHILE | ENUM_SIZE | BITFIELD_SIZE
     ;
 
-anyWord : word | STRUCT | SWITCH ;
+anyWord : word | STRUCT | SWITCH | DIGITS_FIRST ;

@@ -17,7 +17,6 @@ package io.github.fsoaidev.wsgdcodec.internal.model;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.IntStream;
 
 /**
  * Type given to a field.
@@ -25,20 +24,11 @@ import java.util.stream.IntStream;
 public sealed interface FieldType {
 
     /**
-     * Dimensions, if the field is an array.
+     * Dimensions, if the field is an array. The first index changes the fastest in the message (AMB-60).
      *
      * @return the dimensions, in the order of the text; empty for a single value
      */
     List<Extent> dimensions();
-
-    /**
-     * Order of the dimensions in the message (AMB-60). The first index written changes the fastest.
-     *
-     * @return the ranks of the dimensions, the one that changes the slowest first
-     */
-    default List<Integer> order() {
-        return IntStream.range(0, dimensions().size()).boxed().toList().reversed();
-    }
 
     /**
      * Type called by its name.
@@ -46,17 +36,15 @@ public sealed interface FieldType {
      * @param name a basic type, or a type of the description
      * @param argument size, or value given to a switch
      * @param specifications specifications added here; those of an alias are in its definition
-     * @param dimensions dimensions of the array, then those of the array that an alias names
-     * @param order order of the dimensions: the array of the alias is read whole for each element
+     * @param dimensions dimensions of the array that an alias names, then those of the field (AMB-34)
      */
     record Named(
-            String name, Optional<Extent> argument, Specifications specifications, List<Extent> dimensions,
-            List<Integer> order) implements FieldType {
+            String name, Optional<Extent> argument, Specifications specifications, List<Extent> dimensions)
+            implements FieldType {
 
-        /** Copies the lists. */
+        /** Copies the list. */
         public Named {
             dimensions = List.copyOf(dimensions);
-            order = List.copyOf(order);
         }
     }
 

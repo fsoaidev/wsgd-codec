@@ -81,6 +81,10 @@ public final class DirectorySource implements DescriptionSource {
      * @throws IOException if the file is missing or unreadable
      */
     Optional<Path> locate(String name) throws IOException {
+        if (name.matches("(?s)[A-Za-z]:.*")) {
+            // A drive of Windows. Another system would search a folder of this name.
+            return Optional.empty();
+        }
         Path wanted = resolve(name);
         // Checked before touching the disk: nothing is learnt about files outside the folder.
         if (!wanted.startsWith(root)) {

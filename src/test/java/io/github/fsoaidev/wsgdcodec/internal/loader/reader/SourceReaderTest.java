@@ -94,8 +94,10 @@ class SourceReaderTest {
         "b.fdesc, a.wsgd, b.fdesc", "sub/b.fdesc, a.wsgd, sub/b.fdesc", "b.fdesc, sub/a.fdesc, sub/b.fdesc",
         "../b.fdesc, sub/a.fdesc, b.fdesc", "./b.fdesc, sub/./a.fdesc, sub/b.fdesc", "../b.fdesc, a.wsgd, ../b.fdesc",
         "../../b.fdesc, sub/a.fdesc, ../b.fdesc", "../../b.fdesc, ../a.fdesc, ../../../b.fdesc",
-        "b.fdesc, sub\\a.fdesc, sub\\b.fdesc", "/b.fdesc, sub/a.fdesc, /b.fdesc", "\\b.fdesc, sub/a.fdesc, \\b.fdesc",
-        "C:/b.fdesc, sub/a.fdesc, C:/b.fdesc"
+        "b.fdesc, sub\\a.fdesc, sub/b.fdesc", "/b.fdesc, sub/a.fdesc, /b.fdesc", "\\b.fdesc, sub/a.fdesc, /b.fdesc",
+        "C:/b.fdesc, sub/a.fdesc, C:/b.fdesc", "sub\\b.fdesc, a.wsgd, sub/b.fdesc", "a\\..\\b.fdesc, c.wsgd, b.fdesc",
+        "a\\..\\..\\b.fdesc, c.wsgd, ../b.fdesc", "..\\/b.fdesc, a.wsgd, ..//b.fdesc",
+        "C:\\b.fdesc, a.wsgd, C:/b.fdesc", "\\\\server\\b.fdesc, a.wsgd, //server/b.fdesc"
     })
     void resolvesNames(String written, String includer, String expected) {
         assertEquals(expected, SourceReader.resolve(written, includer));

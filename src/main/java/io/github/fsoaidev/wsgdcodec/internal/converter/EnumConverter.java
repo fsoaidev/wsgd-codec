@@ -65,24 +65,26 @@ public final class EnumConverter {
 
     /**
      * Gives the value of an enum before its name is searched. It is signed if a member of the enum or of its base
-     * is negative, otherwise unsigned (AMB-38).
+     * is negative, otherwise, and always in a bitfield, unsigned (AMB-38).
      *
      * @param type the enum
+     * @param isMember true for a member of a bitfield
      * @param bits its bits, as an unsigned number
      * @return the value
      */
-    public long rawValue(Enumeration type, long bits) {
-        return isSigned(type) ? NumberConverter.signed(bits, type.bits()) : bits;
+    public long rawValue(Enumeration type, boolean isMember, long bits) {
+        return !isMember && isSigned(type) ? NumberConverter.signed(bits, type.bits()) : bits;
     }
 
     /**
      * Gives the bits of a value of the map.
      *
      * @param type the enum
+     * @param isMember true for a member of a bitfield
      * @param value name of a member, or an integer
      * @return the bits, with a remark if the integer is not the value of a member
      */
-    public Encoded encode(Enumeration type, Object value) {
+    public Encoded encode(Enumeration type, boolean isMember, Object value) {
         long raw;
         if (value instanceof String name) {
             // An empty name stands for no member (ADR 0012).
@@ -98,7 +100,7 @@ public final class EnumConverter {
         } else {
             throw MapValue.wrongType("the name of a member or an integer", value);
         }
-        if (!canHold(type, raw)) {
+        if (!(isMember ? new BasicType(BasicType.Kind.UNSIGNED, type.bits()).canHold(raw) : canHold(type, raw))) {
             throw outOfBounds();
         }
         return new Encoded(raw, name(type, raw).remarks());

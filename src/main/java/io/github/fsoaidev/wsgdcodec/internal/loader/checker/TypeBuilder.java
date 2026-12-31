@@ -30,7 +30,6 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.IntStream;
 
 /**
  * Builds the types given to fields, variables, parameters and aliases, and checks them.
@@ -94,9 +93,9 @@ final class TypeBuilder {
         TypeShape shape = checked.shape();
         boolean allowed = shape.category() == TypeShape.Category.ENUM
                 || shape.isBasic(BasicType.Kind.UNSIGNED)
-                || shape.isBasic(BasicType.Kind.BOOLEAN) && shape.bits() == 1;
+                || shape.isBasic(BasicType.Kind.BOOLEAN) && shape.bits() <= Byte.SIZE;
         if (!allowed || !checked.type().dimensions().isEmpty()) {
-            throw Problems.invalid("a bitfield holds only unsigned integers, bool1 and enums",
+            throw Problems.invalid("a bitfield holds only unsigned integers, bool1, bool8 and enums",
                     expressions.locate(syntax));
         }
         return checked;
@@ -140,7 +139,7 @@ final class TypeBuilder {
      */
     Checked alias(TypeUseContext syntax) {
         Checked checked = build(syntax, find(syntax));
-        TypeShape shape = checked.shape().withDimensions(checked.type().dimensions(), checked.type().order());
+        TypeShape shape = checked.shape().withDimensions(checked.type().dimensions());
         return new Checked(checked.type(), checked.type().argument().isEmpty() ? shape : shape.withArgument());
     }
 
@@ -176,12 +175,9 @@ final class TypeBuilder {
                 .map(one -> argument(one, shape));
         Specifications specifications =
                 new SpecificationsBuilder(expressions, remarks, shape).build(syntax.attributes());
-        // Those of the field come first: it is an array of what the alias names (AMB-34).
-        List<Extent> dimensions = new ArrayList<>(dimensions(syntax.dimension()));
-        int own = dimensions.size();
-        List<Integer> order = new ArrayList<>(IntStream.range(0, own).boxed().toList().reversed());
-        shape.order().forEach(rank -> order.add(own + rank));
-        dimensions.addAll(shape.dimensions());
+        // Those of the alias come first, and change the fastest: its array is read whole for each element (AMB-34).
+        List<Extent> dimensions = new ArrayList<>(shape.dimensions());
+        dimensions.addAll(dimensions(syntax.dimension()));
         // Aliases of aliases add up: their sum is bounded, as any nesting.
         if (shape.isArray() && dimensions.size() > maximumNesting) {
             throw CodecFailure.because(ErrorCode.LIMIT_EXCEEDED,
@@ -189,7 +185,7 @@ final class TypeBuilder {
                     .limit(Limit.TEXT_NESTING).location(expressions.locate(syntax)).build();
         }
         return new Checked(
-                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications, dimensions, order), shape);
+                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications, dimensions), shape);
     }
 
     /**

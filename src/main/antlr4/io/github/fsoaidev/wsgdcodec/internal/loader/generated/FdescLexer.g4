@@ -81,9 +81,13 @@ FLOAT
     ;
 fragment EXPONENT : [eE] [+-]? [0-9]+ ;
 
+// After the numbers: a text of the same length that is a number, such as 0x1f or 1e5, stays one (AMB-63).
+DIGITS_FIRST : [0-9]+ [a-zA-Z_] [a-zA-Z0-9_]* ;
+
 EMPTY_TEXT : '""' ;
-// A backslash is a plain character: the first quote always ends the text (AMB-24). Apostrophes do the same.
-TEXT : '"' ~["\r\n]+ '"' | '\'' ~['\r\n]* '\'' ;
+// A backslash is a plain character: the first quote always ends the text (AMB-24). Apostrophes do the same. The ends
+// of lines belong to the text, and the blanks that follow them too.
+TEXT : '"' ~["]+ '"' | '\'' ~[']* '\'' ;
 
 // Attributes whose value is free text. After ':', the same words can also be a comparison.
 OPEN_FREE_TEXT : '{' SPACE* FREE_TEXT_NAME SPACE* '=' -> pushMode(FREE_TEXT_MODE) ;

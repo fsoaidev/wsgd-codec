@@ -24,6 +24,11 @@ from one minor version to the next.
 - In a bitfield, an enum is read without a sign: a negative member is never found there.
 - If an enum member and a constant have the same full name, it now stands for the member.
 
+### Fixed
+
+- A very long chain of aliases exhausted the stack when the description was loaded. Version 0.4.0
+  has this fault.
+
 ## [0.4.0] - 2026-12-31
 
 This version handles expressions, variables, conditions and loops, in both directions, and

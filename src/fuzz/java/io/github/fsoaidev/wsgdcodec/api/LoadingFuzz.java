@@ -62,7 +62,9 @@ class LoadingFuzz {
             "continue;", "decoder A;", "decoder decoder_aes;", "save_position a;", "goto_position a;",
             "move_position_bits 1;", "check_eof_distance_bytes 1;", "byte_order little_endian;",
             "byte_order as_host;", "print \"a\";", "error \"a\";", "output ++;", "DEBUG", "getenv(\"a\")",
-            "include a.fdesc;", "include b;"
+            "include a.fdesc;", "include b;", "include ..\\b;", "include a\\..\\..\\b;", "include \\\\b\\c;",
+            "include C:\\b;", "print struct;", "print switch;", "1st 1", "0x1", "1e5", "case 1st :", "case A::1st :",
+            "A::1st", "alias B A;", "alias A[2]", "bool8 a;", "\"a\n b\"", "global.a.b"
     };
 
     /** Pieces of a protocol file. */
@@ -126,7 +128,13 @@ class LoadingFuzz {
         return name -> switch (name) {
             case "a.wsgd" -> new ByteArrayInputStream(protocol.getBytes(StandardCharsets.UTF_8));
             case "a.fdesc" -> new ByteArrayInputStream(format.getBytes(StandardCharsets.UTF_8));
-            default -> throw new IOException("no such file");
+            default -> {
+                // The library separates the folders with '/' only (AMB-18).
+                if (name.indexOf('\\') >= 0) {
+                    throw new AssertionError("a backslash reaches the source");
+                }
+                throw new IOException("no such file");
+            }
         };
     }
 }

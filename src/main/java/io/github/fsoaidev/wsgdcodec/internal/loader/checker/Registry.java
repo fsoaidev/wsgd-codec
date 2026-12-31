@@ -24,10 +24,14 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Description;
 import io.github.fsoaidev.wsgdcodec.internal.model.FunctionDefinition;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -35,8 +39,8 @@ import java.util.Set;
 /**
  * Names of one description: those it defines, and those it uses (FR-DSC-004). Used by one thread.
  *
- * <p>A type must be declared before it is used. Other names may be defined later: their uses are checked by
- * {@link #checkUses}, once every file is read.
+ * <p>A type must be declared before it is used, except by an alias (AMB-64). Other names may be defined later: their
+ * uses are checked by {@link #checkUses}, once every file is read.
  */
 final class Registry {
 
@@ -45,6 +49,18 @@ final class Registry {
 
     /** Names of the types that are defined, or being defined. */
     private final Set<String> definedTypes = new HashSet<>();
+
+    /** Aliases that wait for their types, by name. */
+    private final Map<String, WaitingAlias> waiting = new LinkedHashMap<>();
+
+    /** Names of the aliases that wait for each type. */
+    private final Map<String, List<String>> waitingFor = new HashMap<>();
+
+    /** Aliases whose types are now defined. */
+    private final Deque<Runnable> ready = new ArrayDeque<>();
+
+    /** True while these aliases are being defined. */
+    private boolean isDefiningAliases;
 
     /** Types, by name. */
     private final Map<String, TypeDefinition> types = new LinkedHashMap<>();
@@ -81,6 +97,16 @@ final class Registry {
 
     /** Byte order stated outside the types, or {@code null}. */
     private ByteOrder byteOrder;
+
+    /**
+     * Alias that comes before its type (AMB-64).
+     *
+     * @param target name of the type
+     * @param location place of this name
+     * @param definition defines the alias
+     */
+    private record WaitingAlias(String target, SourceLocation location, Runnable definition) {
+    }
 
     /**
      * What a name is used for. The order is that of the checks.
@@ -144,7 +170,7 @@ final class Registry {
      */
     void startType(String name, TypeShape shape, SourceLocation location) {
         refuseBuiltInType(name, location);
-        if (!definedTypes.add(name)) {
+        if (!definedTypes.add(name) || waiting.containsKey(name)) {
             throw Problems.duplicate("type", name, location);
         }
         checkSameShape(shapes.put(name, shape), shape, location);
@@ -157,6 +183,65 @@ final class Registry {
      */
     void defineType(TypeDefinition type) {
         types.put(type.name(), type);
+        List<String> aliases = waitingFor.remove(type.name());
+        if (aliases == null) {
+            return;
+        }
+        for (String alias : aliases) {
+            ready.add(waiting.remove(alias).definition());
+        }
+        // A loop, since aliases of aliases can form a very long chain.
+        if (!isDefiningAliases) {
+            isDefiningAliases = true;
+            while (!ready.isEmpty()) {
+                ready.remove().run();
+            }
+            isDefiningAliases = false;
+        }
+    }
+
+    /**
+     * Defines an alias at once if its type is known, or else when this type is defined (AMB-64).
+     *
+     * @param name name of the alias
+     * @param target name of the type
+     * @param location place of the alias
+     * @param targetLocation place of the name of the type
+     * @param definition defines the alias
+     */
+    void whenDefined(
+            String name, String target, SourceLocation location, SourceLocation targetLocation,
+            Runnable definition) {
+        if (BasicType.of(target).isPresent() || shapes.containsKey(target)) {
+            definition.run();
+            return;
+        }
+        refuseBuiltInType(name, location);
+        if (definedTypes.contains(name)
+                || waiting.putIfAbsent(name, new WaitingAlias(target, targetLocation, definition)) != null) {
+            throw Problems.duplicate("type", name, location);
+        }
+        waitingFor.computeIfAbsent(target, _ -> new ArrayList<>()).add(name);
+    }
+
+    /**
+     * Refuses the aliases that still wait. Called once every file is read, before the names are used.
+     */
+    void checkAliases() {
+        if (waiting.isEmpty()) {
+            return;
+        }
+        WaitingAlias alias = waiting.values().iterator().next();
+        Set<String> met = new HashSet<>();
+        while (met.add(alias.target())) {
+            WaitingAlias next = waiting.get(alias.target());
+            if (next == null) {
+                throw Problems.undefined("type", alias.target(), alias.location());
+            }
+            alias = next;
+        }
+        throw Problems.invalid("the alias " + Problems.quoted(alias.target()) + " leads back to itself",
+                alias.location());
     }
 
     /**

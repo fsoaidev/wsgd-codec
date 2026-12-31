@@ -58,7 +58,7 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
             return defaultBits(type);
         }
         if (type.definition().orElse(null) instanceof TypeDefinition.Enumeration enumeration) {
-            Encoded encoded = description.enums().encode(enumeration, value);
+            Encoded encoded = description.enums().encode(enumeration, type.isMember(), value);
             refuseOutOfRange(type, encoded.bits());
             return encoded;
         }

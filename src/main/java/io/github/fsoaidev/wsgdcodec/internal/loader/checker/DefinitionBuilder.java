@@ -290,17 +290,20 @@ public final class DefinitionBuilder {
     }
 
     /**
-     * Builds an alias.
+     * Builds an alias, now or once its type is defined (AMB-64).
      *
      * @param syntax the definition
      * @param location its place
      */
     private void alias(AliasDefinitionContext syntax, SourceLocation location) {
         String name = syntax.IDENTIFIER().getText();
-        // Before the name is known, so that an alias cannot name itself.
-        TypeBuilder.Checked target = types.alias(syntax.typeUse());
-        registry.startType(name, target.shape(), location);
-        registry.defineType(new TypeDefinition.Alias(name, target.type(), location));
+        registry.whenDefined(name, syntax.typeUse().IDENTIFIER().getText(), location,
+                expressions.locate(syntax.typeUse()), () -> {
+            // Before the name is known, so that an alias cannot name itself.
+            TypeBuilder.Checked target = types.alias(syntax.typeUse());
+            registry.startType(name, target.shape(), location);
+            registry.defineType(new TypeDefinition.Alias(name, target.type(), location));
+        });
     }
 
     /**

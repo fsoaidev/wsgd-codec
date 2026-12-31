@@ -193,7 +193,8 @@ public final class PreparedDescription {
     public ExpressionEvaluator evaluator(
             BiFunction<Expression.Reference, String, Object> fields, LimitGuard limits) {
         return new ExpressionEvaluator(
-                name -> Optional.ofNullable(constants.get(name)).or(() -> plainValues.member(name)), fields, limits);
+                name -> plainValues.member(name)
+                        .or(() -> Optional.ofNullable(constants.get(name))), fields, limits);
     }
 
     /**
@@ -316,7 +317,7 @@ public final class PreparedDescription {
      */
     public FieldValue value(ResolvedType type, long bits) {
         if (type.definition().orElse(null) instanceof TypeDefinition.Enumeration enumeration) {
-            long raw = enums.rawValue(enumeration, bits);
+            long raw = enums.rawValue(enumeration, type.isMember(), bits);
             return new FieldValue(enums.name(enumeration, raw), raw);
         }
         BasicType basic = type.basic().orElseThrow();

@@ -24,11 +24,15 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.generated.WsgdFileParser.Val
 import io.github.fsoaidev.wsgdcodec.internal.loader.parser.DescriptionParser;
 import io.github.fsoaidev.wsgdcodec.internal.loader.parser.SourceText;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout;
 import io.github.fsoaidev.wsgdcodec.internal.model.MessageLayout.MainType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -195,13 +199,45 @@ final class LayoutBuilder {
                 instanceof TypeDefinition.Structure type)) {
             throw Problems.invalid("the global data must be a struct", value.start());
         }
-        for (Statement one : type.body()) {
-            if (!(one instanceof Statement.Variable variable)) {
-                throw Problems.invalid("the global data holds only variables", one.location());
+        // A list of what remains, since structures can form a very long chain. Each type is checked once.
+        Deque<List<Statement>> remaining = new ArrayDeque<>(List.of(type.body()));
+        Set<String> checked = new HashSet<>();
+        while (!remaining.isEmpty()) {
+            for (Statement one : remaining.remove()) {
+                globalStructure(one, checked).ifPresent(remaining::add);
             }
-            context.registry().declareGlobal(variable.name());
+        }
+        for (Statement one : type.body()) {
+            context.registry().declareGlobal(one instanceof Statement.Variable variable
+                    ? variable.name() : ((Statement.Field) one).name().orElseThrow());
         }
         return name;
+    }
+
+    /**
+     * Checks a statement of the global data: a variable, or a structure of variables with a name (AMB-67).
+     *
+     * @param statement the statement
+     * @param checked names of the types already checked; receives the one of this field
+     * @return the content of the structure, if it must be checked too
+     */
+    private Optional<List<Statement>> globalStructure(Statement statement, Set<String> checked) {
+        if (statement instanceof Statement.Variable) {
+            return Optional.empty();
+        }
+        if (statement instanceof Statement.Field field && field.name().isPresent()) {
+            if (field.type() instanceof FieldType.InlineStruct struct) {
+                return Optional.of(struct.body());
+            }
+            if (field.type() instanceof FieldType.Named named) {
+                String root = context.registry().useType(named.name(), field.location()).root();
+                if (context.registry().findType(root).orElse(null) instanceof TypeDefinition.Structure structure) {
+                    return checked.add(root) ? Optional.of(structure.body()) : Optional.empty();
+                }
+            }
+        }
+        throw Problems.invalid("the global data holds only variables, and structures of variables",
+                statement.location());
     }
 
     /**

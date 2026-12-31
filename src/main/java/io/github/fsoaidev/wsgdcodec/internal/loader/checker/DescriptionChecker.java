@@ -77,6 +77,7 @@ public final class DescriptionChecker {
      * @return the description
      */
     public Description build() {
+        context.registry().checkAliases();
         MessageLayout message = layout.build();
         Description description = context.registry().toDescription(layout.protocol(), message);
         context.registry().checkUses();

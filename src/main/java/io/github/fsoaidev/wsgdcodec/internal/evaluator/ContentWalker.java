@@ -169,11 +169,9 @@ public final class ContentWalker {
     public void start(ResolvedType type) {
         if (handler.hasMessage() && !description.globals().isEmpty()) {
             int mark = keys.enterField(FieldNames.GLOBAL);
-            for (Statement one : description.globals()) {
-                begin(one);
-                globalVariable((Statement.Variable) one);
-            }
+            globalData(description.globals());
             keys.leave(mark);
+            keys.forgetNames();
         }
         location = type.definition().map(TypeDefinition::location);
     }
@@ -580,6 +578,30 @@ public final class ContentWalker {
     }
 
     /**
+     * Gives their first values to the variables of a structure of the global data, at any depth (AMB-67).
+     *
+     * @param statements its content: variables, and fields whose type is such a structure
+     */
+    private void globalData(List<Statement> statements) {
+        // A structure can hold itself, which the limits stop.
+        limits.enterStructure();
+        for (Statement one : statements) {
+            begin(one);
+            if (one instanceof Statement.Variable variable) {
+                globalVariable(variable);
+            } else {
+                Statement.Field field = (Statement.Field) one;
+                ResolvedType type = description.types().resolve(field.type(), field.location());
+                TypeDefinition.Structure structure = (TypeDefinition.Structure) type.definition().orElseThrow();
+                int mark = enter(field.name().orElseThrow());
+                elements(field.type(), () -> globalData(structure.body()));
+                keys.leave(mark);
+            }
+        }
+        limits.leaveStructure();
+    }
+
+    /**
      * Gives its first value to a global variable. It is not in the map.
      *
      * @param variable the variable
@@ -686,7 +708,7 @@ public final class ContentWalker {
      * @param action what to do with each element
      */
     private void elements(FieldType type, long[] indexes, int depth, Runnable action) {
-        int rank = type.order().get(depth);
+        int rank = indexes.length - 1 - depth;
         long count = PlainValues.size(type.dimensions().get(rank));
         limits.countIterations(count);
         // A type can have any number of dimensions: they use the stack, as structures do.
@@ -824,7 +846,7 @@ public final class ContentWalker {
      * @param member the member: a number, a boolean of one bit or an enum
      */
     private void member(Statement.Field member) {
-        ResolvedType type = description.types().resolve(member.type(), member.location());
+        ResolvedType type = description.types().resolve(member.type(), member.location()).asMember();
         refuseLater(type.specifications());
         if (member.name().isEmpty()) {
             keep(type, handler.member(type));

@@ -2,7 +2,7 @@
 
 Status: accepted. Version: 0.4.0.
 
-One row for each of the 111 requirements: the components that satisfy it, the
+One row for each of the 114 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
 [allocation.sysml](../architecture/allocation.sysml), decisions from
 [docs/adr](../adr/README.md), and threats from the
@@ -60,13 +60,13 @@ A dash means that no specific decision or threat applies.
 | FR-DEC-003 | applyByteOrder | Must | `bits` | 0006, 0031 | - | U, P |
 | FR-DEC-004 | readHeaderFirst | Must | `decoder` | 0006, 0011 | - | U, E |
 | FR-DEC-005 | decodeByDirection | Should | `decoder` | - | - | U, E |
-| FR-DEC-006 | findMessageEnd | Must | `decoder` | - | - | U, P |
+| FR-DEC-006 | findMessageEnd | Must | `decoder` | 0033 | - | U, P |
 | FR-DEC-007 | compareNoStatementRaw | Must | `converter` | 0004, 0017 | - | U, P |
-| FR-DEC-008 | transformValues | Must | `converter` | 0012 | - | U, P |
+| FR-DEC-008 | transformValues | Must | `converter` | 0012, 0034 | - | U, P |
 | FR-DEC-009 | tolerateOutOfRange | Must | `converter`, `diagnostics` | 0013, 0031 | TH-16 | U, E |
 | FR-DEC-010 | tolerateUnknownEnum | Must | `converter`, `diagnostics` | 0012 | TH-16 | U, E |
 | FR-DEC-011 | decodeBitfields | Must | `decoder`, `bits` | 0006 | - | U, P |
-| FR-DEC-012 | decodeArrays | Must | `decoder` | 0002 | - | U, P |
+| FR-DEC-012 | decodeArrays | Must | `decoder` | 0002, 0033 | TH-30 | U, P |
 | FR-DEC-013 | decodeSelectedContent | Must | `decoder` | 0011 | - | U, P |
 | FR-DEC-014 | decodeLoops | Should | `decoder` | 0011, 0015 | - | U, P |
 | FR-DEC-015 | evaluateExpressions | Must | `evaluator` | 0010, 0011, 0028, 0031 | - | U, P, F |
@@ -82,6 +82,7 @@ A dash means that no specific decision or threat applies.
 | FR-DEC-025 | resolveAliases | Must | `loader.checker` | 0017, 0031 | - | U |
 | FR-DEC-026 | refuseImpossibleResults | Must | `evaluator` | 0028, 0029 | TH-11 | U, P, F |
 | FR-DEC-027 | checkAssignedValues | Must | `evaluator`, `converter` | 0028, 0031 | TH-11 | U, P |
+| FR-DEC-028 | skipInvalidSizes | Must | `evaluator`, `decoder`, `diagnostics` | 0031, 0033 | TH-16 | U, P, F |
 
 ## 5. Encoding
 
@@ -90,26 +91,28 @@ A dash means that no specific decision or threat applies.
 | FR-ENC-001 | encodeMessage | Must | `encoder` | 0002, 0011 | - | U, E |
 | FR-ENC-002 | writeDefaults | Must | `encoder` | 0004, 0016 | - | U, P |
 | FR-ENC-003 | writeNoStatementRaw | Must | `converter` | 0004 | - | U, P |
-| FR-ENC-004 | computeLengths | Must | `lengthSolver` | 0003, 0018 | TH-19 | U, P, E |
-| FR-ENC-005 | keepConsistentLength | Must | `lengthSolver` | 0003, 0018 | TH-19 | U, P |
-| FR-ENC-006 | refuseUnknownLength | Must | `lengthSolver` | 0003, 0018 | TH-19 | U, P |
-| FR-ENC-007 | refuseNonInvertibleLength | Must | `lengthSolver` | 0003, 0018 | - | U, P |
-| FR-ENC-008 | invertTransformations | Must | `converter` | 0012 | - | U, P |
+| FR-ENC-004 | computeLengths | Must | `lengthSolver` | 0003, 0018, 0033 | TH-19 | U, P, E |
+| FR-ENC-005 | keepConsistentLength | Must | `lengthSolver` | 0003, 0018, 0033 | TH-19 | U, P |
+| FR-ENC-006 | refuseUnknownLength | Must | `lengthSolver` | 0003, 0018, 0033 | TH-19 | U, P |
+| FR-ENC-007 | refuseNonInvertibleLength | Must | `lengthSolver` | 0003, 0018, 0033 | - | U, P |
+| FR-ENC-008 | invertTransformations | Must | `converter` | 0012, 0018, 0034 | - | U, P |
 | FR-ENC-009 | refuseOverflow | Must | `converter` | 0012 | TH-18 | U, P |
 | FR-ENC-010 | refuseOutOfRange | Must | `converter` | 0016 | - | U, P |
 | FR-ENC-011 | refuseWrongTypes | Must | `converter` | 0012 | TH-18 | U, P, F |
 | FR-ENC-012 | reportUnusedKeys | Must | `encoder`, `diagnostics` | - | - | U |
 | FR-ENC-013 | recomputeVariables | Must | `encoder`, `evaluator` | 0002, 0030 | - | U, P |
-| FR-ENC-014 | selectWrittenBranches | Must | `encoder` | 0003, 0018, 0030 | - | U, P |
+| FR-ENC-014 | selectWrittenBranches | Must | `encoder` | 0003, 0018, 0030, 0033 | TH-32 | U, P |
 | FR-ENC-015 | writeZeroPadding | Must | `bits` | - | TH-23 | U, P |
-| FR-ENC-016 | countElementsFromKeys | Must | `keys`, `encoder` | 0002 | - | U, P |
+| FR-ENC-016 | countElementsFromKeys | Must | `keys`, `encoder` | 0002, 0033 | - | U, P |
 | FR-ENC-017 | refuseConflictingWrites | Should | `bits` | - | - | U |
 | FR-ENC-018 | refuseEncodingThroughDecoders | Must | `encoder` | 0005 | - | U |
 | FR-ENC-019 | restoreEncodePosition | Must | `encoder` | - | TH-20 | U, P, F |
 | FR-ENC-020 | roundTrip | Must | `encoder`, `decoder` | 0004, 0009 | - | P, E |
 | FR-ENC-021 | reportInvalidDefaults | Must | `encoder`, `diagnostics` | 0016 | - | U |
 | FR-ENC-022 | requireMessageIdentifier | Must | `encoder` | 0016, 0030, 0032 | - | U, P, F |
-| FR-ENC-023 | encodeLoops | Should | `encoder`, `evaluator` | 0030 | TH-06 | U, P, F |
+| FR-ENC-023 | encodeLoops | Should | `encoder`, `evaluator` | 0030, 0033 | TH-06 | U, P, F |
+| FR-ENC-024 | padShortTexts | Must | `lengthSolver`, `converter` | 0003, 0033 | TH-19 | U, P |
+| FR-ENC-025 | checkOpenContent | Must | `encoder` | 0033 | TH-32 | U, P, F |
 
 ## 6. Diagnostics and errors
 
@@ -135,7 +138,7 @@ A dash means that no specific decision or threat applies.
 | Requirement | Name | Priority | Components | ADR | Threats | Tests |
 |---|---|---|---|---|---|---|
 | QR-FUN-001 | testEveryConstruct | Must | `tests` | 0005, 0009 | - | R |
-| QR-PER-001 | linearTime | Should | `decoder`, `encoder`, `tests` | 0011 | - | E |
+| QR-PER-001 | linearTime | Should | `decoder`, `encoder`, `tests` | 0011, 0033 | TH-31 | E |
 | QR-PER-002 | reuseDescription | Must | `loader` | 0011 | - | U |
 | QR-PER-003 | noSlowdown | Could | `build` | - | - | R |
 | QR-COM-001 | matchWsgd | Should | `tests` | 0007, 0031 | TH-26 | E |
@@ -145,8 +148,8 @@ A dash means that no specific decision or threat applies.
 | QR-REL-002 | threadSafeDescription | Must | `model`, `loader.checker`, `api` | 0014 | TH-24 | U, P |
 | QR-REL-003 | reproducibleResults | Must | `evaluator` | 0014 | - | P, E |
 | QR-SEC-001 | stayInBounds | Must | `bits` | - | TH-12, TH-20 | U, P, F |
-| QR-SEC-002 | enforceLimits | Must | `limits` | 0011 | TH-01, TH-02, TH-03, TH-06, TH-07, TH-08, TH-14, TH-17 | U, F |
-| QR-SEC-003 | checkBeforeAllocation | Must | `limits`, `bits` | - | TH-13, TH-17 | U, F |
+| QR-SEC-002 | enforceLimits | Must | `limits` | 0011 | TH-01, TH-02, TH-03, TH-06, TH-07, TH-08, TH-14, TH-17, TH-30, TH-31 | U, F |
+| QR-SEC-003 | checkBeforeAllocation | Must | `limits`, `bits` | 0033 | TH-13, TH-17 | U, F |
 | QR-SEC-004 | confineIncludes | Must | `loader.reader` | - | TH-04 | U, F |
 | QR-SEC-005 | exactArithmetic | Must | `evaluator` | 0012, 0028 | TH-11 | U, P, F |
 | QR-SEC-006 | noContentInTexts | Must | `diagnostics` | 0013 | TH-21 | U, F |
@@ -172,11 +175,11 @@ A dash means that no specific decision or threat applies.
 
 | Check | Result |
 |---|---|
-| Requirements with at least one component | 111 of 111 |
-| Requirements with at least one planned test | 111 of 111 |
-| Requirements with an acceptance criterion | 111 of 111 |
+| Requirements with at least one component | 114 of 114 |
+| Requirements with at least one planned test | 114 of 114 |
+| Requirements with an acceptance criterion | 114 of 114 |
 | Decisions linked to at least one requirement | 33 of 33 |
-| Threats linked to at least one requirement | 29 of 29 |
+| Threats linked to at least one requirement | 32 of 32 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
 ## 10. Codes tested after version 0.4.0

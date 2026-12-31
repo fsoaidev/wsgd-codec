@@ -88,3 +88,7 @@ The last column tells the result:
 | AMB-65 | What does `K::a` mean if both a member of the enum `K` and a constant have this name? | Nothing | The member | Followed |
 | AMB-66 | Which booleans can a bitfield hold? | Unsigned integers, `bool1` and enums | `bool1` and `bool8` | Followed |
 | AMB-67 | What can the type of the global data hold? | Variables | Variables, and fields whose type is a structure of variables, at any depth. Their names have the path: `global.part.count` | Followed |
+| AMB-68 | Which dimension can be open? | Shown with one dimension | The last one only: `[2][*]`. `[*][2]` is an error at load | Followed |
+| AMB-69 | How do `[*]` and `[+]` share the data with the trailer, and with a loop that has a size? | The trailer length is described, without these cases | An element is read as long as it starts before the trailer, even if it ends in it. `[+]` reads a first element even in the trailer. The size of a loop does not bound them | Followed |
+| AMB-70 | What is a valid size? What happens with another one? | Fields and expressions are shown | An integer that is not negative. Otherwise the field is skipped, with a `WARNING`, and the reading goes on. A float is refused even if it is whole. The size is calculated once | Followed |
+| AMB-71 | Does the result of `tei` have to fit the type of the field? | It must be an integer | No: it has 64 bits and a sign | Followed |

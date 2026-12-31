@@ -47,9 +47,9 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | W-06 | `MSG_HEADER_TYPE` | Full | Full | Cond | Must | Read first to obtain the fields the main type needs. As invertible as its fields |
 | W-07 | `MSG_ID_FIELD_NAME` | Full | Full | Yes | Must | Must belong to the header. The key `@id` holds the field that the main type uses, normally this one ([ADR 0032](../adr/0032-reserved-identifier-key.md)) |
 | W-08 | `MSG_TITLE`, `MSG_SUMMARY_SUBSIDIARY_FIELD_NAMES` | Skip | Skip | n/a | Won't | EXC-02 |
-| W-09 | `MSG_TOTAL_LENGTH` | Full | Partial | Cond | Must | Field or expression. Encoding needs an invertible expression, or a consistent value in the map. Lossless if the content fills the length |
+| W-09 | `MSG_TOTAL_LENGTH` | Full | Partial | Cond | Must | Field or expression. Encoding needs an invertible expression, or a consistent value in the map. [ADR 0033](../adr/0033-sizes-from-the-content.md). Lossless if the content fills the length |
 | W-10 | `MSG_HEADER_LENGTH` | Full | Full | n/a | Should | Constant. Checked against the header actually read or written |
-| W-11 | `MSG_TRAILER_LENGTH` | Full | Full | n/a | Should | Constant. Bounds open-ended content |
+| W-11 | `MSG_TRAILER_LENGTH` | Full | Full | n/a | Should | Constant. Bounds open-ended content, inside structures too. AMB-69 |
 | W-12 | `PACKET_CONTAINS_ONLY_COMPLETE_MSG`, `PACKET_CONTAINS_ONLY_1_MSG` | Skip | Skip | n/a | Won't | EXC-01 |
 | W-13 | `MANAGE_WIRESHARK_PINFO` | Skip | Skip | n/a | Won't | EXC-04. `WARNING` at load; the setting itself never stops an operation |
 | W-14 | `MSG_MAIN_TYPE` | Full | Partial | Cond | Must | Entry point: switch with parameter, struct, or header type. A choice that uses no field of the header, or several, cannot be encoded. As invertible as its content. AMB-14 |
@@ -85,7 +85,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 |---|---|---|---|---|---|---|
 | F-13 | `{ns=...}` | Full | Full | Yes | Must | Raw value, compared before transformation. `null` in the map. On numbers and texts. AMB-07 |
 | F-14 | `{q=...}`, `{o=...}` | Full | Partial | Cond | Must | Encoding divides, then rounds to the nearest raw value. Lossless while the decoded value has enough digits to tell two raw values apart. A zero quantum is an error at load |
-| F-15 | `{tei=...}`, `{tef=...}` | Full | Partial | Cond | Should | Encoding supports forms linear in `this`. Other forms: Fail |
+| F-15 | `{tei=...}`, `{tef=...}` | Full | Partial | Cond | Should | Encoding supports the expressions that one raw value can explain ([ADR 0034](../adr/0034-transformations-by-expression.md)). Otherwise: error |
 | F-16 | `{d=...}`, `{de=...}` | Skip | Skip | n/a | Won't | EXC-02 |
 | F-17 | `{min=...}`, `{max=...}`, repeated | Full | Full | n/a | Must | Applied to the decoded value, and to the one that a reader will get when encoding. A value out of range is decoded with a `WARNING`, but never encoded. Several bounds are tried in their order. AMB-08, AMB-39 |
 | F-18 | `{byte_order=...}` | Full | Full | Yes | Must | Applies to one field |
@@ -102,7 +102,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | F-24 | `print (...)` clause of a struct | Skip | Skip | n/a | Won't | EXC-02 |
 | F-25 | Array of fixed size | Full | Full | Yes | Must | AMB-60 |
 | F-26 | Array sized by a field or an expression | Full | Partial | Cond | Must | Computed length if one value is possible; otherwise the map value if consistent, else error |
-| F-27 | `[*]`, `[+]` | Full | Full | Yes | Must | Needs the message end: total length or buffer limit |
+| F-27 | `[*]`, `[+]` | Full | Full | Yes | Must | Needs the message end: total length or buffer limit. Last dimension only. AMB-68, AMB-69 |
 | F-28 | `switch`, named or inline | Full | Full | Cond | Must | Integer, enum or string cases. AMB-56, AMB-62 |
 | F-29 | `switch_expr`, named or inline | Full | Full | Cond | Should | Conditions evaluated on fields already known. AMB-56 |
 | F-30 | Unnamed field (`""`) | Full | Full | Yes | Must | Key rule in [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
@@ -114,7 +114,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 |---|---|---|---|---|---|---|
 | F-32 | `if`, `else` | Full | Full | Cond | Must | The condition must use values known at that point |
 | F-33 | `while`, `do ... while` | Full | Full | Cond | Should | Iteration limit applies. Fields repeat under one name: key rule in [ADR 0015](../adr/0015-keys-of-unnamed-and-repeated-fields.md) |
-| F-34 | `loop_size_bytes`, `loop_size_bits` | Full | Partial | Cond | Should | Encoded if the size is constant, or given by the map and equal to the content ([ADR 0030](../adr/0030-content-chosen-by-written-values.md)). Later, computed as for arrays |
+| F-34 | `loop_size_bytes`, `loop_size_bits` | Full | Partial | Cond | Should | Computed as for arrays ([ADR 0033](../adr/0033-sizes-from-the-content.md)) |
 | F-35 | `continue`, `break` | Full | Full | Cond | Should | As for the enclosing loop |
 
 ### 3.5 Declarations and expressions

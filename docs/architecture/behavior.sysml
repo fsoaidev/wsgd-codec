@@ -59,7 +59,7 @@ package WsgdBehavior {
         first start;
         then action openOperation { doc /* Note the initial position. Create the state of this call. */ }
         then action indexMap { doc /* Read the keys, check the indexes against the limits, and count the elements of each array. */ }
-        then action computeKnownLengths { doc /* Compute the lengths that depend only on element counts, so that conditions can use them. */ }
+        then action computeKnownLengths { doc /* Note which fields give a size, and what the map gives for them. A condition that uses one before its content is written takes the value of the map. */ }
         then action selectMainType { doc /* Use the main type, or the one of the given direction. If one field of the header chooses its content, the key @id of the map gives the case. Missing key, or no case: error. */ }
         then action writeContent {
             doc /* From the start of the message, repeat for each field met. */
@@ -67,13 +67,13 @@ package WsgdBehavior {
             then action selectField { doc /* Evaluate conditions, switches and loops on the values already written. */ }
             then action chooseValue { doc /* Identifier: value of @id; another value given for its field is an error. Other fields: value of the map; or else ns, written raw; or else 0. Never applies to a length. */ }
             then action checkValue { doc /* Wrong type, range or enum member: error. */ }
-            then action invertTransformation { doc /* Find the nearest raw value. */ }
-            then action writeBits { doc /* Write the bits. For a length not yet known, reserve its place. */ }
+            then action invertTransformation { doc /* Find the raw value: the nearest one for a linear transformation, or else the only one that gives the value. */ }
+            then action writeBits { doc /* Write the bits. For a length not yet known, reserve its place. For a content with a size, note the condition that it puts on its length. */ }
             then done;
         }
-        then action solvePendingLengths { doc /* One possible value: use it. Several: use the value of the map if it is consistent, or else fail. */ }
+        then action solvePendingLengths { doc /* Keep the value of the map if it meets every condition. Otherwise use the only value possible, or fail. */ }
         then action patchLengths { doc /* Write the lengths in their reserved places. */ }
-        then action checkConsistency { doc /* Check that each condition and size already used still holds with the final lengths. Otherwise fail. */ }
+        then action checkConsistency { doc /* Check that each length already used by a condition has the value then used, and that a reader stops at the same place in each content that goes up to the end. Otherwise fail. */ }
         then action checkHeader { doc /* Read the header again. A reader must find the value of @id and choose the same content. Otherwise fail. */ }
         then action reportUnusedKeys { doc /* Emit a WARNING for each key that matches no field. */ }
         then action commitPosition { doc /* Set the position after the message. */ }

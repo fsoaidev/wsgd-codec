@@ -64,3 +64,8 @@ Verified by the tests of FR-ENC-004 to FR-ENC-007.
 Project owner decisions: D3, D10, D15.
 
 The supported expressions are in [ADR 0018](0018-invertible-length-expressions.md).
+
+[ADR 0033](0033-sizes-from-the-content.md) completes two points for version 0.5.0. A length that is
+`null` in the map stands for the no-statement value, which is written if it suits the content: a decoded
+map can then be encoded. A missing length still never takes it. A text can be shorter than its
+field: without a length in the map, the size is that of the text.

@@ -63,7 +63,7 @@ Verified by the tests of FR-MAP-008, FR-ENC-009, FR-ENC-011.
 |---|---|---|
 | `intN`, `uintN`, `char`, `schar`, `uchar` | `Long` | `Byte`, `Short`, `Integer`, `Long`, `BigInteger` in range |
 | Integer with a quantum and an offset that are both integers, or with `tei` | `Long` | As above |
-| Integer with any other transformation | `Double` | Any of the above, `Float`, `Double` |
+| Integer with any other transformation, `tef` included | `Double` | Any of the above, `Float`, `Double` |
 | `float32`, `float64` | `Double` | As above |
 | `boolN` | `Boolean` | `Boolean` |
 | `string`, `string_nl` | `String` | `String` |

@@ -74,6 +74,7 @@ Verified by the tests of FR-ENC-004 to FR-ENC-007.
 | `x / a`, `x >> a` | Often several |
 | `x % a`, `x & a` | Often several |
 | `cond ? e1 : e2`, where each part is one of these forms | Those of both parts, filtered by the condition |
+| `x / a` on floats, with `a` not 0 | One at most |
 | Any other form | Unknown: the value of the map is required, and checked |
 
 `a` and `b` may use constants and fields that are already written. These forms
@@ -85,3 +86,14 @@ Operators have the priorities of [ADR 0028](0028-expressions.md): `x * 4 / 2` is
 
 When one length measures several pieces of data, all must agree, or encoding
 fails. The same method applies to `MSG_TOTAL_LENGTH` and to loop sizes.
+[ADR 0033](0033-sizes-from-the-content.md) tells how the lengths are found in a message, and
+which value is written. [ADR 0034](0034-transformations-by-expression.md) applies the same forms to
+transformations.
+
+**Several candidates.** The forms that can have many are never listed value by value: `x & 1` would
+have billions on 48 bits. It is enough to know that there may be more than one. The value of the
+map is then required, and checked by the original expression.
+
+**Chains.** The length can go through variables and `set`. With `var c = n - 2;` and a size `c * 4`, the
+form is `(n - 2) * 4`: 12 bytes give `n = 5`. The two parts of a condition are both followed, so the
+number of candidates is limited: beyond 64, the value of the map is required.

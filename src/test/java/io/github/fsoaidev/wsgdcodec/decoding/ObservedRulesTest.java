@@ -93,7 +93,7 @@ class ObservedRulesTest {
     }
 
     /**
-     * An alias can name an array. The dimensions of the field come first.
+     * An alias can name an array. Its dimensions come first, and change the fastest (AMB-34).
      *
      * @param content content of the main type
      * @param message its bytes
@@ -102,9 +102,9 @@ class ObservedRulesTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
             Pair p; uint8 z;                       | 01 02 03          | p[0]=1, p[1]=2, z=3
-            Pair[2] p;                             | 01 02 03 04       | p[0][0]=1, p[0][1]=2, p[1][0]=3, p[1][1]=4
-            Grid g; if (g[2][1] == 6) { uint8 z; } | 01 02 03 04 05 06 07 \
-            | g[0][0]=1, g[0][1]=2, g[1][0]=3, g[1][1]=4, g[2][0]=5, g[2][1]=6, z=7
+            Pair[2] p;                             | 01 02 03 04       | p[0][0]=1, p[1][0]=2, p[0][1]=3, p[1][1]=4
+            Grid g; if (g[1][2] == 6) { uint8 z; } | 01 02 03 04 05 06 07 \
+            | g[0][0]=1, g[1][0]=2, g[0][1]=3, g[1][1]=4, g[0][2]=5, g[1][2]=6, z=7
             Points p;                              | 01 02            | p[0].x=1, p[1].x=2
             Pair{q=3} p;                           | 01 02            | p[0]=3, p[1]=6
             uint8 n; var Pair p = n + 1; uint8 z;  | 04 09            | n=4, p[0]=5, p[1]=5, z=9

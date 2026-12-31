@@ -62,6 +62,18 @@ must remain in version 1.0.0, except those that an exclusion covers.
 
 ## More Information
 
+**Changes of version 0.5.0.** They come from the comparison of 1,391 more descriptions, which put
+several constructs together, on 2026-12-30.
+
+| Point | Version 0.4.0 | Version 0.5.0 |
+|---|---|---|
+| Array of an alias that is itself an array (AMB-34) | The dimensions of the field come first in the key | Those of the alias come first, and change the fastest |
+| Negative member of an enum, in a bitfield (AMB-38) | Read with a sign | Read without a sign: this member is never found |
+| `K::a`, when an enum member and a constant have this name (AMB-65) | The constant | The member |
+| Two `default` in a switch (AMB-56) | Error | The first one wins, with a `WARNING` |
+| `print struct;` and `print switch;` (EXC-02) | Error | Accepted, without effect |
+| Member name that starts with a digit (AMB-63), alias before its type (AMB-64), `bool8` in a bitfield (AMB-66), backslash in the path of an `include` (AMB-18), text on several lines (AMB-24), structure in the global data (AMB-67) | Error | Accepted |
+
 **Conditions of the comparison.** 2026-12-29 and 2026-12-30, Wireshark 5.0.1, with the plugin built for
 Wireshark 5.0.0, on Windows. The files and the results are in
 [wsgd-comparison](../../src/test/resources/wsgd-comparison/README.md). Only what WSGD
@@ -105,7 +117,8 @@ shows is described, in the words of this project.
    to 63, a division or a remainder by 0, `0 ** -1`, a total length beyond the data, little
    endian on more than one byte when the width is not a whole number of bytes, and
    `string_nl(n)` with a line end inside, whose text WSGD loses. It also covers the fields
-   of the header that come before a `byte_order` (see below).
+   of the header that come before a `byte_order`, and a text equal to its no-statement value (see
+   below).
 2. WSGD refuses a description that has one clear meaning. This covers `~`, `!`, a `? :`
    before the colon of another one, `else if`, a semicolon after a brace, `{hex}`, an integer
    given to a float variable and `3.0` to an integer one, a float as a condition, cases of
@@ -117,8 +130,7 @@ shows is described, in the words of this project.
 
 **Not observed.** On the machine of the comparison, "little endian" and "the order of the
 machine" cannot be told apart. The library uses little endian everywhere, so that the
-result is the same on every machine. An array of an alias that is itself an array was only
-seen with one dimension: the library reads the array of the alias whole for each element.
+result is the same on every machine. 
 
 **Kept stricter.** What WSGD finds only when a message reaches it, or shows with a wrong value,
 is refused at load if it is known there: `q=0`, an unknown name, a constant outside its type.
@@ -137,8 +149,17 @@ message 1 and shows 256. The library gives 1 in both readings
 ([ADR 0006](0006-byte-order.md)). This belongs to the first exception. It was observed on
 2026-12-30. Project owner decision: D38.
 
+**Text equal to its no-statement value.** An expression sees the text received, as it sees the raw
+value of a number. WSGD gives it a fixed word of its own, which is not in the message: comparisons
+and lengths are then wrong. With `string(1){ns="A"} v_a` and the byte `41`, `v_a == "A"` is true
+in the library. The map holds `null`, as for a number. This belongs to the first exception.
+Project owner decision: D39.
+
+**Alias that names itself.** WSGD never ends with `alias A A;`. The library refuses, at load, any
+alias that leads back to itself. This belongs to the first exception.
+
 **Charsets.** WSGD compares the bytes of a description with those of a message. The library
 does the same as long as the charset of the description and the one of the strings are the
 same, which is the default. A caller who changes one should change the other.
 
-Project owner decision: D34.
+Project owner decisions: D34, D39.

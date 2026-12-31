@@ -175,7 +175,7 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one component | 111 of 111 |
 | Requirements with at least one planned test | 111 of 111 |
 | Requirements with an acceptance criterion | 111 of 111 |
-| Decisions linked to at least one requirement | 32 of 32 |
+| Decisions linked to at least one requirement | 33 of 33 |
 | Threats linked to at least one requirement | 29 of 29 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
@@ -275,13 +275,13 @@ cites a requirement.
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
 | QR-COM-001 | `WsgdComparisonTest` | Partial | Constructs of the later versions |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
-| QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
+| QR-REL-001 | `AcceptedFormsTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
 | QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |
 | QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz` | Full | - |
-| QR-SEC-002 | `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `LoopTest`, `MapValueTest`, `ObservedRulesTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Functions and internal frames |
+| QR-SEC-002 | `AcceptedFormsTest`, `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `LoopTest`, `MapValueTest`, `ObservedRulesTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Functions and internal frames |
 | QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
-| QR-SEC-004 | `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
+| QR-SEC-004 | `AcceptedFormsTest`, `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest`, `TransformationTest` | Full | - |
 | QR-SEC-006 | `ConditionTest`, `DecodingContractTest`, `ExpressionEvaluatorTest`, `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |
 | QR-SEC-007 | `ArchitectureTest` | Full | - |

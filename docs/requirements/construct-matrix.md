@@ -55,7 +55,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 | W-14 | `MSG_MAIN_TYPE` | Full | Partial | Cond | Must | Entry point: switch with parameter, struct, or header type. A choice that uses no field of the header, or several, cannot be encoded. As invertible as its content. AMB-14 |
 | W-15 | `MSG_FROM_MAIN_TYPE`, `MSG_TO_MAIN_TYPE` | Full | Partial | Cond | Should | As W-14. The caller gives the message direction. AMB-01 |
 | W-16 | `SUBFIELD`, with or without `from` | Skip | Skip | n/a | Won't | EXC-05. `INFO` at load |
-| W-17 | `GLOBAL_DATA_TYPE` and the `global.` prefix | Full | Full | n/a | Should | One instance per message (AMB-51). Variables only |
+| W-17 | `GLOBAL_DATA_TYPE` and the `global.` prefix | Full | Full | n/a | Should | One instance per message (AMB-51). Variables, and structures of variables (AMB-67) |
 | W-18 | `STATISTICS` | Skip | Skip | n/a | Won't | EXC-02 |
 | W-19 | `PROTO_TYPE_DEFINITIONS` | n/a | n/a | n/a | Must | Starts the type definitions, at the end of the file |
 | W-20 | `DEBUG` | Skip | Skip | n/a | Won't | EXC-02 |
@@ -94,10 +94,10 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 
 | ID | Construct | Decode | Encode | Invertible | Priority | Note |
 |---|---|---|---|---|---|---|
-| F-19 | `alias` | Full | Full | Yes | Must | Carries its specifications. AMB-07, AMB-09 |
-| F-20 | `enumN`, value `-` | Full | Full | Yes | Must | Unknown value: number in the map and a `WARNING`. AMB-57, AMB-58 |
+| F-19 | `alias` | Full | Full | Yes | Must | Carries its specifications. AMB-07, AMB-09, AMB-34, AMB-64 |
+| F-20 | `enumN`, value `-` | Full | Full | Yes | Must | Unknown value: number in the map and a `WARNING`. AMB-57, AMB-58, AMB-63, AMB-65 |
 | F-21 | `enumN ... as`, `enumN ... expand` | Full | Full | Yes | Should | AMB-57, AMB-58 |
-| F-22 | `bitfieldN` | Full | Full | Cond | Must | Byte order on the whole unit, then members from the lowest bits. Lossless if undeclared bits were 0 |
+| F-22 | `bitfieldN` | Full | Full | Cond | Must | Byte order on the whole unit, then members from the lowest bits. AMB-38, AMB-66. Lossless if undeclared bits were 0 |
 | F-23 | `struct`, named or inline | Full | Full | Cond | Must | As invertible as its content |
 | F-24 | `print (...)` clause of a struct | Skip | Skip | n/a | Won't | EXC-02 |
 | F-25 | Array of fixed size | Full | Full | Yes | Must | AMB-60 |
@@ -121,7 +121,7 @@ A `Won't` refers to an exclusion (`EXC-xx`) in section 4.
 
 | ID | Construct | Decode | Encode | Invertible | Priority | Note |
 |---|---|---|---|---|---|---|
-| F-36 | `include` | n/a | n/a | n/a | Must | Kept inside one root directory. Cycles are an error |
+| F-36 | `include` | n/a | n/a | n/a | Must | Kept inside one root directory. Cycles are an error. AMB-18 |
 | F-37 | `byte_order big_endian`, `little_endian` | Full | Full | Yes | Must | AMB-10 for the default, AMB-30 for the scope |
 | F-38 | `byte_order as_host` | Full | Full | Yes | Could | Result depends on the machine: `WARNING` |
 | F-39 | `var`, scalar or array | Full | Full | n/a | Must | In the decoded map; recomputed when encoding, never read from the map. AMB-47 to AMB-49 |

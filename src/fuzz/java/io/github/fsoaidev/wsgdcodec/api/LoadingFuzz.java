@@ -62,7 +62,9 @@ class LoadingFuzz {
             "continue;", "decoder A;", "decoder decoder_aes;", "save_position a;", "goto_position a;",
             "move_position_bits 1;", "check_eof_distance_bytes 1;", "byte_order little_endian;",
             "byte_order as_host;", "print \"a\";", "error \"a\";", "output ++;", "DEBUG", "getenv(\"a\")",
-            "include a.fdesc;", "include b;"
+            "include a.fdesc;", "include b;", "include ..\\b;", "include a\\..\\..\\b;", "include \\\\b\\c;",
+            "include C:\\b;", "print struct;", "print switch;", "1st 1", "0x1", "1e5", "case 1st :", "case A::1st :",
+            "A::1st", "alias B A;", "alias A[2]", "bool8 a;", "\"a\n b\"", "global.a.b"
     };
 
     /** Pieces of a protocol file. */
@@ -87,7 +89,8 @@ class LoadingFuzz {
         if (data.consumeInt(0, 7) == 0) {
             protocol = (data.consumeBoolean() ? SETTINGS : "") + text(data, PROTOCOL_PIECES, 20);
         }
-        String format = DEFINITIONS + text(data, FORMAT_PIECES, Integer.MAX_VALUE);
+        String format = (data.consumeInt(0, 255) == 0 ? aliases(data) : DEFINITIONS)
+                + text(data, FORMAT_PIECES, Integer.MAX_VALUE);
         try {
             WsgdCodec.load(source(protocol, format), "a.wsgd", CodecOptions.defaults()).protocol();
         } catch (DescriptionException e) {
@@ -96,6 +99,24 @@ class LoadingFuzz {
                 throw new AssertionError("control character in a message", e);
             }
         }
+    }
+
+    /**
+     * Writes a long chain of aliases, that the main type uses (TH-01, CWE-674).
+     *
+     * @param data bytes chosen by the fuzzer
+     * @return the definitions that complete the settings
+     */
+    private static String aliases(FuzzedDataProvider data) {
+        int count = data.consumeInt(1, 3_000);
+        boolean isReversed = data.consumeBoolean();
+        String end = data.pickValue(new String[] {"H", "uint8", "H[2]", "Q" + (count - 1), "Nowhere"});
+        StringBuilder text = new StringBuilder(isReversed ? "" : "struct H { uint8 k; }\n");
+        for (int line = 0; line < count; line++) {
+            int rank = isReversed ? count - 1 - line : line;
+            text.append("alias Q").append(rank).append(' ').append(rank == 0 ? end : "Q" + (rank - 1)).append(";\n");
+        }
+        return text + (isReversed ? "struct H { uint8 k; }\n" : "") + "struct M { H h; Q" + (count - 1) + " q; }\n";
     }
 
     /**
@@ -126,7 +147,13 @@ class LoadingFuzz {
         return name -> switch (name) {
             case "a.wsgd" -> new ByteArrayInputStream(protocol.getBytes(StandardCharsets.UTF_8));
             case "a.fdesc" -> new ByteArrayInputStream(format.getBytes(StandardCharsets.UTF_8));
-            default -> throw new IOException("no such file");
+            default -> {
+                // The library separates the folders with '/' only (AMB-18).
+                if (name.indexOf('\\') >= 0) {
+                    throw new AssertionError("a backslash reaches the source");
+                }
+                throw new IOException("no such file");
+            }
         };
     }
 }

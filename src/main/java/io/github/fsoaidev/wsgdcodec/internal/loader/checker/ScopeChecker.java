@@ -151,7 +151,7 @@ final class ScopeChecker {
             case TypeDefinition.Structure one -> plan(one.body());
             case TypeDefinition.Bitfield one -> plan(one.members());
             case TypeDefinition.Switch one -> planCases(one.cases());
-            case TypeDefinition.Alias one -> planType(one.target());
+            case TypeDefinition.Alias one -> tasks.push(() -> planType(one.target()));
             case TypeDefinition.Enumeration _ -> { }
         }
         holder = new Holder(name, outside);

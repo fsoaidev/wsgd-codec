@@ -92,7 +92,6 @@ assemblies;F-13_nan;F-13;01 00 00 c0 7f 63;v_a nan, v_next 99
 assemblies;F-13_passed_to_a_function;F-13;01 05 63;v_a no statement (5), v_r no statement (5), v_next 99
 assemblies;F-13_returned_by_a_function;F-13;01 05 63;v_a no statement (5), v_r no statement (5), v_next 99
 assemblies;F-13_struct_member_all;F-13;01 05 63;v_x no statement (5), v_r no statement (5), v_next 99
-assemblies;F-13_text_in_a_condition;F-13;01 41 05 63;v_a no statement (A), v_next 5, then another message
 assemblies;F-13_text_longer;F-13;01 41 42 63;v_a AB, v_next 99
 assemblies;F-13_then_condition;F-13;01 04 05 63;v_a no statement (4), v_in 5, v_next 99
 assemblies;F-13_two_values;F-13;01 04 05 63;refused at load
@@ -155,13 +154,11 @@ assemblies;F-17_on_integer_decimal_bound;F-17;01 02 03 63;v_a 2, v_b 3 invalid, 
 assemblies;F-17_same_twice_in_a_brace;F-17;01 05 63;refused at load
 assemblies;F-17_text_bound;F-17;01 05 63;rest not read
 assemblies;F-17_three_ranges;F-17;01 05 06 09 63;v_a 5, v_b 6 invalid, v_c 9 invalid, v_next 99
-assemblies;F-19_before_its_type;F-19;01 05 63;v_x 5, v_next 99
 assemblies;F-19_name_of_a_basic_type;F-19;01 05 63;v_a 25349, error
 assemblies;F-19_of_a_sized_text;F-19;01 41 42 63;v_a AB, v_next 99
 assemblies;F-19_of_a_switch;F-19;01 01 05 63;v_k 1, v_c 5, v_next 99
 assemblies;F-19_of_a_switch_with_its_parameter;F-19;01 01 05 63;v_k 1, v_c 5, v_next 99
 assemblies;F-19_of_an_open_array_type;F-19;01 02 01 02 03 04 63;v_n 2, v_a[0][0] 1, v_a[1][0] 2, v_a[0][1] 3, v_a[1][1] 4, v_next 99
-assemblies;F-19_of_itself;F-19;01 05 63;never ends
 assemblies;F-19_same_name_twice;F-19;01 05 63;refused at load
 assemblies;F-19_size_given_later;F-19;01 41 42 43 63;v_a ABC, v_next 99
 assemblies;F-19_size_replaced;F-19;01 41 42 43 63;refused at load
@@ -180,13 +177,10 @@ assemblies;F-20_expression_value;F-20;01 04 63;v_a 4 invalid, v_next 99
 assemblies;F-20_hidden;F-20;01 01 63;v_r rain (1), v_next 99
 assemblies;F-20_in_an_order_big;F-20;01 00 01 63;v_a one (1), v_next 99
 assemblies;F-20_member_named_as_a_keyword;F-20;01 01 63;v_a struct (1), v_r struct (1), v_next 99
-assemblies;F-20_member_with_a_digit_first;F-20;01 01 63;v_a 1st (1), v_next 99
 assemblies;F-20_other_enum_value;F-20;01 01 63;refused at load
 assemblies;F-22_alias_member;F-22;01 21 63;v_low 2 (1), v_high 4 (2), v_next 99
-assemblies;F-22_bool8_member;F-22;01 01 02 63;v_1 true (1), v_2 2, v_next 99
 assemblies;F-22_byte_order_command_before;F-22;01 12 34 63;v_low 4, v_high 291, v_next 99
 assemblies;F-22_empty;F-22;01 21 63;v_next 99
-assemblies;F-22_enum_signed_member;F-22;01 f1 63;v_low one (1), v_high 15 invalid, v_next 99
 assemblies;F-22_hidden_member;F-22;01 21 63;v_high 2, v_r 1, v_next 99
 assemblies;F-22_inline_unnamed;F-22;01 21 63;tshark crashes
 assemblies;F-22_loop_inside;F-22;01 21 63;refused at load
@@ -263,7 +257,6 @@ assemblies;F-28_array_in_a_case;F-28;01 01 05 06 63;v_k 1, v_c[0] 5, v_c[1] 6, v
 assemblies;F-28_array_of_switches;F-28;01 01 05 06 63;v_k 1, v_c 5, v_c 6, v_next 99
 assemblies;F-28_case_of_another_enum;F-28;01 01 05 63;v_k rain (1), v_c 5, v_next 99
 assemblies;F-28_default_empty;F-28;01 02 63;v_k 2, v_next 99
-assemblies;F-28_default_twice;F-28;01 02 05 63;v_k 2, v_c 5, v_next 99
 assemblies;F-28_empty;F-28;01 01 63;refused at load
 assemblies;F-28_expression_case_without_parentheses;F-28;01 01 05 63;refused at load
 assemblies;F-28_expression_cases_error;F-28;01 01 05 63;v_n 1, rest not read
@@ -312,7 +305,6 @@ assemblies;F-34_size_decimal;F-34;01 04 0a 0b 05;v_n 4, rest not read
 assemblies;F-34_size_no_statement;F-34;01 02 0a 0b 05;v_n no statement (2), v_x 10, v_x 11, v_next 5
 assemblies;F-34_size_set_in_the_loop;F-34;01 03 0a 0b 0c 05;v_n 3, v_x 10, v_x 11, v_x 12, v_next 5
 assemblies;F-34_variable_after;F-34;01 0a 0b 63;v_x 10, v_x 11, v_r 11, v_next 99
-assemblies;F-36_backslash;F-36;01 05;v_x 5
 assemblies;F-36_blanks_in_the_line;F-36;01 05;v_x 5
 assemblies;F-36_empty_file;F-36;01 05;v_a 5
 assemblies;F-36_letter_case;F-36;01 05;v_x 5
@@ -357,7 +349,6 @@ assemblies;F-41_enum_value;F-41;01 63;v_r 1, v_next 99
 assemblies;F-41_expression;F-41;01 63;v_r 7, v_next 99
 assemblies;F-41_float32;F-41;01 63;v_r 0.1, v_s 1, v_next 99
 assemblies;F-41_inside_a_struct;F-41;01 63;refused at load
-assemblies;F-41_same_name_as_an_enum_member;F-41;01 63;v_r a (1), v_next 99
 assemblies;F-41_text_expression;F-41;01 63;v_r xy, v_next 99
 assemblies;F-41_three_parts;F-41;01 63;v_r 3, v_next 99
 assemblies;F-41_used_before;F-41;01 63;refused at load
@@ -938,10 +929,8 @@ assemblies;F-60_print_field;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_print_help;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_print_output;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_print_several;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
-assemblies;F-60_print_switch;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_print_syntax;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_print_text;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
-assemblies;F-60_print_type;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_print_unknown;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_print_wrong_format;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;F-60_warning_format;F-60;01 05 06 63;v_a 5, warning, v_b 6, v_next 99
@@ -1137,7 +1126,6 @@ assemblies;P-open_struct;Types in places;01 07 02 0a 0b 0a 0b;size 7, v_n 2, v_x
 assemblies;P-open_uint24;Types in places;01 09 02 01 02 03 01 02 03;size 9, v_n 2, v_a[0] 197121, v_a[1] 197121
 assemblies;P-open_uint48;Types in places;01 0f 02 01 02 03 04 05 06 01 02 03 04 05 06;size 15, v_n 2, v_a[0] 6618611909121, v_a[1] 6618611909121
 assemblies;P-open_uint8;Types in places;01 05 02 0a 0a;size 5, v_n 2, v_a[0] 10, v_a[1] 10
-assemblies;P-two_arrays_alias;Types in places;01 0a 0a 0a 0a 63;v_a[0][0] 20 (10), v_a[1][0] 20 (10), v_a[0][1] 20 (10), v_a[1][1] 20 (10), v_next 99
 assemblies;P-two_arrays_bitfield;Types in places;01 21 21 21 21 63;v_low 1, v_high 2, v_low 1, v_high 2, v_low 1, v_high 2, v_low 1, v_high 2, v_next 99
 assemblies;P-two_arrays_bool8;Types in places;01 01 01 01 01 63;v_a[0][0] true (1), v_a[1][0] true (1), v_a[0][1] true (1), v_a[1][1] true (1), v_next 99
 assemblies;P-two_arrays_char;Types in places;01 41 41 41 41 63;v_a[0][0] 65, v_a[1][0] 65, v_a[0][1] 65, v_a[1][1] 65, v_next 99
@@ -1273,7 +1261,6 @@ assemblies;T-statement_on_several_lines;Text of the files;01 05 63;v_a 5, v_next
 assemblies;T-struct_without_semicolon_inline;Text of the files;01 05 06 63;refused at load
 assemblies;T-tabs;Text of the files;01 05 06 63;v_a 5, v_b 6, v_next 99
 assemblies;T-text_not_closed;Text of the files;01 05 63;refused at load
-assemblies;T-text_on_two_lines;Text of the files;01 63;v_r a   b, v_next 99
 assemblies;T-type_after_use_in_a_struct;Text of the files;01 05 63;refused at load
 assemblies;T-type_and_function_same_name;Text of the files;01 05 63;refused at load
 assemblies;T-type_defined_twice;Text of the files;01 05 63;refused at load
@@ -1361,7 +1348,6 @@ assemblies;W-17_first_value;W-17;01;v_r 5
 assemblies;W-17_from_a_function;W-17;01;v_r 7
 assemblies;W-17_in_a_size;W-17;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_b 12
 assemblies;W-17_kept_between_messages;W-17;01 02 01 02;size 2, v_r 6, then another message
-assemblies;W-17_nested;W-17;01;v_r 4
 assemblies;W-17_quantum;W-17;01;v_r 10
 assemblies;W-17_same_name_as_a_field;W-17;01 02;count 2, v_r 25
 assemblies;W-17_text;W-17;01;v_r ab

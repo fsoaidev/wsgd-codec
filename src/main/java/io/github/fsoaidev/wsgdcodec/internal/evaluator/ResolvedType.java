@@ -31,13 +31,15 @@ import java.util.stream.Stream;
  * @param definition the type of the description; never an alias
  * @param argument size, or value given to a switch
  * @param specifications specifications of the field and of its aliases
+ * @param isMember true for a member of a bitfield, where an enum has no sign (AMB-38)
  */
 public record ResolvedType(
         String name,
         Optional<BasicType> basic,
         Optional<TypeDefinition> definition,
         Optional<Extent> argument,
-        Specifications specifications) {
+        Specifications specifications,
+        boolean isMember) {
 
     /** Basic type of the texts that also end with the line. */
     private static final String LINE_TYPE = "string_nl";
@@ -55,7 +57,7 @@ public record ResolvedType(
      * @return the type
      */
     public static ResolvedType of(String name, Optional<BasicType> basic, Optional<TypeDefinition> definition) {
-        return new ResolvedType(name, basic, definition, Optional.empty(), NONE);
+        return new ResolvedType(name, basic, definition, Optional.empty(), NONE, false);
     }
 
     /**
@@ -115,6 +117,15 @@ public record ResolvedType(
                 added.floatExpression().or(specifications::floatExpression),
                 Stream.concat(specifications.bounds().stream(), added.bounds().stream()).toList(),
                 added.byteOrder().or(specifications::byteOrder),
-                added.decoder().or(specifications::decoder)));
+                added.decoder().or(specifications::decoder)), isMember);
+    }
+
+    /**
+     * Gives this type to a member of a bitfield.
+     *
+     * @return the new type
+     */
+    ResolvedType asMember() {
+        return new ResolvedType(name, basic, definition, argument, specifications, true);
     }
 }

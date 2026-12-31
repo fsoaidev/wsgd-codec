@@ -80,7 +80,9 @@ public final class ConstantCalculator {
         this.diagnostics = diagnostics;
         PlainValues members = new PlainValues(types, enums);
         this.evaluator = new ExpressionEvaluator(
-                name -> Optional.ofNullable(constants.get(name)).or(() -> members.member(name)),
+                // If a member and a constant have the same name, it stands for the member (AMB-65).
+                name -> members.member(name)
+                        .or(() -> Optional.ofNullable(constants.get(name))),
                 (_, _) -> {
                     throw new IllegalStateException("this expression uses a field");
                 },

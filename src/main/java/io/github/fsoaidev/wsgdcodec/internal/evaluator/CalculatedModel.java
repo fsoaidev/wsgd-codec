@@ -134,7 +134,7 @@ record CalculatedModel(ConstantCalculator calculator) {
     private FieldType.Named named(FieldType.Named type) {
         check(type.argument().stream().toList());
         return new FieldType.Named(type.name(), type.argument(),
-                calculator.specifications(type), type.dimensions(), type.order());
+                calculator.specifications(type), type.dimensions());
     }
 
     /**

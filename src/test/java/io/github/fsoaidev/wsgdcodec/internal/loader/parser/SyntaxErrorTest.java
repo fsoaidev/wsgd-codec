@@ -111,7 +111,7 @@ class SyntaxErrorTest {
         "struct A { set a = (b + @); }",
         "struct A { set a = b ? c @; }",
         "struct A { set a = @\"open; }\n",
-        "struct A { set a = 12@ab; }",
+        "struct A { set a = @12ab; }",
         "struct A { set a = \u00a7; }",
         "struct A { byte_order @middle_endian; }",
         "struct A { output +@; }",

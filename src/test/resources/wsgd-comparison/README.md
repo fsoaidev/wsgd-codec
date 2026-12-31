@@ -15,7 +15,7 @@ None comes from WSGD (see ADR 0007).
 |---|---|
 | `cases.csv` | One row per case: message, result wanted from the library, result observed in WSGD, and decision |
 | `pending.csv` | One row per case that needs a construct of a later version, with the result observed in WSGD |
-| `observed.csv` | One row per case that is not compared yet, with the result observed in WSGD. No test reads it |
+| `observed.csv` | One row per case that is not compared yet, with the result observed in WSGD. The tests only check its names |
 | `calculations/` | Expressions (ADR 0028) |
 | `language/` | The points that the documentation leaves open |
 | `specifications/` | Specifications between braces, on each kind of type |

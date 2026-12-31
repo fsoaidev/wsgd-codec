@@ -248,7 +248,8 @@ final class LengthSolver {
         BasicType basic = field.header().type().basic().orElse(null);
         try {
             if (field.header().type().definition().orElse(null) instanceof TypeDefinition.Enumeration enumeration) {
-                candidates.add(description.enums().encode(enumeration, length).bits());
+                candidates.add(description.enums()
+                        .encode(enumeration, field.header().type().isMember(), length).bits());
             } else if (basic.isNumber()) {
                 candidates.add(NumberEncoder.bits(basic, NumberEncoder.rawValue(basic, length,
                         PlainValues.number(specifications.quantum(), 1L),

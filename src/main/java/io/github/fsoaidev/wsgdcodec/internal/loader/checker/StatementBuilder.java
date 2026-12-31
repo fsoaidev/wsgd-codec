@@ -54,7 +54,6 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Statement;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -397,7 +396,6 @@ final class StatementBuilder {
      * @return the cases that a value can choose
      */
     List<Statement.Case> valueCases(List<ValueCaseContext> cases, Optional<String> enumName, Holder holder) {
-        checkOneDefault(cases.stream().map(ValueCaseContext::DEFAULT).toList());
         List<Statement.Case> built = new ArrayList<>();
         for (ValueCaseContext one : cases) {
             built.add(new Statement.Case(
@@ -409,7 +407,7 @@ final class StatementBuilder {
 
     /**
      * Leaves out the cases that follow {@code default}. They are tried in the order of the text, and {@code default}
-     * suits any value (AMB-56).
+     * suits any value (AMB-56), so a second one is never chosen either.
      *
      * @param built the cases
      * @param syntax the same, in the text
@@ -434,26 +432,12 @@ final class StatementBuilder {
      * @return the cases that can be chosen
      */
     List<Statement.Case> conditionCases(List<ConditionCaseContext> cases, Holder holder) {
-        checkOneDefault(cases.stream().map(ConditionCaseContext::DEFAULT).toList());
         List<Statement.Case> built = new ArrayList<>();
         for (ConditionCaseContext one : cases) {
             built.add(new Statement.Case(
                     Optional.ofNullable(one.expression()).map(expressions::build), build(one.statement(), holder)));
         }
         return reachable(built, cases);
-    }
-
-    /**
-     * Refuses a second {@code default}.
-     *
-     * @param words the word of each case, or {@code null} if the case has a value
-     */
-    private void checkOneDefault(List<TerminalNode> words) {
-        List<TerminalNode> defaults = words.stream().filter(Objects::nonNull).toList();
-        if (defaults.size() > 1) {
-            throw Problems.invalid("a switch has one 'default' at most",
-                    expressions.locate(defaults.get(1).getSymbol()));
-        }
     }
 
     /**

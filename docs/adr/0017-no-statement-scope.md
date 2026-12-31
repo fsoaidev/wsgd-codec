@@ -75,7 +75,7 @@ Verified by the tests of FR-DEC-007, FR-DEC-025, FR-DSC-010.
   that complete the field. `ns=""` has no effect.
 - **Aliases** pass their value on. If the field sets its own, that one wins.
 - **Arrays**: each element is compared.
-- **Expressions** that use such a field see its raw value. A variable that only copies it is
+- **Expressions** that use such a field see its raw value, or the text received (D39). A variable that only copies it is
   also `null` (AMB-16).
 - **Encoding** writes the value for `null`. If the field cannot hold it, the default value is
   written ([ADR 0016](0016-default-value-zero.md)).

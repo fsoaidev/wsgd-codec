@@ -4,6 +4,32 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 [Semantic Versioning](https://semver.org/). Before 1.0.0, the API may change
 from one minor version to the next.
 
+## [Unreleased]
+
+### Added
+
+- `print struct;` and `print switch;`, without effect, as the other forms of `print`.
+- Forms that WSGD accepts: names of enum members that start with a digit, an alias before the type
+  that it names, `bool8` in a bitfield, a backslash in the path of an `include`, a text on several
+  lines, a structure of variables in the global data. A second `default` in a switch is accepted,
+  and never chosen.
+
+### Changed
+
+**Incompatible changes**, to do as WSGD:
+
+- In an array whose type is an alias of an array, the indexes of the alias come first in the key, and
+  change the fastest. With `alias Pair uint8[2]`, the second value of a field `Pair[3]` has the
+  index `[1][0]`, no longer `[0][1]`.
+- In a bitfield, an enum is read without a sign: a negative member is never found there.
+- If an enum member and a constant have the same full name, it now stands for the member.
+
+### Fixed
+
+- A long chain of aliases, more than a thousand of them, exhausted the stack when the description was
+  loaded: `WsgdCodec.load` failed with a `StackOverflowError`. Version 0.4.0 has this fault. A chain of
+  any length is now accepted.
+
 ## [0.4.0] - 2026-12-31
 
 This version handles expressions, variables, conditions and loops, in both directions, and
@@ -53,7 +79,8 @@ again, but must give the key `@id` to encode, and some descriptions give other v
   Without `@id` the code is `IDENTIFIER_REQUIRED`, also if this other key holds another
   identifier.
 - When decoding, the map starts with `@id`, and still has the key of the field. A decoded map
-  can be encoded as it is, except if the identifier is equal to its no-statement value.
+  can be encoded as it is, except if the identifier, or the size of a loop, is equal to its
+  no-statement value, or if a value is out of its range.
 - A message whose content is chosen by several fields of the header, or by none, is decoded
   without `@id`, and cannot be encoded.
 
@@ -234,6 +261,7 @@ There is no usable code yet.
 
 - Requirements, architecture, decision records, threat model and public API.
 
+[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.4.0...HEAD
 [0.4.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.1.0...0.2.0

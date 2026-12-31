@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-31
 decision-makers: fsoaidev
 ---
@@ -106,4 +106,4 @@ An expression that uses another field takes the value written for it. If this fi
 not settled yet, [ADR 0033](0033-sizes-from-the-content.md) applies: the map must give it. If a
 length has a transformation, its candidates go through both expressions.
 
-Proposal of the engineering for version 0.5.0.
+Project owner decision, on 2026-12-31.

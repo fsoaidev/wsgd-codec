@@ -1,0 +1,15 @@
+# Message: 01 05
+include ONE.fdesc;
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  Part v_p;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

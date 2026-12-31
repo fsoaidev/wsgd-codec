@@ -1,0 +1,19 @@
+# Message: 01 05 63
+
+struct Header { uint8 kind; }
+
+function void own (in frame target, in uint32 wanted) { uint8 v_one; call frame_append_data (target, 300); }
+
+struct Content
+{
+  Header v_header;
+  decoder own;
+  uint8 v_a;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,23 @@
+# Message: 01 21 0a 0b 0c 05
+
+struct Header { uint8 kind; }
+
+bitfield8 Sizes
+{
+  uint4 v_low;
+  uint4 v_high;
+}
+
+struct Content
+{
+  Header v_header;
+  Sizes v_s;
+  uint8[v_low] v_a;
+  uint8[v_high] v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

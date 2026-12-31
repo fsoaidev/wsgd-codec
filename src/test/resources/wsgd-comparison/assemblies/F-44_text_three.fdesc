@@ -1,0 +1,22 @@
+# Message: 01 05 41 00 00 20 40 01 01 63
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 snow 2 }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+  string(1) v_t;
+  float32 v_f;
+  Weather v_w;
+  bool8 v_b;
+  var string v_r = "a" + "b" + "c";
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

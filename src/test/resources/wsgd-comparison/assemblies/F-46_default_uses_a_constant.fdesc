@@ -1,0 +1,18 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+const int64 K::two = 2;
+function int64 f (in int64 a = K::two) { return a; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_r = f();
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,22 @@
+# Message: 01 02 00 00 20 40 63
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 snow 2 }
+struct Part { uint8 v_x; uint8 v_y; }
+bitfield8 Bits { uint4 v_low; uint4 v_high; }
+switch Pick { case 2 : uint16 v_two; default : uint8 v_other; }
+alias Twice uint8{q=2};
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  switch (v_n) { case 2 : float32 v_a; default : spare v_s; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

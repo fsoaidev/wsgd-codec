@@ -1,0 +1,18 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Inner { var int64 count = 5; }
+struct Globals { Inner v_in; }
+
+struct Content
+{
+  Header v_header;
+  set global.v_in.count = 4;
+  var int64 v_r = global.v_in.count;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

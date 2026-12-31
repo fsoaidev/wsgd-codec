@@ -1,0 +1,17 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+const int64 K::a = 6;
+struct Globals { var int64 count = K::a; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_r = global.count;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,12 @@
+# Message: 02 05
+
+struct Header { uint8{tei=this - 1} kind; }
+
+struct One { Header v_header; uint8 v_one; }
+struct Two { Header v_header; uint8 v_two; }
+
+switch Message
+{
+  case 1 : One "";
+  case 2 : Two "";
+}

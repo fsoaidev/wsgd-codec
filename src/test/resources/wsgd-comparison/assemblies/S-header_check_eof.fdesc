@@ -1,0 +1,16 @@
+# Message: 01 01  01 00 63
+
+function void noted (in int64 a) { var int64 v_noted = a; }
+struct Header { uint8 kind; uint8 v_k; check_eof_distance_bytes 1; }
+
+struct Content
+{
+  Header v_header;
+  uint16 v_w16;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,17 @@
+# Message: 01 01 02 03 04 05 06 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8[2][3] v_l;
+  var int64 v_r = v_l[1][2] * 100 + v_l[0][1];
+  var int64 v_s = v_l[1][0];
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

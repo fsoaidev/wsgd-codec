@@ -1,0 +1,21 @@
+# Message: 01 01 07 08 63
+
+struct Header { uint8 kind; }
+
+struct Part { uint8 v_x; uint8 v_y; }
+struct Outer { Part v_p; uint8 v_x; }
+switch Pick { case 1 : Part ""; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  Pick(v_k) v_s;
+  var int64 v_t = v_s.v_x;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

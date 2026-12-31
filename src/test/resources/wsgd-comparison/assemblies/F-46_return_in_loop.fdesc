@@ -1,0 +1,17 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+function int64 f (in int64 n) { var int64 i = 0; while (i < n) { set i = i + 1; if (i == 4) { return i * 100; } } return 1; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_r = f(10);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

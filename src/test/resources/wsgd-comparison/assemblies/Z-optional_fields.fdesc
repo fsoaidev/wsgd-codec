@@ -1,0 +1,20 @@
+# Message: 01 03 05 06 00 07 63
+
+struct Header { uint8 kind; }
+
+bitfield8 Flags { bool1 v_has_a; bool1 v_has_b; uint6 v_unused; }
+
+struct Content
+{
+  Header v_header;
+  Flags v_f;
+  if (v_has_a) { uint8 v_a; }
+  if (v_has_b) { uint16 v_b; }
+  if (v_has_a && v_has_b) { uint8 v_both; }
+  uint8 v_end;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

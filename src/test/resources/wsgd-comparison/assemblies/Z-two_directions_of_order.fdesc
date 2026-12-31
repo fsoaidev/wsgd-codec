@@ -1,0 +1,18 @@
+# Message: 01 01 00 02 00 03
+
+struct Header { uint8 kind; uint8 v_mark; }
+
+struct Part { uint16 v_x; }
+
+struct Content
+{
+  Header v_header;
+  if (v_mark == 1) { byte_order big_endian; }
+  uint16 v_a;
+  Part v_p;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

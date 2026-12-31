@@ -1,0 +1,17 @@
+# Message: 01 5a 58
+
+struct Header { uint8 kind; }
+
+bitfield16 B { uint5 v_da; uint4 v_mo; uint7 v_y; }
+
+struct Content
+{
+  Header v_header;
+  B v_d;
+  var string v_r = print("%04d-%02d-%02d", v_y + 1980, v_mo, v_da);
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

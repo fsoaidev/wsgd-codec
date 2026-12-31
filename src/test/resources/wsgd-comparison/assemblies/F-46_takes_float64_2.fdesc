@@ -1,0 +1,18 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 snow 2 }
+function string f (in float64 a) { return to_string(a); }
+
+struct Content
+{
+  Header v_header;
+  var string v_r = f(2);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

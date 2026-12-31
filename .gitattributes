@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 *.jar binary
 *.pcap binary
+# These cases are about the line ends and the marks of a file: kept to the byte.
+src/test/resources/wsgd-comparison/assemblies/T-*.fdesc -text

@@ -1,0 +1,20 @@
+# Message: 01 12 34 00 01 40 20 00 00 63
+
+struct Header { uint8 kind; }
+
+bitfield16 B { uint4 v_low; uint12 v_high; }
+enum16 E { one 1 }
+
+struct Content
+{
+  Header v_header;
+  B{byte_order=big_endian} v_b;
+  E{byte_order=big_endian} v_e;
+  float32{byte_order=big_endian} v_f;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

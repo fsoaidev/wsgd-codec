@@ -1,0 +1,16 @@
+# Message: 01 0a 0b 05 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  subproto(0){dissector=data} v_a;
+  uint8 v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

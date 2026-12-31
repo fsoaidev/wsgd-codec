@@ -1,0 +1,31 @@
+# Message: 01 01 0a 0b 0c 0d 0e 21 00 01 00 02 63
+
+struct Header { uint8 kind; }
+
+function void noted (in int64 a) { var int64 v_noted = a; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  loop_size_bytes (8) {
+  var uint8 v_r = 7;
+  hide uint8 v_h;
+  uint8 v_1;
+  set v_r = v_1 + 1;
+  if (v_r == 12) { uint8 v_2; }
+  switch (v_1) { case 11 : uint8 v_3; }
+  struct { uint8 v_4; } v_t;
+  bitfield8 { uint4 v_l; uint4 v_m; } v_b;
+  call noted (v_r);
+  byte_order big_endian;
+  uint16 v_5;
+  break; }
+  uint16 v_w16;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

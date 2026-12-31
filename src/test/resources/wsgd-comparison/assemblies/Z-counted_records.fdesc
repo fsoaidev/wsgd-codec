@@ -1,0 +1,18 @@
+# Message: 01 02 41 00 01 0a 42 43 00 02 0b 0c 63
+
+struct Header { uint8 kind; }
+
+struct Record { string v_name; uint8 v_n; uint8[v_n] v_val; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_count;
+  Record[v_count] v_rec;
+  uint8 v_end;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

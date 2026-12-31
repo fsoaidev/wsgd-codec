@@ -1,0 +1,17 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Globals { var string name = "a"; }
+
+struct Content
+{
+  Header v_header;
+  set global.name = global.name + "b";
+  var string v_r = global.name;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

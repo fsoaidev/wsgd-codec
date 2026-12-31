@@ -334,6 +334,7 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `NO_MATCHING_CASE` | `WARNING` | No case of a switch matches, and there is no default | AMB-15 |
 | `REMAINING_BYTES` | `WARNING` | Bytes remain at the end of the message, after its content | FR-DEC-021 |
 | `LOOP_SIZE_EXCEEDED` | `WARNING` | The last iteration of a loop went past the size of this loop, or this size is negative: the loop is skipped | FR-DEC-014, AMB-50 |
+| `INVALID_SIZE` | `WARNING` | A size is negative or is not an integer: the field is skipped | FR-DEC-028 |
 | `HEADER_LENGTH_MISMATCH` | `WARNING` | The header does not have the stated length | FR-DEC-024 |
 | `LENGTH_REPLACED` | `WARNING` | A length in the map was wrong and was computed | FR-ENC-004 |
 | `UNUSED_KEY` | `WARNING` | A key matches no field of the message | FR-ENC-012 |

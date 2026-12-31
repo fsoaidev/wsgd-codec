@@ -112,8 +112,7 @@ class MatrixLoadingTest {
                     MSG_ID_FIELD_NAME kind
                     MSG_MAIN_TYPE Body
                     MSG_TOTAL_LENGTH (size & 0xf) * 4 + 6
-                    """)
-                    .later(1),
+                    """),
             new Row("W-10")
                     .settings("""
                     MSG_HEADER_TYPE Header
@@ -197,13 +196,10 @@ class MatrixLoadingTest {
             new Row("F-05").content("uint1 a; uint32 b; uint40 c; uint48 d;"),
             new Row("F-06").content("float32 warmth; float64 exact;"),
             new Row("F-07").content("string label;"),
-            new Row("F-08").content("string(16) label; string(count - 1) rest;")
-                    .later(1),
+            new Row("F-08").content("string(16) label; string(count - 1) rest;"),
             new Row("F-09").content("string_nl line; string_nl(80) short_line;"),
-            new Row("F-10").content("raw(4) blob; raw(count) more;")
-                    .later(1),
-            new Row("F-11").content("raw(*) tail;")
-                    .later(1),
+            new Row("F-10").content("raw(4) blob; raw(count) more;"),
+            new Row("F-11").content("raw(*) tail;"),
             new Row("F-12").content("padding_bits fill;"),
             new Row("F-13")
                     .definitions("const uint8 Limits::none = 255;")
@@ -248,10 +244,8 @@ class MatrixLoadingTest {
                     .content("struct print (\"%d\", a) { int8 a; } s;")
                     .expect(IGNORED_CONSTRUCT, 2),
             new Row("F-25").content("uint8[3] triple; Point[2] corners; uint8[2][3] table; uint8[0] none;"),
-            new Row("F-26").content("uint8[count] a; uint8[count - 12] b; uint8[count < 36 ? 0 : 16] c;")
-                    .later(3),
-            new Row("F-27").content("uint8[*] a; uint8[+] b; Point[ + ] c;")
-                    .later(3),
+            new Row("F-26").content("uint8[count] a; uint8[count - 12] b; uint8[count < 36 ? 0 : 16] c;"),
+            new Row("F-27").content("uint8[*] a; uint8[+] b; Point[ + ] c;"),
             new Row("F-28")
                     .definitions("""
                     struct Outside { Weather sky; }
@@ -310,7 +304,7 @@ class MatrixLoadingTest {
                     const string Station::name = string.replace_all("a-b", "-", " ");
                     """)
                     .content("uint8[Station::count] a;")
-                    .later(2),
+                    .later(1),
             new Row("F-42")
                     .content("var string s = system::os; if (system::bits == 64) { } set s = system::osbits;")
                     .expect(MACHINE_DEPENDENT, 3)
@@ -397,8 +391,7 @@ class MatrixLoadingTest {
             new Row("F-64").content("if (pinfo.fd.num > 1) { }").expect(UNSUPPORTED_CONSTRUCT, 1),
             new Row("F-65")
                     .content("subproto(4) a; insproto(count) b; subproto(8){dissector=eth_no-fcs.v2} c;")
-                    .expect(IGNORED_CONSTRUCT, 1)
-                    .later(1));
+                    .expect(IGNORED_CONSTRUCT, 1));
 
     /**
      * Description of one row.

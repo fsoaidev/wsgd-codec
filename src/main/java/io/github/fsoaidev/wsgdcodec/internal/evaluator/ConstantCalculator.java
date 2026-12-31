@@ -177,6 +177,16 @@ public final class ConstantCalculator {
     }
 
     /**
+     * Tells whether a type is a basic one, once its aliases are followed.
+     *
+     * @param type its name
+     * @return true if it is
+     */
+    boolean isBasic(String type) {
+        return types.find(type).basic().isPresent();
+    }
+
+    /**
      * Calculates and checks the specifications of a type.
      *
      * @param type the type that has them

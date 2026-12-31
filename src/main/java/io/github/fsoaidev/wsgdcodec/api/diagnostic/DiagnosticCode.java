@@ -73,6 +73,9 @@ public enum DiagnosticCode {
     /** The last iteration of a loop went past the size of this loop, or this size is negative: the loop is skipped. */
     LOOP_SIZE_EXCEEDED(DiagnosticLevel.WARNING),
 
+    /** A size is negative or is not an integer: the field is skipped. */
+    INVALID_SIZE(DiagnosticLevel.WARNING),
+
     /** The header does not have the stated length. */
     HEADER_LENGTH_MISMATCH(DiagnosticLevel.WARNING),
 

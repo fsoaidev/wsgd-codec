@@ -15,6 +15,8 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
+import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import io.github.fsoaidev.wsgdcodec.internal.model.FieldType;
@@ -46,7 +48,7 @@ record CalculatedModel(ConstantCalculator calculator) {
      * @return the copy
      */
     MessageLayout layout(MessageLayout layout) {
-        // A fault is refused, but the length is read as a sum, in the form that the loader has checked.
+        // A fault is refused, but the encoder reads the length as a sum, in the form of the text.
         layout.totalLength().ifPresent(calculator::value);
         return new MessageLayout(layout.headerType(), layout.identifier(), layout.totalLength(),
                 layout.headerLength(), layout.trailerLength(), mainType(layout.fromSide()), mainType(layout.toSide()),
@@ -116,12 +118,12 @@ record CalculatedModel(ConstantCalculator calculator) {
      * @return the copy
      */
     private FieldType type(FieldType type) {
-        check(type.dimensions());
         return switch (type) {
             case FieldType.Named one -> named(one);
-            case FieldType.InlineStruct one -> new FieldType.InlineStruct(statements(one.body()), one.dimensions());
+            case FieldType.InlineStruct one ->
+                    new FieldType.InlineStruct(statements(one.body()), sizes(one.dimensions()));
             case FieldType.InlineBitfield one ->
-                    new FieldType.InlineBitfield(one.bits(), statements(one.members()), one.dimensions());
+                    new FieldType.InlineBitfield(one.bits(), statements(one.members()), sizes(one.dimensions()));
         };
     }
 
@@ -132,21 +134,42 @@ record CalculatedModel(ConstantCalculator calculator) {
      * @return the copy
      */
     private FieldType.Named named(FieldType.Named type) {
-        check(type.argument().stream().toList());
-        return new FieldType.Named(type.name(), type.argument(),
-                calculator.specifications(type), type.dimensions());
+        // The argument of a switch is a value.
+        Optional<Extent> argument = calculator.isBasic(type.name()) ? type.argument().map(this::size)
+                : type.argument().map(one -> new Extent(one.kind(), one.value().map(calculator::value)));
+        FieldType.Named sized = new FieldType.Named(type.name(), argument, type.specifications(),
+                sizes(type.dimensions()));
+        return new FieldType.Named(type.name(), argument, calculator.specifications(sized), sized.dimensions());
     }
 
     /**
-     * Refuses the faults of the sizes. A size that must be calculated comes with a later version, so it stays as it
-     * is.
+     * Copies the dimensions of an array.
      *
-     * @param extents the sizes
+     * @param extents the dimensions
+     * @return the copies
      */
-    private void check(List<Extent> extents) {
-        for (Extent extent : extents) {
-            extent.value().ifPresent(calculator::value);
+    private List<Extent> sizes(List<Extent> extents) {
+        return extents.stream().map(this::size).toList();
+    }
+
+    /**
+     * Copies a size, and refuses a constant one that no message could make valid (FR-DEC-028).
+     *
+     * @param extent the size
+     * @return the copy
+     */
+    private Extent size(Extent extent) {
+        if (extent.value().isEmpty()) {
+            return extent;
         }
+        Expression size = calculator.value(extent.value().get());
+        boolean isWrong = size instanceof Expression.FloatValue || size instanceof Expression.TextValue
+                || size instanceof Expression.IntegerValue number && number.value() < 0;
+        if (isWrong) {
+            throw CodecFailure.because(ErrorCode.INVALID_DEFINITION,
+                    "a size must be an integer, and cannot be negative").location(size.location()).build();
+        }
+        return new Extent(extent.kind(), Optional.of(size));
     }
 
     /**

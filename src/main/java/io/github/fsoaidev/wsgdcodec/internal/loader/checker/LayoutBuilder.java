@@ -128,7 +128,7 @@ final class LayoutBuilder {
             throw Problems.invalid("MSG_ID_FIELD_NAME must be the name of a field", identifier.start());
         }
         Optional<Expression> totalLength = find("MSG_TOTAL_LENGTH").map(one -> expression(one, headerFields));
-        totalLength.ifPresent(this::reportLater);
+        totalLength.ifPresent(this::reportSeveral);
         OptionalLong headerLength = constantLength("MSG_HEADER_LENGTH");
         OptionalLong trailerLength = constantLength("MSG_TRAILER_LENGTH");
         boolean needsDirection = values.containsKey("MSG_FROM_MAIN_TYPE") || values.containsKey("MSG_TO_MAIN_TYPE");
@@ -325,15 +325,13 @@ final class LayoutBuilder {
     }
 
     /**
-     * Reports a total length that is not a sum of fields and numbers, or that several fields give.
+     * Reports a total length that several fields give.
      *
      * @param length the expression
      */
-    private void reportLater(Expression length) {
+    private void reportSeveral(Expression length) {
         Optional<LengthSum> sum = LengthSum.of(length);
-        if (sum.isEmpty()) {
-            context.remarks().notYet("a total length that is not a sum of fields and numbers", length.location());
-        } else if (sum.get().terms().stream().map(LengthSum.Term::operand)
+        if (sum.isPresent() && sum.get().terms().stream().map(LengthSum.Term::operand)
                 .filter(Expression.Reference.class::isInstance).map(Expression.Reference.class::cast)
                 .map(LayoutBuilder::nameOf).distinct().count() > 1) {
             context.remarks().lengthMayBeRequired(length.location());

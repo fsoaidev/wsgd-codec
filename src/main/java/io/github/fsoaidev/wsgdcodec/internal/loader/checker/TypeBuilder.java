@@ -150,7 +150,24 @@ final class TypeBuilder {
      * @return the dimensions, in the order of the text
      */
     List<Extent> dimensions(List<DimensionContext> syntax) {
-        return syntax.stream().map(this::dimension).toList();
+        List<Extent> dimensions = syntax.stream().map(this::dimension).toList();
+        if (!syntax.isEmpty()) {
+            checkOpenIsLast(dimensions, expressions.locate(syntax.getFirst()));
+        }
+        return dimensions;
+    }
+
+    /**
+     * Refuses an array of open arrays: only the last dimension, which changes the slowest, can go up to the end.
+     *
+     * @param dimensions the dimensions
+     * @param location place of the first one
+     */
+    private static void checkOpenIsLast(List<Extent> dimensions, SourceLocation location) {
+        if (dimensions.stream().limit(Math.max(0, dimensions.size() - 1L))
+                .anyMatch(one -> one.kind() != Extent.Kind.EXPRESSION)) {
+            throw Problems.invalid("only the last dimension of an array can go up to the end of the message", location);
+        }
     }
 
     /**
@@ -178,6 +195,7 @@ final class TypeBuilder {
         // Those of the alias come first, and change the fastest: its array is read whole for each element (AMB-34).
         List<Extent> dimensions = new ArrayList<>(shape.dimensions());
         dimensions.addAll(dimensions(syntax.dimension()));
+        checkOpenIsLast(dimensions, expressions.locate(syntax));
         // Aliases of aliases add up: their sum is bounded, as any nesting.
         if (shape.isArray() && dimensions.size() > maximumNesting) {
             throw CodecFailure.because(ErrorCode.LIMIT_EXCEEDED,
@@ -204,7 +222,6 @@ final class TypeBuilder {
             if (!shape.isBasic(BasicType.Kind.BYTES)) {
                 throw Problems.invalid("only raw data can extend to the end of the message", location);
             }
-            remarks.notYet("a size up to the end of the message", location);
             return new Extent(Extent.Kind.ANY, Optional.empty());
         }
         Expression value = expressions.build(syntax.expression());
@@ -222,7 +239,6 @@ final class TypeBuilder {
      */
     private Extent dimension(DimensionContext syntax) {
         if (syntax.expression() == null) {
-            remarks.notYet("a size up to the end of the message", expressions.locate(syntax));
             return new Extent(syntax.STAR() == null ? Extent.Kind.AT_LEAST_ONE : Extent.Kind.ANY, Optional.empty());
         }
         Expression value = expressions.build(syntax.expression());
@@ -231,7 +247,7 @@ final class TypeBuilder {
     }
 
     /**
-     * Refuses a negative size written plainly, and reports a size that must be calculated.
+     * Refuses a negative size written plainly. The others are checked once they are calculated.
      *
      * @param size the size
      * @param location its place
@@ -239,9 +255,6 @@ final class TypeBuilder {
     private void checkSize(Expression size, SourceLocation location) {
         if (size instanceof Expression.IntegerValue number && number.value() < 0) {
             throw Problems.invalid("a size cannot be negative", location);
-        }
-        if (!(size instanceof Expression.IntegerValue)) {
-            remarks.notYet("a size that is not a plain number", location);
         }
     }
 

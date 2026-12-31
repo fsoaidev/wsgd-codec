@@ -103,6 +103,29 @@ public interface FieldHandler {
         return "";
     }
 
+    /**
+     * Tells whether sizes can come from the message, or go up to its end (ADR 0033).
+     *
+     * @return true if they can
+     */
+    default boolean readsSizes() {
+        return false;
+    }
+
+    /**
+     * Tells how much of the message is left. Asked only if {@link #readsSizes} says so.
+     *
+     * @return the number of bits before its end
+     */
+    default long remaining() {
+        throw new IllegalStateException("the end of the message is not known");
+    }
+
+    /** Notes that a size is negative, or is not an integer: its field is skipped (FR-DEC-028). */
+    default void invalidSize() {
+        throw new IllegalStateException("no size comes from the message");
+    }
+
     /** Notes that the size of a loop is negative: the loop is skipped (AMB-50). */
     default void negativeLoopSize() {
         // Nothing to do, unless the caller reports it.

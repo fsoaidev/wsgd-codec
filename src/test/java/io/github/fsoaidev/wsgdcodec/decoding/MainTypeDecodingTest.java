@@ -372,20 +372,43 @@ class MainTypeDecodingTest {
     }
 
     /**
-     * A length that is not a sum is announced at load, then refused.
+     * Any expression on the header can give the length (FR-DEC-006). It must be an integer: a float is refused, even if
+     * it is whole.
      *
      * @param length value of the setting
+     * @param expected the end of the message, or the text of the failure
      */
     @ParameterizedTest
-    @CsvSource({"size * 2", "2 * size", "(size + 1) + 1", "1 + (size + 1)", "Limits::one", "1.5", "size[kind]",
-        "size + 1.5", "-size"})
-    void refusesLengthsThatAreNotSums(String length) {
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            size * 2              | 4
+            2 * size - 1          | 3
+            (size + 1) + 1        | 4
+            size > 1 ? 3 : 1 / 0  | 3
+            Limits::three         | 3
+            size[0 * kind]        | 'size' has no value at this point of the message
+            -size                 | the total length is -2 bytes, with a header of 2 bytes and 4 bytes in the buffer
+            size - 1              | the total length is 1 bytes, with a header of 2 bytes and 4 bytes in the buffer
+            size + 3              | the total length is 5 bytes, with a header of 2 bytes and 4 bytes in the buffer
+            1.5                   | the total length is not an integer
+            size * 1.5            | the total length is not an integer
+            size * 1.0            | the total length is not an integer
+            size * 4611686018427387904 * 2 | the total length exceeds 64 bits
+            size / (size - 2)     | a division by zero has no result
+            """)
+    void calculatesAnyLength(String length, String expected) {
         WsgdCodec codec = codec("Header", "MSG_TOTAL_LENGTH " + length + "\n",
-                "const uint8 Limits::one = 1;" + GREENHOUSE);
-        assertEquals(1, codec.loadDiagnostics().kept().stream().filter(one ->
-                one.text().startsWith("a total length that is not a sum")).count());
-        assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT,
-                assertThrows(DecodeException.class, () -> codec.decode(Message.bytes("01 02"))).code());
+                "const uint8 Limits::three = 3;" + GREENHOUSE);
+        assertEquals(0, codec.loadDiagnostics().kept().stream().filter(one -> one.text().contains("length")).count());
+        ByteBuffer buffer = Message.bytes("01 02 03 04");
+        String result;
+        try {
+            codec.decode(buffer);
+            result = Integer.toString(buffer.position());
+        } catch (DecodeException e) {
+            assertEquals(0, buffer.position());
+            result = e.getMessage();
+        }
+        assertEquals(expected, result);
     }
 
     /** Data of Wireshark is refused when decoding needs it. */

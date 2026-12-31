@@ -330,7 +330,7 @@ class ObservedSpecificationsTest {
      * @param size the size
      */
     @ParameterizedTest
-    @ValueSource(strings = {"loop_size_bytes n - 1", "loop_size_bits n - 1", "loop_size_bytes n - 2.0",
+    @ValueSource(strings = {"loop_size_bytes n - 1", "loop_size_bits n - 1", "loop_size_bytes (n - 2) * 3",
         "loop_size_bytes -9223372036854775807 - 1 + n"})
     void skipsALoopOfNegativeSize(String size) {
         WsgdCodec codec = Message.body("big", "uint8 n; " + size + " { uint8 v; } uint8 z;");

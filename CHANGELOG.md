@@ -13,6 +13,11 @@ from one minor version to the next.
   that it names, `bool8` in a bitfield, a backslash in the path of an `include`, a text on several
   lines, a structure of variables in the global data. A second `default` in a switch is accepted,
   and never chosen.
+- When decoding, sizes that the message gives, or that must be calculated: arrays, texts, raw data. If a size
+  is negative or is not an integer, the field is skipped, with the new diagnostic code `INVALID_SIZE`.
+  Contents that go up to the end of the message: `[*]`, `[+]` and `raw(*)`. They stop before the
+  trailer.
+- When decoding, `MSG_TOTAL_LENGTH` can be any expression on the header.
 
 ### Changed
 
@@ -23,6 +28,10 @@ from one minor version to the next.
   index `[1][0]`, no longer `[0][1]`.
 - In a bitfield, an enum is read without a sign: a negative member is never found there.
 - If an enum member and a constant have the same full name, it now stands for the member.
+- The size of a loop and the total length must be integers. A float is refused, even if it is whole, such as
+  `n * 0.5` or the value of a field with a decimal quantum: `EVALUATION_FAILED` for a loop,
+  `INVALID_MESSAGE_LENGTH` for the total length. The encoder no longer writes such a total length.
+- A constant size that is negative or is not an integer is refused when the description is loaded.
 
 ### Fixed
 

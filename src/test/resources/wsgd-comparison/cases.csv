@@ -519,7 +519,7 @@ constructs;W-09_length_constant;W-09;01 00 05 01 00 06;size 0, v_a 5, then anoth
 constructs;W-09_length_little_endian;W-09;01 04 00 05;size 4, v_a 5;size 4, v_a 5;same
 constructs;W-09_length_plus;W-09;01 01 05 01 01 06;size 1, v_a 5, then another message;size 1, v_a 5, then another message;same
 constructs;W-09_length_two_fields;W-09;01 02 05 01 02 06;size 2, v_a 5, then another message;size 2, v_a 5, then another message;same
-constructs;W-09_length_zero;W-09;01 00 05;error;MISSING_DATA not enough data to read kind, rest not read;same
+constructs;W-09_length_zero;W-09;01 00 05;error;rest not read;same
 constructs;W-10_header_length;W-10;01 03 05;size 3, v_a 5;size 3, v_a 5;same
 constructs;W-10_header_length_wrong;W-10;01 03 05;v_a 5, warning;nothing shown;wider
 constructs;W-12_complete_messages;W-12;01 03 05 01 03 06;size 3, v_a 5, then another message;size 3, v_a 5, then another message;same
@@ -831,3 +831,180 @@ assemblies;F-60_print_type;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99;v_a 5, v_b 6
 assemblies;P-two_arrays_alias;Types in places;01 0a 0a 0a 0a 63;v_a[0][0] 20, v_a[1][0] 20, v_a[0][1] 20, v_a[1][1] 20, v_next 99;v_a[0][0] 20 (10), v_a[1][0] 20 (10), v_a[0][1] 20 (10), v_a[1][1] 20 (10), v_next 99;same
 assemblies;T-text_on_two_lines;Text of the files;01 63;v_r a\n  b, v_next 99;v_r a   b, v_next 99;follow
 assemblies;W-17_nested;W-17;01;v_r 4;v_r 4;follow
+constructs;F-08_size_from_field;F-08;01 03 41 42 43 44 45 05;v_n 3, v_t ABC, v_u DE, v_next 5;v_n 3, v_t ABC, v_u DE, v_next 5;same
+constructs;F-08_size_negative;F-08;01 00 05;v_n 0, v_next 5, warning;v_n 0, error, v_next 5;follow
+constructs;F-08_size_zero_from_field;F-08;01 00 05;v_n 0, v_t empty, v_next 5;v_n 0, v_t empty, v_next 5;same
+constructs;F-09_line_size_from_field;F-09;01 03 41 42 43 05;v_n 3, v_t ABC, v_next 5;v_n 3, v_t ABC, v_next 5;same
+constructs;F-10_raw_not_aligned;F-10;01 1a b5;error;v_n 1, rest not read;same
+constructs;F-10_raw_size_from_field;F-10;01 02 0a 0b 05;v_n 2, v_t 0a0b, v_next 5;v_n 2, v_t 0a0b, v_next 5;same
+constructs;F-25_constant_size;F-25;01 01 02 05;v_a[0] 1, v_a[1] 2, v_next 5;v_a[0] 1, v_a[1] 2, v_next 5;same
+constructs;F-26_condition;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;same
+constructs;F-26_decimal;F-26;01 04 0a 0b 05;v_n 4, v_next 10, warning;v_n 4, error, v_next 10, then another message;follow
+constructs;F-26_expression;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;same
+constructs;F-26_field;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;same
+constructs;F-26_negative;F-26;01 00 05;v_n 0, v_next 5, warning;v_n 0, error, v_next 5;follow
+constructs;F-26_no_statement_size;F-26;01 02 0a 0b 05;v_n no statement, v_a[0] 10, v_a[1] 11, v_next 5;v_n no statement (2), v_a[0] 10, v_a[1] 11, v_next 5;same
+constructs;F-26_quantum_size;F-26;01 01 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;v_n 2 (1), v_a[0] 10, v_a[1] 11, v_next 5;same
+constructs;F-26_too_long;F-26;01 05 0a 0b;error;v_n 5, v_a[0] 10, v_a[1] 11, error;same
+constructs;F-26_zero;F-26;01 00 05;v_n 0, v_next 5;v_n 0, v_next 5;same
+constructs;F-27_any;F-27;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_a[2] 12;v_a[0] 10, v_a[1] 11, v_a[2] 12;same
+constructs;F-27_any_empty;F-27;01 02;size 2;size 2;same
+constructs;F-27_any_remainder;F-27;01 05 0a 00 0b;error;size 5, v_a[0] 10, error;same
+constructs;F-27_any_with_length;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11;size 4, v_a[0] 10, v_a[1] 11;same
+constructs;F-27_last_name;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11, v_first 10;size 4, v_a[0] 10, v_a[1] 11, v_first 10;same
+constructs;F-27_one;F-27;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_a[2] 12;v_a[0] 10, v_a[1] 11, v_a[2] 12;same
+constructs;F-27_one_empty;F-27;01 02;error;size 2, error;same
+constructs;F-27_one_remainder;F-27;01 05 0a 00 0b;error;size 5, v_a[0] 10, error;same
+constructs;F-27_one_with_length;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11;size 4, v_a[0] 10, v_a[1] 11;same
+constructs;F-27_structs;F-27;01 06 01 02 03 04;size 6, v_a 1, v_b 2, v_a 3, v_b 4;size 6, v_a 1, v_b 2, v_a 3, v_b 4;same
+constructs;F-27_then_field;F-27;01 05 0a 0b 0c;error;size 5, v_a[0] 10, v_a[1] 11, v_a[2] 12, error;same
+constructs;F-39_array;F-39;01 02;v_n 2, v_a[0] 2, v_a[1] 2, v_r 29;v_n 2, v_a[0] 2, v_a[1] 2, v_r 29;same
+constructs;F-40_set_field_then_size;F-40;01 09 0a 0b 05;v_n 9, v_a[0] 10, v_a[1] 11, v_next 5;v_n 9, v_a[0] 10, v_a[1] 11, v_next 5;same
+constructs;F-65_size_from_field;F-65;01 02 0a 0b 05;v_n 2, v_a 0a0b, v_next 5;v_n 2, v_next 5, rest not read;scope
+constructs;W-09_length_condition;W-09;01 0a 05 01 0a 06;size 10, v_a 5, then another message;size 10, v_a 5, then another message;same
+constructs;W-09_length_mask;W-09;01 f2 05 01 f2 06;size 242, v_a 5, then another message;size 242, v_a 5, then another message;same
+constructs;W-09_length_times;W-09;01 01 05 01 01 06;size 1, v_a 5, then another message;size 1, v_a 5, then another message;same
+constructs;W-11_trailer_and_array;W-11;01 06 0a 0b 0c 0d;size 6, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_end 13;size 6, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_end 13;same
+constructs;W-11_trailer_and_raw;W-11;01 06 0a 0b 0c 0d;size 6, v_a 0a0b0c, v_end 13;size 6, v_a 0a0b0c, v_end 13;same
+assemblies;F-08_alias_with_a_field;F-08;01 02 41 42 05;v_n 2, v_t AB, v_next 5;v_n 2, v_t AB, v_next 5;same
+assemblies;F-08_array_of_sized_texts;F-08;01 02 41 42 43 44 05;v_n 2, v_t[0] AB, v_t[1] CD, v_next 5;v_n 2, v_t[0] AB, v_t[1] CD, v_next 5;same
+assemblies;F-08_size_decimal;F-08;01 04 41 42 05;v_n 4, v_next 65, warning;v_n 4, error, v_next 65, then another message;follow
+assemblies;F-08_size_no_statement;F-08;01 02 41 42 05;v_n no statement, v_t AB, v_next 5;v_n no statement (2), v_t AB, v_next 5;same
+assemblies;F-08_size_too_long;F-08;01 05 41 42;error;v_n 5;same
+assemblies;F-09_line_size_negative;F-09;01 00 05;v_n 0, v_next 5, warning;v_n 0, error, v_next 5;follow
+assemblies;F-10_raw_size_decimal;F-10;01 04 0a 0b 05;v_n 4, v_next 10, warning;v_n 4, error, v_next 10, then another message;follow
+assemblies;F-10_raw_size_negative;F-10;01 00 05;v_n 0, v_next 5, warning;v_n 0, error, v_next 5;follow
+assemblies;F-10_raw_size_too_long;F-10;01 05 0a 0b;error;v_n 5;same
+assemblies;F-10_raw_size_zero;F-10;01 00 05;v_n 0, v_a empty, v_next 5;v_n 0, v_next 5;same
+assemblies;F-11_raw_star_after_an_array;F-11;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11, v_b empty;size 4, v_a[0] 10, v_a[1] 11;same
+assemblies;F-11_raw_star_empty;F-11;01 02;size 2, v_a empty;size 2;same
+assemblies;F-11_raw_star_not_aligned;F-11;01 04 1a b5;error;size 4, v_n 1, rest not read;same
+assemblies;F-11_raw_star_then_field;F-11;01 05 0a 0b 0c;error;size 5, v_a 0a0b0c, error, error;same
+assemblies;F-25_changed_length_same_struct;F-25;01 01 0a 02 0b 0c 63;v_n 1, v_l[0] 10, v_n 2, v_l[0] 11, v_l[1] 12, v_next 99;v_n 1, v_l[0] 10, v_n 2, v_l[0] 11, v_l[1] 12, v_next 99;same
+assemblies;F-25_in_a_bitfield;F-25;01 43 43 63;refused at load;refused at load;same
+assemblies;F-25_no_statement_element_in_an_expression;F-25;01 01 02 63;v_l[0] 1, v_l[1] no statement, v_r no statement, v_next 99;v_l[0] 1, v_l[1] no statement (2), v_r no statement (2), v_next 99;same
+assemblies;F-25_of_24_bits;F-25;01 01 00 00 02 00 00 63;v_l[0] 1, v_l[1] 2, v_next 99;v_l[0] 1, v_l[1] 2, v_next 99;same
+assemblies;F-25_of_bits_then_byte;F-25;01 a5 05 63;v_l[0] 1, v_l[1] 0, v_l[2] 1, v_l[3] 0, v_l[4] 0, v_l[5] 1, v_l[6] 0, v_l[7] 1, v_a 5, v_next 99;v_l[0] 1, v_l[1] 0, v_l[2] 1, v_l[3] 0, v_l[4] 0, v_l[5] 1, v_l[6] 0, v_l[7] 1, v_a 5, v_next 99;same
+assemblies;F-25_of_booleans;F-25;01 a5 63;v_l[0] true, v_l[1] false, v_l[2] true, v_l[3] false, v_l[4] false, v_l[5] true, v_l[6] false, v_l[7] true, v_next 99;v_l[0] true (1), v_l[1] false (0), v_l[2] true (1), v_l[3] false (0), v_l[4] false (0), v_l[5] true (1), v_l[6] false (0), v_l[7] true (1), v_next 99;same
+assemblies;F-25_of_float;F-25;01 00 00 20 40 00 00 80 3f 63;v_l[0] 2.5, v_l[1] 1, v_next 99;v_l[0] 2.5, v_l[1] 1, v_next 99;same
+assemblies;F-25_of_inline_bitfields;F-25;01 21 43 63;v_low 1, v_high 2, v_low 3, v_high 4, v_next 99;tshark crashes;safer
+assemblies;F-25_of_inline_structs;F-25;01 01 02 63;v_x 1, v_x 2, v_next 99;tshark crashes;safer
+assemblies;F-25_of_padding;F-25;01 12 05 63;v_a 1, v_b 5, v_next 99;v_a 1, v_b 5, v_next 99;same
+assemblies;F-25_of_raw;F-25;01 01 02 03 04 63;v_l[0] 0102, v_l[1] 0304, v_next 99;v_l 0102, v_l 0304, v_next 99;same
+assemblies;F-25_of_unnamed_structs;F-25;01 01 02 63;v_x 1, v_x 2, v_r 2, v_next 99;v_x 1, v_x 2, v_r 2, v_next 99;same
+assemblies;F-25_size_1;F-25;01 05 63;v_l[0] 5, v_r 5, v_next 99;v_l[0] 5, v_r 5, v_next 99;same
+assemblies;F-25_size_after_the_name;F-25;01 01 02 63;refused at load;refused at load;same
+assemblies;F-25_size_from_a_later_field;F-25;01 01 02 63;refused at load;rest not read;safer
+assemblies;F-25_sizes_given_by_the_parent;F-25;01 02 0a 0b 63;v_n 2, v_l[0] 10, v_l[1] 11, v_next 99;v_n 2, v_l[0] 10, v_l[1] 11, v_next 99;same
+assemblies;F-25_specification_on_each;F-25;01 01 03 63;v_l[0] 2, v_l[1] 6 invalid, v_next 99;v_l[0] 2 (1), v_l[1] 6 (3) invalid, v_next 99;same
+assemblies;F-25_text_size_by_element;F-25;01 01 02 41 42 43 63;v_n[0] 1, v_n[1] 2, v_1 A, v_2 BC, v_next 99;v_n[0] 1, v_n[1] 2, v_1 A, v_2 BC, v_next 99;same
+assemblies;F-25_three_dimensions;F-25;01 01 02 03 04 05 06 07 08 63;v_l[0][0][0] 1, v_l[1][0][0] 2, v_l[0][1][0] 3, v_l[1][1][0] 4, v_l[0][0][1] 5, v_l[1][0][1] 6, v_l[0][1][1] 7, v_l[1][1][1] 8, v_next 99;v_l[0][0][0] 1, v_l[1][0][0] 2, v_l[0][1][0] 3, v_l[1][1][0] 4, v_l[0][0][1] 5, v_l[1][0][1] 6, v_l[0][1][1] 7, v_l[1][1][1] 8, v_next 99;same
+assemblies;F-25_three_sizes;F-25;01 01 02 03 04 05 06 63;v_l[0][0][0] 1, v_l[1][0][0] 2, v_l[0][1][0] 3, v_l[1][1][0] 4, v_l[0][2][0] 5, v_l[1][2][0] 6, v_next 99;v_l[0][0][0] 1, v_l[1][0][0] 2, v_l[0][1][0] 3, v_l[1][1][0] 4, v_l[0][2][0] 5, v_l[1][2][0] 6, v_next 99;same
+assemblies;F-25_unnamed_numbers;F-25;01 01 02 63;v_next 99;refused at load;wider
+assemblies;F-25_variable_open;F-25;01 63;refused at load;v_l[0] 1, v_l[1] 1, v_l[2] 1, v_l[3] 1, v_l[4] 1, v_l[5] 1, v_l[6] 1, v_l[7] 1, v_l[8] 1, v_l[9] 1, v_l[10] 1, v_l[11] 1, v_l[12] 1, v_l[13] 1, v_l[14] 1, v_l[15] 1, v_l[16] 1, v_l[17] 1, v_l[18] 1, v_l[19] 1, and so on, v_l[50000] 1;safer
+assemblies;F-25_variable_two_dimensions;F-25;01 63;v_l[0][0] 1, v_l[1][0] 1, v_l[0][1] 1, v_l[1][1] 1, v_r 51, v_next 99;v_l[0][0] 1, v_l[1][0] 1, v_l[0][1] 1, v_l[1][1] 1, v_r 51, v_next 99;same
+assemblies;F-25_with_blank;F-25;01 01 02 63;v_l[0] 1, v_l[1] 2, v_next 99;refused at load;wider
+assemblies;F-26_alias_with_a_field;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;same
+assemblies;F-26_array_of_an_array;F-26;01 03 0a 0b 0c 0d 0e 0f 05;v_n 3, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13, v_a[0][2] 14, v_a[1][2] 15, v_next 5;v_n 3, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13, v_a[0][2] 14, v_a[1][2] 15, v_next 5;follow
+assemblies;F-26_bits;F-26;01 03 21 43 05;v_n 3, v_a[0] 2, v_a[1] 1, v_a[2] 4, v_b 3, v_next 5;v_n 3, v_a[0] 2, v_a[1] 1, v_a[2] 4, v_b 3, v_next 5;same
+assemblies;F-26_size_from_boolean;F-26;01 01 0a 05;v_n true, v_a[0] 10, v_next 5;v_n true (1), v_a[0] 10, v_next 5;same
+assemblies;F-26_size_from_character;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5;same
+assemblies;F-26_size_from_decimal_quantum;F-26;01 04 0a 0b 05;v_n 2, v_next 10, warning;v_n 2 (4), error, v_next 10, then another message;follow
+assemblies;F-26_size_from_element;F-26;01 01 02 0a 0b 0c 05;v_n[0] 1, v_n[1] 2, v_a[0] 10, v_b[0] 11, v_b[1] 12, v_next 5;v_n[0] 1, v_n[1] 2, v_a[0] 10, v_b[0] 11, v_b[1] 12, v_next 5;same
+assemblies;F-26_size_from_enum;F-26;01 02 0a 0b 05;v_n two, v_a[0] 10, v_a[1] 11, v_next 5;v_n two (2), v_a[0] 10, v_a[1] 11, v_next 5;same
+assemblies;F-26_size_from_float;F-26;01 00 00 00 40 0a 0b 05;v_n 2, v_next 10, warning;v_n 2, error, v_next 10, then another message;follow
+assemblies;F-26_size_from_member;F-26;01 21 0a 0b 0c 05;v_low 1, v_high 2, v_a[0] 10, v_b[0] 11, v_b[1] 12, v_next 5;v_low 1, v_high 2, v_a[0] 10, v_b[0] 11, v_b[1] 12, v_next 5;same
+assemblies;F-26_size_hidden_by_an_element;F-26;01 03 01 01 01 05;v_n 3, v_n 1, v_n 1, v_n 1, v_next 5;v_n 3, v_n 1, v_n 1, v_n 1, v_next 5;same
+assemblies;F-26_size_inside_each_element;F-26;01 01 0a 02 0b 0c 05;v_n 1, v_b[0] 10, v_n 2, v_b[0] 11, v_b[1] 12, v_next 5;v_n 1, v_b[0] 10, v_n 2, v_b[0] 11, v_b[1] 12, v_next 5;same
+assemblies;F-26_size_set_in_an_element;F-26;01 03 0a 0b 0c 05;v_n 3, v_x 10, v_x 11, v_x 12, v_next 5;v_n 3, v_x 10, v_x 11, v_x 12, v_next 5;same
+assemblies;F-26_structs_too_long;F-26;01 02 0a 0b 0c;error;v_n 2, v_x 10, v_y 11, v_x 12, error;same
+assemblies;F-26_two_dimensions;F-26;01 02 03 0a 0b 0c 0d 0e 0f 05;v_r 2, v_c 3, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13, v_a[0][2] 14, v_a[1][2] 15, v_next 5;v_r 2, v_c 3, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13, v_a[0][2] 14, v_a[1][2] 15, v_next 5;same
+assemblies;F-26_two_dimensions_both_negative;F-26;01 00 00 05 06;v_r 0, v_c 0, v_next 5, warning;v_r 0, v_c 0, error, v_next 5, then another message;follow
+assemblies;F-26_two_dimensions_first_fixed;F-26;01 03 0a 0b 0c 0d 0e 0f 05;v_n 3, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13, v_a[0][2] 14, v_a[1][2] 15, v_next 5;v_n 3, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13, v_a[0][2] 14, v_a[1][2] 15, v_next 5;same
+assemblies;F-26_two_dimensions_negative;F-26;01 02 00 05;v_r 2, v_c 0, v_next 5, warning;v_r 2, v_c 0, error, v_next 5;follow
+assemblies;F-26_two_dimensions_zero;F-26;01 02 00 05;v_r 2, v_c 0, v_next 5;v_r 2, v_c 0, v_next 5;same
+assemblies;F-27_array_of_an_open_alias;F-27;01 06 0a 0b 0c 0d;refused at load;refused at load;same
+assemblies;F-27_bits;F-27;01 04 21 43;size 4, v_a[0] 2, v_a[1] 1, v_a[2] 4, v_a[3] 3;size 4, v_a[0] 2, v_a[1] 1, v_a[2] 4, v_a[3] 3;same
+assemblies;F-27_bits_remainder;F-27;01 04 12 34;error;size 4, v_a[0] 291, error, error;same
+assemblies;F-27_first_of_two_dimensions;F-27;01 06 0a 0b 0c 0d;refused at load;refused at load;same
+assemblies;F-27_in_a_loop;F-27;01 04 0a 0b;size 4, i 0, v_i[0] 0, v_a[0][0] 10, v_a[0][1] 11, v_i[1] 1;size 4, i 0, v_i 0, v_a[0] 10, v_a[1] 11, v_i 1;same
+assemblies;F-27_in_a_sized_loop;F-27;01 0a 0b 0c 05;error;v_a[0] 10, v_a[1] 11, v_a[2] 12, v_a[3] 5, error;same
+assemblies;F-27_in_a_struct;F-27;01 06 0a 0b 0c 0d;size 6, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_end 13;size 6, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_end 13;same
+assemblies;F-27_one_in_a_loop;F-27;01 04 0a 0b;error;size 4, i 0, v_a[0] 10, v_a[1] 11, error, error;same
+assemblies;F-27_second_of_two_dimensions;F-27;01 06 0a 0b 0c 0d;size 6, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13;size 6, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, v_a[1][1] 13;same
+assemblies;F-27_second_of_two_dimensions_remainder;F-27;01 05 0a 0b 0c;error;size 5, v_a[0][0] 10, v_a[1][0] 11, v_a[0][1] 12, error, error;same
+assemblies;F-27_sized_strings_remainder;F-27;01 05 41 42 43;error;size 5, v_t[0] AB, error, error;same
+assemblies;F-27_strings;F-27;01 07 41 00 42 43 00;size 7, v_t[0] A, v_t[1] BC;size 7, v_t[0] A, v_t[1] BC;same
+assemblies;F-27_strings_last_without_zero;F-27;01 06 41 00 42 43;size 6, v_t[0] A, v_t[1] BC, warning;size 6, v_t[0] A, v_t[1] BC;same
+assemblies;F-27_structs_remainder;F-27;01 05 0a 0b 0c;error;size 5, v_x 10, v_y 11, v_x 12, error, error;same
+assemblies;F-27_structs_with_sizes;F-27;01 07 01 0a 02 0b 0c;size 7, v_n 1, v_b[0] 10, v_n 2, v_b[0] 11, v_b[1] 12;size 7, v_n 1, v_b[0] 10, v_n 2, v_b[0] 11, v_b[1] 12;same
+assemblies;F-27_two_open_arrays;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11;size 4, v_a[0] 10, v_a[1] 11;same
+assemblies;F-34_bits_cut;F-34;01 12 34 63;v_x[0] 1, v_x[1] 2, v_y 52, v_next 99, warning;v_x 1, v_x 2, v_y 52, v_next 99;same
+assemblies;F-34_bits_not_whole;F-34;01 12 34 63;v_x[0] 1, v_x[1] 2, v_x[2] 3, v_y 4, v_next 99;v_x 1, v_x 2, v_x 3, v_y 4, v_next 99;same
+assemblies;F-34_break_leaves_a_rest;F-34;01 01 09 02 03 63;v_k[0] 1, v_k[1] 9, v_next 2, warning;v_k 1, v_k 9, v_next 2, then another message;same
+assemblies;F-34_continue_inside;F-34;01 00 01 0a 00 63;v_k[0] 0, v_k[1] 1, v_d[1] 10, v_k[2] 0, v_next 99;v_k 0, v_k 1, v_d 10, v_k 0, v_next 99;same
+assemblies;F-34_nested_inner_too_long;F-34;01 01 0a 05 0b 0c 0d 0e 63;error;v_n 1, v_x 10, v_n 5, v_x 11, v_x 12, v_x 13, v_x 14, v_x 99, error;same
+assemblies;F-34_nothing_read_with_break;F-34;01 05 63;v_a 5, v_next 99;v_a 5, v_next 99;same
+assemblies;F-34_size_decimal;F-34;01 04 0a 0b 05;error;v_n 4, rest not read;follow
+assemblies;F-34_size_no_statement;F-34;01 02 0a 0b 05;v_n no statement, v_x[0] 10, v_x[1] 11, v_next 5;v_n no statement (2), v_x 10, v_x 11, v_next 5;same
+assemblies;F-34_size_set_in_the_loop;F-34;01 03 0a 0b 0c 05;v_n 3, v_x[0] 10, v_x[1] 11, v_x[2] 12, v_next 5;v_n 3, v_x 10, v_x 11, v_x 12, v_next 5;same
+assemblies;F-34_variable_after;F-34;01 0a 0b 63;v_x[0] 10, v_x[1] 11, v_r 11, v_next 99;v_x 10, v_x 11, v_r 11, v_next 99;same
+assemblies;F-65_array;F-65;01 0a 0b 05 63;v_a[0] 0a, v_a[1] 0b, v_b 5, v_next 99;v_b 5, v_next 99, rest not read;scope
+assemblies;F-65_bytes_read;F-65;01 0a 0b 05 63;v_a 0a0b, v_b 5, v_next 99;v_b 5, v_next 99, rest not read;scope
+assemblies;F-65_ins;F-65;01 0a 0b 05 63;v_a 0a0b, v_b 5, v_next 99;rest not read;scope
+assemblies;F-65_no_dissector;F-65;01 0a 0b 05 63;v_a 0a0b, v_b 5, v_next 99;tshark crashes;safer
+assemblies;F-65_not_aligned;F-65;01 0a 0b 05 63;error;v_n 0, rest not read;same
+assemblies;F-65_size_negative;F-65;01 00 05;v_n 0, v_next 5, warning;v_n 0, error, v_next 5;follow
+assemblies;F-65_zero;F-65;01 0a 0b 05 63;v_a empty, v_b 10, v_next 11, warning;v_b 10, v_next 11, then another message;scope
+assemblies;P-open_alias;Types in places;01 05 02 0a 0a;size 5, v_n 2, v_a[0] 20, v_a[1] 20;size 5, v_n 2, v_a[0] 20 (10), v_a[1] 20 (10);same
+assemblies;P-open_bitfield;Types in places;01 05 02 21 21;size 5, v_n 2, v_low 1, v_high 2, v_low 1, v_high 2;size 5, v_n 2, v_low 1, v_high 2, v_low 1, v_high 2;same
+assemblies;P-open_bool16;Types in places;01 07 02 01 00 01 00;size 7, v_n 2, v_a[0] true, v_a[1] true;size 7, v_n 2, v_a[0] true (1), v_a[1] true (1);same
+assemblies;P-open_bool8;Types in places;01 05 02 01 01;size 5, v_n 2, v_a[0] true, v_a[1] true;size 5, v_n 2, v_a[0] true (1), v_a[1] true (1);same
+assemblies;P-open_char;Types in places;01 05 02 41 41;size 5, v_n 2, v_a[0] 65, v_a[1] 65;size 5, v_n 2, v_a[0] 65, v_a[1] 65;same
+assemblies;P-open_enum;Types in places;01 05 02 01 01;size 5, v_n 2, v_a[0] rain, v_a[1] rain;size 5, v_n 2, v_a[0] rain (1), v_a[1] rain (1);same
+assemblies;P-open_float32;Types in places;01 0b 02 00 00 20 40 00 00 20 40;size 11, v_n 2, v_a[0] 2.5, v_a[1] 2.5;size 11, v_n 2, v_a[0] 2.5, v_a[1] 2.5;same
+assemblies;P-open_float64;Types in places;01 13 02 00 00 00 00 00 00 04 40 00 00 00 00 00 00 04 40;size 19, v_n 2, v_a[0] 2.5, v_a[1] 2.5;size 19, v_n 2, v_a[0] 2.5, v_a[1] 2.5;same
+assemblies;P-open_int16;Types in places;01 07 02 fe ff fe ff;size 7, v_n 2, v_a[0] -2, v_a[1] -2;size 7, v_n 2, v_a[0] -2, v_a[1] -2;same
+assemblies;P-open_int40;Types in places;01 0d 02 fe ff ff ff ff fe ff ff ff ff;size 13, v_n 2, v_a[0] -2, v_a[1] -2;size 13, v_n 2, v_a[0] -2, v_a[1] -2;same
+assemblies;P-open_int64;Types in places;01 13 02 fe ff ff ff ff ff ff ff fe ff ff ff ff ff ff ff;size 19, v_n 2, v_a[0] -2, v_a[1] -2;size 19, v_n 2, v_a[0] -2, v_a[1] -2;same
+assemblies;P-open_raw;Types in places;01 07 02 0a 0b 0a 0b;size 7, v_n 2, v_a[0] 0a0b, v_a[1] 0a0b;size 7, v_n 2, v_a 0a0b, v_a 0a0b;same
+assemblies;P-open_schar;Types in places;01 05 02 fe fe;size 5, v_n 2, v_a[0] -2, v_a[1] -2;size 5, v_n 2, v_a[0] -2, v_a[1] -2;same
+assemblies;P-open_spare;Types in places;01 05 02 0a 0a;size 5, v_n 2;size 5, v_n 2;same
+assemblies;P-open_string;Types in places;01 09 02 41 42 00 41 42 00;size 9, v_n 2, v_a[0] AB, v_a[1] AB;size 9, v_n 2, v_a[0] AB, v_a[1] AB;same
+assemblies;P-open_string_nl;Types in places;01 09 02 41 42 0a 41 42 0a;size 9, v_n 2, v_a[0] AB, v_a[1] AB;size 9, v_n 2, v_a[0] AB, v_a[1] AB;same
+assemblies;P-open_string_nl_sized;Types in places;01 09 02 41 0a 42 41 0a 42;size 9, v_n 2, v_a[0] A, v_a[1] A;size 9, v_n 2, v_a[0] empty, v_a[1] empty;safer
+assemblies;P-open_string_sized;Types in places;01 09 02 41 42 43 41 42 43;size 9, v_n 2, v_a[0] ABC, v_a[1] ABC;size 9, v_n 2, v_a[0] ABC, v_a[1] ABC;same
+assemblies;P-open_struct;Types in places;01 07 02 0a 0b 0a 0b;size 7, v_n 2, v_x 10, v_y 11, v_x 10, v_y 11;size 7, v_n 2, v_x 10, v_y 11, v_x 10, v_y 11;same
+assemblies;P-open_uint24;Types in places;01 09 02 01 02 03 01 02 03;size 9, v_n 2, v_a[0] 197121, v_a[1] 197121;size 9, v_n 2, v_a[0] 197121, v_a[1] 197121;same
+assemblies;P-open_uint48;Types in places;01 0f 02 01 02 03 04 05 06 01 02 03 04 05 06;size 15, v_n 2, v_a[0] 6618611909121, v_a[1] 6618611909121;size 15, v_n 2, v_a[0] 6618611909121, v_a[1] 6618611909121;same
+assemblies;P-open_uint8;Types in places;01 05 02 0a 0a;size 5, v_n 2, v_a[0] 10, v_a[1] 10;size 5, v_n 2, v_a[0] 10, v_a[1] 10;same
+assemblies;W-09_length_after_a_condition;W-09;01 04 05 06 01 04 05 06;size 4, v_a 5, warning, then another message;size 4, v_a 5, error, error, then another message;same
+assemblies;W-09_length_after_an_array;W-09;01 01 07 05 06 01 01 07 05 06;v_n 1, v_o[0] 7, size 5, v_a 6, then another message;v_n 1, v_o[0] 7, size 5, v_a 6, then another message;same
+assemblies;W-09_length_constant_name;W-09;01 00 05 01 00 06;size 0, v_a 5, then another message;size 0, v_a 5, then another message;same
+assemblies;W-09_length_decimal;W-09;01 08 05 06 01 08 05 06;error;rest not read;follow
+assemblies;W-09_length_from_a_bitfield;W-09;01 03 05 01 03 06;size 3, v_h 0, v_a 5, then another message;size 3, v_h 0, v_a 5, then another message;same
+assemblies;W-09_length_from_a_constant;W-09;01 01 05 01 01 06;size 1, v_a 5, then another message;size 1, v_a 5, then another message;same
+assemblies;W-09_length_from_an_element;W-09;01 09 04 05 01 09 04 06;size[0] 9, size[1] 4, v_a 5, then another message;size[0] 9, size[1] 4, v_a 5, then another message;same
+assemblies;W-09_length_from_an_enum;W-09;01 03 05 01 03 06;size small, v_a 5, then another message;size small (3), v_a 5, then another message;same
+assemblies;W-09_length_full_name;W-09;01 03 05 01 03 06;size 3, v_a 5, then another message;size 3, v_a 5, then another message;same
+assemblies;W-09_length_huge;W-09;01 ff ff ff ff 05;error;nothing shown;safer
+assemblies;W-09_length_in_parentheses;W-09;01 03 05 01 03 06;size 3, v_a 5, then another message;size 3, v_a 5, then another message;same
+assemblies;W-09_length_in_words;W-09;01 01 05 00 01 01 06 00;size 1, v_a 5, warning, then another message;size 1, v_a 5, error, then another message;same
+assemblies;W-09_length_negative;W-09;01 01 05;error;rest not read;follow
+assemblies;W-09_length_no_statement;W-09;01 04 05 06 01 04 05 06;size no statement, v_a 5, warning, then another message;size no statement (4), v_a 5, error, then another message;same
+assemblies;W-09_length_one_byte_too_long;W-09;01 04 05 01 04 06;error;size 4, v_a 5, error, then another message;same
+assemblies;W-09_length_one_byte_too_short;W-09;01 02 05 01 02 06;error;size 2, error, error, then another message;same
+assemblies;W-09_length_quantum;W-09;01 02 05 06 01 02 05 06;size 4, v_a 5, warning, then another message;size 4 (2), v_a 5, error, then another message;same
+assemblies;W-09_length_set;W-09;01 02 05 06 01 02 05 06;size 2, v_a 5, warning, then another message;size 2, v_a 5, error, then another message;same
+assemblies;W-09_length_shorter_than_the_header;W-09;01 01 05 01 01 06;error;error, error, then another message;same
+assemblies;W-09_length_variable;W-09;01 02 05 06 01 02 05 06;v_s 2, size 4, v_a 5, warning, then another message;v_s 2, size 4, v_a 5, error, then another message;same
+assemblies;W-11_trailer_and_one;W-11;01 03 0d;error;size 3, v_a[0] 13, error, error;follow
+assemblies;W-11_trailer_and_remainder;W-11;01 06 0a 00 0b 0d;error;size 6, v_a[0] 10, v_a[1] 3339, error, error;follow
+assemblies;W-11_trailer_and_struct;W-11;01 07 0a 0b 0c 0d 0e;size 7, v_x 10, v_y 11, v_x 12, v_y 13, v_end 14;size 7, v_x 10, v_y 11, v_x 12, v_y 13, v_end 14;same
+assemblies;W-11_trailer_and_text;W-11;01 05 41 42 0d;error;size 5, v_t AB\r, error, error;same
+assemblies;W-11_trailer_expression;W-11;01 06 0a 0b 0c 0d;refused at load;refused at load;same
+assemblies;W-11_trailer_field;W-11;01 06 0a 0b 0c 0d;refused at load;refused at load;same
+assemblies;W-11_trailer_longer_than_the_rest;W-11;01 03 0d;size 3, v_end 13;size 3, v_end 13;same
+assemblies;W-11_trailer_type_open;W-11;01 06 0a 0b 0c 0d;size 6, v_a 10, v_end[0] 11, warning;size 6, v_a 10, v_end[0] 11, error, then another message;same
+assemblies;W-11_trailer_without_total_length;W-11;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_end 12;v_a[0] 10, v_a[1] 11, v_end 12;same
+assemblies;W-17_in_a_size;W-17;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_b 12;v_a[0] 10, v_a[1] 11, v_b 12;same

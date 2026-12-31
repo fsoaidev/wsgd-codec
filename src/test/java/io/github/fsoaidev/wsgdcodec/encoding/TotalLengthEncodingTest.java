@@ -15,10 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.encoding;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import io.github.fsoaidev.wsgdcodec.api.DecodeException;
 import io.github.fsoaidev.wsgdcodec.api.EncodeException;
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.MessageDirection;
@@ -33,6 +30,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Computes the total length of the messages (FR-ENC-004, FR-ENC-005, FR-ENC-006, FR-ENC-007, FR-ENC-019,
@@ -132,9 +133,7 @@ class TotalLengthEncodingTest {
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
             uint8 kind; uint16{byte_order=little_endian} size; | size | Header h; | ``            | `000300 | `
             uint8 kind; uint32 size; | size | Header h; | ``                           | `0000000005 | `
-            uint8 kind; uint8{q=0.5} size; | size | Header h; uint8 a; | ``             | `000600 | `
             uint8 kind; uint8{q=2:o=1} size; | size | Header h; uint8 a; | ``           | `000100 | `
-            uint8 kind; float32 size; | size | Header h; | ``                          | `0040a00000 | `
             uint8 kind; int8{q=-1} size; | size | Header h; | ``                       | `00fe | `
             uint8 kind; Size size; | size | Header h; | h.size='two'                   | `0002 | `
             uint8 kind; Size size; | size | Header h; uint8 a; | `` | `000300 | UNKNOWN_ENUM_VALUE h.size@8`
@@ -162,6 +161,23 @@ class TotalLengthEncodingTest {
                 + "\nMSG_MAIN_TYPE Body\nPROTO_TYPE_DEFINITIONS byte_order big_endian; enum8 Size { two 2 }"
                 + " struct Header { " + header + " } struct Body { " + content + " }", CodecOptions.defaults());
         assertEquals(expected, encode(codec, values));
+    }
+
+    /**
+     * A reader refuses a length that is a float, even if it is whole: none is written (ADR 0033).
+     *
+     * @param type type of the length
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"uint8{q=0.5}", "float32", "uint8{q=1:o=0.5}"})
+    void refusesAFloatAsALength(String type) {
+        WsgdCodec codec = Message.load("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\nMSG_TOTAL_LENGTH size\n"
+                + "MSG_MAIN_TYPE Header\nPROTO_TYPE_DEFINITIONS byte_order big_endian;"
+                + " struct Header { uint8 kind; " + type + " size; }", CodecOptions.defaults());
+        assertEquals(ErrorCode.LENGTH_INCONSISTENT,
+                assertThrows(EncodeException.class, () -> Message.encode(codec, "kind=1")).code());
+        assertEquals(ErrorCode.INVALID_MESSAGE_LENGTH,
+                assertThrows(DecodeException.class, () -> codec.decode(Message.bytes("01 02 00 00 00"))).code());
     }
 
     /**

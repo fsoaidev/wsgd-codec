@@ -38,7 +38,9 @@ final class Descriptions {
     private static final String[] SETTINGS = {
             "", "", "MSG_TOTAL_LENGTH size\n", "MSG_TOTAL_LENGTH size + 4\n", "MSG_TOTAL_LENGTH size - kind\n",
             "MSG_TOTAL_LENGTH size + 9223372036854775807\n", "MSG_TOTAL_LENGTH last\n", "MSG_HEADER_LENGTH 3\n",
-            "MSG_TOTAL_LENGTH 5\n", "GLOBAL_DATA_TYPE Shared\n"
+            "MSG_TOTAL_LENGTH 5\n", "GLOBAL_DATA_TYPE Shared\n", "MSG_TRAILER_LENGTH 2\n",
+            "MSG_TOTAL_LENGTH (size & 15) + 4\nMSG_TRAILER_LENGTH 1\n", "MSG_TOTAL_LENGTH size * 0.5\n",
+            "MSG_TOTAL_LENGTH kind > 1 ? size : 9\n"
     };
 
     /** Definitions that the statements use. Each structure can hold the next ones, or itself. */
@@ -60,6 +62,8 @@ final class Descriptions {
             alias Points Point[2];
             alias Pairs Two[2];
             alias Grid Three[2][2];
+            alias Row uint8[size];
+            alias Rest raw(*);
             struct Double { Empty a; Empty b; }
             struct Four { Double a; Double b; }
             """;
@@ -78,13 +82,16 @@ final class Descriptions {
             "string{ns=\"ab\"}", "string(3){ns='a'}", "string_nl{ns=\"\"}", "bool8{ns=1:min=1}", "float32{ns=0.1}",
             "uint8{max=2}{min=9}{max=20}", "Three{min=4}", "Bits{q=2}", "raw(1){ns=1}", "uint8{ns=300}", "More", "Grid",
             "Kind{max=1}", "Wide{ns=1:min=2}", "Three{max=2}", "Points", "Pairs",
-            "uint8{tei=this}", "raw(*)", "Other(kind)"
+            "uint8{tei=this}", "raw(*)", "Other(kind)", "string(size)", "string(kind - 1)", "string_nl(kind)",
+            "raw(size)", "raw(kind - 2)", "subproto(size)", "insproto(*)", "Row", "Rest", "string(kind * 0.5)",
+            "raw(1 << size)"
     };
 
     /** Dimensions of fields. */
     private static final String[] DIMENSIONS = {
             "", "", "", "", "", "", "[0]", "[1]", "[2]", "[2][3]", "[2][1][2]", "[70000]",
-            "[9223372036854775807]", "[*]", "[kind]"
+            "[9223372036854775807]", "[*]", "[kind]", "[size]", "[+]", "[2][*]", "[kind][+]", "[kind - 1]",
+            "[size][kind]", "[size * 0.5]", "[1 << kind]", "[a]"
     };
 
     /** Names of fields. */

@@ -174,6 +174,7 @@ public final class ContentWalker {
                 globalVariable((Statement.Variable) one);
             }
             keys.leave(mark);
+            keys.forgetNames();
         }
         location = type.definition().map(TypeDefinition::location);
     }

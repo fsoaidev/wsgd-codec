@@ -81,6 +81,11 @@ public final class KeyBuilder {
         return mark;
     }
 
+    /** Forgets the names met at the root. The global data are not in the map: a field can have their name. */
+    public void forgetNames() {
+        places.getLast().names().numbers.clear();
+    }
+
     /** Notes that a loop starts at the current place. */
     public void openLoop() {
         places.element().names().loops.push(new Loop());

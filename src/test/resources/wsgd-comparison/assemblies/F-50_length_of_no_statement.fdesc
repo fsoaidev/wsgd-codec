@@ -1,0 +1,16 @@
+# Message: 01 41 42 00 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  string{ns="AB"} v_t;
+  var int64 v_r = string.length(v_t);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

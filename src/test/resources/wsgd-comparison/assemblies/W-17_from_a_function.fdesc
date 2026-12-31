@@ -1,0 +1,19 @@
+# Message: 01
+
+struct Header { uint8 kind; }
+
+struct Globals { var int64 count = 5; }
+function void more () { set global.count = global.count + 1; }
+
+struct Content
+{
+  Header v_header;
+  call more ();
+  call more ();
+  var int64 v_r = global.count;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

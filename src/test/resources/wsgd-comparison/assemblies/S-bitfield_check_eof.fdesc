@@ -1,0 +1,19 @@
+# Message: 01 01 21 63
+
+struct Header { uint8 kind; }
+
+function void noted (in int64 a) { var int64 v_noted = a; }
+bitfield8 Mixed { uint4 v_low; check_eof_distance_bytes 1; uint4 v_high; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  Mixed v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

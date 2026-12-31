@@ -1,0 +1,15 @@
+# Message: 01 00 05 01 00 06
+
+const int64 K::three = 3;
+struct Header { uint8 kind; uint8 size; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

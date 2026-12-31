@@ -1,0 +1,16 @@
+# Message: 01 05 06 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8{q=2} v_k;
+  switch (v_k) { case 10 : uint8 v_c; case 5 : uint8 v_r; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

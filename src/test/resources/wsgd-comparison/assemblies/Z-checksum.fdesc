@@ -1,0 +1,21 @@
+# Message: 01 0a 0b 0c 21
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  save_position v_top;
+  var int64 v_sum = 0;
+  var int64 i = 0;
+  while (i < 3) { hide uint8 v_x; set v_sum = v_sum + v_x; set i = i + 1; }
+  goto_position v_top;
+  uint8[3] v_data;
+  uint8 v_check;
+  var int64 v_good = (v_sum % 256 == v_check) ? 1 : 0;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

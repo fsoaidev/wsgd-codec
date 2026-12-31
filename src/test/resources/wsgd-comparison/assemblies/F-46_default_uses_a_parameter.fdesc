@@ -1,0 +1,17 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+function int64 f (in int64 a, in int64 b = a) { return a * 10 + b; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_r = f(3);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

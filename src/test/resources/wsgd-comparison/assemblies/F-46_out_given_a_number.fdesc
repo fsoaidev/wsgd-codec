@@ -1,0 +1,17 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+function void change (in_out int64 a) { set a = a + 1; }
+
+struct Content
+{
+  Header v_header;
+  call change (5);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

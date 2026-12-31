@@ -1,0 +1,1 @@
+function int64 f (in int64 a) { return a + 1; }

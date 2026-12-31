@@ -1,0 +1,16 @@
+# Message: 01 06 0a 0b 0c 0d
+
+struct Header { uint8 kind; uint8 size; }
+
+alias Open uint8[*];
+
+struct Content
+{
+  Header v_header;
+  Open[2] v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

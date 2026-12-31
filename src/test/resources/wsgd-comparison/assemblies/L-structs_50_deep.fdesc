@@ -1,0 +1,68 @@
+# Message: 01 05 63
+
+struct Header { uint8 kind; }
+
+struct S0 { uint8 v_x; }
+struct S1 { S0 s1; }
+struct S2 { S1 s2; }
+struct S3 { S2 s3; }
+struct S4 { S3 s4; }
+struct S5 { S4 s5; }
+struct S6 { S5 s6; }
+struct S7 { S6 s7; }
+struct S8 { S7 s8; }
+struct S9 { S8 s9; }
+struct S10 { S9 s10; }
+struct S11 { S10 s11; }
+struct S12 { S11 s12; }
+struct S13 { S12 s13; }
+struct S14 { S13 s14; }
+struct S15 { S14 s15; }
+struct S16 { S15 s16; }
+struct S17 { S16 s17; }
+struct S18 { S17 s18; }
+struct S19 { S18 s19; }
+struct S20 { S19 s20; }
+struct S21 { S20 s21; }
+struct S22 { S21 s22; }
+struct S23 { S22 s23; }
+struct S24 { S23 s24; }
+struct S25 { S24 s25; }
+struct S26 { S25 s26; }
+struct S27 { S26 s27; }
+struct S28 { S27 s28; }
+struct S29 { S28 s29; }
+struct S30 { S29 s30; }
+struct S31 { S30 s31; }
+struct S32 { S31 s32; }
+struct S33 { S32 s33; }
+struct S34 { S33 s34; }
+struct S35 { S34 s35; }
+struct S36 { S35 s36; }
+struct S37 { S36 s37; }
+struct S38 { S37 s38; }
+struct S39 { S38 s39; }
+struct S40 { S39 s40; }
+struct S41 { S40 s41; }
+struct S42 { S41 s42; }
+struct S43 { S42 s43; }
+struct S44 { S43 s44; }
+struct S45 { S44 s45; }
+struct S46 { S45 s46; }
+struct S47 { S46 s47; }
+struct S48 { S47 s48; }
+struct S49 { S48 s49; }
+struct S50 { S49 s50; }
+
+struct Content
+{
+  Header v_header;
+  S50 v_s;
+  var int64 v_r = v_x;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

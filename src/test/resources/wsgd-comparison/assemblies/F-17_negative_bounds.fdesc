@@ -1,0 +1,16 @@
+# Message: 01 fd 00 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  int8{min=-5:max=-1} v_a;
+  int8{min=-5:max=-1} v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

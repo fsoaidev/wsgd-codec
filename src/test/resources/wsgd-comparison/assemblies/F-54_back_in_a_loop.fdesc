@@ -1,0 +1,16 @@
+# Message: 01 0a 0b 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var uint8 i = 0;
+  loop_size_bytes (2) { uint8 v_a; if (i == 0) { move_position_bytes -1; } set i = i + 1; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,18 @@
+# Message: 01 0a 0b 63
+
+struct Header { uint8 kind; }
+
+function bool8 small (in int64 a) { return a < 2; }
+
+struct Content
+{
+  Header v_header;
+  var int64 i = 0;
+  while (small(i)) { uint8 v_x; set i = i + 1; }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,20 @@
+# Message: 01 eb 00 64 ff
+
+struct Header { uint8 kind; }
+
+alias Temperature int16{q=0.1}{min=-40:max=85};
+alias Percent uint8{ns=255}{max=100};
+
+struct Content
+{
+  Header v_header;
+  Temperature v_t;
+  Percent v_p;
+  Percent v_q;
+  var float64 v_r = v_t * 2;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,17 @@
+# Message: 01 0a 01 01 05 02 02 01 02 03 02 41 42 63
+
+struct Header { uint8 kind; uint8 size; }
+
+struct Item { uint8 v_tag; uint8 v_len; switch (v_tag) { case 1 : uint8 v_small; case 2 : uint16{byte_order=big_endian} v_wide; case 3 : string(v_len) v_words; default : raw(v_len) v_other; } }
+
+struct Content
+{
+  Header v_header;
+  loop_size_bytes (size) { Item v_item; }
+  uint8 v_end;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

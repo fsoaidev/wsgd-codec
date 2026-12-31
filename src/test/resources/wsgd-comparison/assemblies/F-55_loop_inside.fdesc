@@ -1,0 +1,18 @@
+# Message: 01 41 51 49 44 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  decoder decoder_base64;
+  var uint8 i = 0;
+  while (i < 3) { uint8 v_x; set i = i + 1; }
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

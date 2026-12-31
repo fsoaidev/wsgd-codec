@@ -1,0 +1,19 @@
+# Message: 01 03 03 63
+
+struct Header { uint8 kind; }
+
+alias A uint8{q=2};
+alias B A{max=5};
+
+struct Content
+{
+  Header v_header;
+  A v_a;
+  B v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

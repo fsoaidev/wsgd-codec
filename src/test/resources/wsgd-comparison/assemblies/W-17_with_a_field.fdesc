@@ -1,0 +1,16 @@
+# Message: 01 05
+
+struct Header { uint8 kind; }
+
+struct Globals { uint8 count; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

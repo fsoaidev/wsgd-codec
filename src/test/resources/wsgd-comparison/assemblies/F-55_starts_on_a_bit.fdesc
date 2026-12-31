@@ -1,0 +1,19 @@
+# Message: 01 14 15 14 94 4f 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint4 v_a;
+  decoder decoder_base64;
+  uint8 v_x;
+  decoder nil;
+  uint4 v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

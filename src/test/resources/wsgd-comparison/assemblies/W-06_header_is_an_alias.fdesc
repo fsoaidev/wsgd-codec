@@ -1,0 +1,15 @@
+# Message: 01 05
+
+struct Real { uint8 kind; }
+alias Header Real;
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

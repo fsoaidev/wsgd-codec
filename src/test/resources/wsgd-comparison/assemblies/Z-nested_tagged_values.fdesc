@@ -1,0 +1,18 @@
+# Message: 01 80 07 01 01 05 80 02 01 00 63
+
+struct Header { uint8 kind; }
+
+struct Item;
+struct Item { uint8 v_tag; uint8 v_len; if (v_tag == 128) { loop_size_bytes (v_len) { Item v_child; } } else { raw(v_len) v_data; } }
+
+struct Content
+{
+  Header v_header;
+  Item v_item;
+  uint8 v_end;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

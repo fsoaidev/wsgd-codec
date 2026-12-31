@@ -1,0 +1,19 @@
+# Message: 01 05 63
+
+struct Header { uint8 kind; }
+
+enum8 B { one 1 }
+enum8 C expand B { one 5 }
+
+struct Content
+{
+  Header v_header;
+  C v_1;
+  var int64 v_r = C::one;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

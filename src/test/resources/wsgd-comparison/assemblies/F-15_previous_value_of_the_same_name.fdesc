@@ -1,0 +1,19 @@
+# Message: 01 01 02 03 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_x;
+  loop_size_bytes (2)
+  {
+    uint8{tei=this + v_x} v_x;
+  }
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

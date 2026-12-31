@@ -1,0 +1,18 @@
+# Message: 01 05 06 07 63
+
+struct Header { uint8 kind; }
+
+function string f () { uint8 v_x; return to_string(v_x); }
+
+struct Content
+{
+  Header v_header;
+  uint8{de=f()} v_a;
+  uint8 v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

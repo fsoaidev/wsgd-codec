@@ -1,0 +1,14 @@
+PROTONAME         Case under test
+PROTOSHORTNAME    Case
+PROTOABBREV       casex
+
+PARENT_SUBFIELD         udp.port
+PARENT_SUBFIELD_VALUES  47100
+
+MSG_HEADER_TYPE    Header
+MSG_ID_FIELD_NAME  kind
+MSG_TITLE          kind
+MSG_MAIN_TYPE Bits
+
+PROTO_TYPE_DEFINITIONS
+include case.fdesc;

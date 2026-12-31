@@ -1,0 +1,20 @@
+# Message: 01 03 05 41 42 00 63
+
+struct Header { save_position v_start; uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_off;
+  save_position v_after;
+  goto_position v_start;
+  move_position_bytes v_off;
+  string v_name;
+  goto_position v_after;
+  uint8 v_next1;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

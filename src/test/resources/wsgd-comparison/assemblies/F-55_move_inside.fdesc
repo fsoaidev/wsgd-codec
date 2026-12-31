@@ -1,0 +1,19 @@
+# Message: 01 41 51 49 44 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  decoder decoder_base64;
+  move_position_bytes 1;
+  uint8 v_y;
+  uint8 v_z;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

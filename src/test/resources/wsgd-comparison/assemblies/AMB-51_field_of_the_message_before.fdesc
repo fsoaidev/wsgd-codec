@@ -1,0 +1,15 @@
+# Message: 01 04 01 0a 01 03 00
+
+struct Header { uint8 kind; uint8 size; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  if (v_n == 0) { var int64 v_r = v_x; } else { uint8 v_x; }
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

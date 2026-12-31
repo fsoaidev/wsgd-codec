@@ -1,0 +1,18 @@
+# Message: 01 0a 07 63
+
+struct Header { uint8 kind; }
+
+struct Part { uint8 v_x; var int64 v_r = v_x + "a"; uint8 v_y; }
+
+struct Content
+{
+  Header v_header;
+  Part v_p;
+  uint8 v_after;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

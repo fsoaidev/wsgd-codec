@@ -1,0 +1,20 @@
+# Message: 01 01 02 00 05 63
+
+struct Header { uint8 kind; }
+
+function int64 f () { uint8 v_x; return v_x; }
+
+struct Content
+{
+  Header v_header;
+  var int64 v_t = 0;
+  while (f() != 0) { set v_t = v_t + 1; }
+  var int64 v_r = v_t;
+  uint8 v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

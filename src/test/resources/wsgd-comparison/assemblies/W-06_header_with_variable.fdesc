@@ -1,0 +1,14 @@
+# Message: 02 05
+
+struct Header { uint8 v_raw; var uint8 kind = v_raw - 1; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

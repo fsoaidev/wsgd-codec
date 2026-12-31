@@ -1,0 +1,17 @@
+# Message: 01 04 63
+
+struct Header { uint8 kind; }
+
+function int64 f () { return this + 1; }
+
+struct Content
+{
+  Header v_header;
+  uint8{tei=f()} v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

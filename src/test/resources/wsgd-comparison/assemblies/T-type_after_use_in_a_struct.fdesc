@@ -1,0 +1,18 @@
+# Message: 01 05 63
+
+struct Header { uint8 kind; }
+
+struct Part { Later v_l; }
+struct Later { uint8 v_x; }
+
+struct Content
+{
+  Header v_header;
+  Part v_p;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

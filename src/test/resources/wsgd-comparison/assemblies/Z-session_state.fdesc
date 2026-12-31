@@ -1,0 +1,16 @@
+# Message: 01 01 02 01 02 0a 0b
+
+struct Header { uint8 kind; uint8 v_op; }
+
+struct Globals { var int64 size = 1; }
+
+struct Content
+{
+  Header v_header;
+  switch (v_op) { case 1 : struct { uint8 v_size; set global.size = v_size; } v_s; case 2 : uint8[global.size] v_d; }
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,19 @@
+# Message: 01 02 02 03 0a 0b 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  save_position v_start;
+  var uint8 i = 0;
+  while (i < v_n) { uint8 v_off; save_position v_p; goto_position v_start; move_position_bytes v_off; uint8 v_value; goto_position v_p; set i = i + 1; }
+  move_position_bytes 2;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

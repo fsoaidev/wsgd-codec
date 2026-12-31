@@ -1,0 +1,15 @@
+# Message: 01 04 1a b5
+
+struct Header { uint8 kind; uint8 size; }
+
+struct Content
+{
+  Header v_header;
+  uint4 v_n;
+  raw(*) v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

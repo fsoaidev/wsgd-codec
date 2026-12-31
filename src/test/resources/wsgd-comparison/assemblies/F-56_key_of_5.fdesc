@@ -1,0 +1,18 @@
+# Message: 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string decoder_aes_key = "01234";
+  decoder decoder_aes;
+  string(16) v_a;
+  decoder nil;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

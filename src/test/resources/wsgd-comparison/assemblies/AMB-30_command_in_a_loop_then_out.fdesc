@@ -1,0 +1,17 @@
+# Message: 01 01 00 00 02 00 03 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var uint8 i = 0;
+  while (i < 2) { uint16 v_x; byte_order big_endian; set i = i + 1; }
+  uint16 v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

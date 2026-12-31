@@ -1,0 +1,15 @@
+# Message: 01 03 05 01 03 06
+
+enum8 Size { small 3 }
+struct Header { uint8 kind; Size size; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

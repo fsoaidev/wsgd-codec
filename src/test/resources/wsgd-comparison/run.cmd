@@ -11,7 +11,7 @@ set "WIRESHARK_GENERIC_DISSECTOR_DIR=%~dp0work"
 type nul > "%RESULTS%"
 type nul > "%FULL%"
 if "%~1"=="" (
-  for %%S in (calculations language specifications constructs) do call :suite %%S ""
+  for %%S in (calculations language specifications constructs assemblies) do call :suite %%S ""
 ) else (
   call :suite "%~1" "%~2"
 )

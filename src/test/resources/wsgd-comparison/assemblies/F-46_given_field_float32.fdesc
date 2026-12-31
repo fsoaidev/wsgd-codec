@@ -1,0 +1,20 @@
+# Message: 01 00 00 20 40 63
+
+struct Header { uint8 kind; }
+
+enum8 Weather { clear 0 rain 1 snow 2 }
+struct Part { uint8 v_x; }
+function string same (in any a) { return to_string(a); }
+
+struct Content
+{
+  Header v_header;
+  float32 v_a;
+  var string v_r = same(v_a);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

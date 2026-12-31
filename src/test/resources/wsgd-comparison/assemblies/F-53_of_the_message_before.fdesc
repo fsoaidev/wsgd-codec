@@ -1,0 +1,16 @@
+# Message: 01 03 01 01 03 02
+
+struct Header { uint8 kind; uint8 size; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  if (v_n == 1) { save_position v_p; }
+  if (v_n == 2) { goto_position v_p; uint8 v_b; }
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,7 @@
+# Message: 01 02 05
+
+struct Header { uint8 kind; uint8 sub; }
+
+struct A { Header v_header; uint8 v_a; }
+struct B { Header v_header; uint8 v_b; }
+switch_expr Message { case (kind == 1 && sub == 2) : B ""; default : A ""; }

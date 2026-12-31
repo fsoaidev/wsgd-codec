@@ -1,0 +1,15 @@
+# Message: 01 01 05 01 01 06
+
+function int64 whole (in int64 a) { return a + 2; }
+struct Header { uint8 kind; uint8 size; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

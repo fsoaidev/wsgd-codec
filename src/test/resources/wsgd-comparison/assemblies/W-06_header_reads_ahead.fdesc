@@ -1,0 +1,14 @@
+# Message: 0a 05 01
+
+struct Header { save_position v_p; move_position_bytes 2; uint8 kind; goto_position v_p; uint8 v_x; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_a;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

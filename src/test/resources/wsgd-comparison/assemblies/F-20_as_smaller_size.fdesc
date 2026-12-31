@@ -1,0 +1,18 @@
+# Message: 01 01 63
+
+struct Header { uint8 kind; }
+
+enum16 Big { one 1 far 300 }
+enum8 B as Big;
+
+struct Content
+{
+  Header v_header;
+  B v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

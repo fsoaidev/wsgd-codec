@@ -1,0 +1,16 @@
+# Message: 01 01 02 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint16{byte_order=big_endian} v_a;
+  var string v_r = print("%d", v_a);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

@@ -1,0 +1,21 @@
+# Message: 01 01 02 03 63
+
+struct Header { uint8 kind; }
+
+enum8 B { one 1 }
+enum8 C expand B { two 2 }
+enum8 D expand C { three 3 }
+
+struct Content
+{
+  Header v_header;
+  D v_1;
+  D v_2;
+  D v_3;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

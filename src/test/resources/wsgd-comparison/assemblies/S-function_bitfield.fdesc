@@ -1,0 +1,20 @@
+# Message: 01 01 21 01 00 63
+
+struct Header { uint8 kind; }
+
+function void noted (in int64 a) { var int64 v_noted = a; }
+function void does () { bitfield8 { uint4 v_l; uint4 v_m; } v_b; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  call does ();
+  uint16 v_w16;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

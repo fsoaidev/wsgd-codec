@@ -1,0 +1,18 @@
+# Message: 01 01 63
+
+struct Header { uint8 kind; }
+
+enum8 E { struct 1 }
+
+struct Content
+{
+  Header v_header;
+  E v_a;
+  var int64 v_r = E::struct;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

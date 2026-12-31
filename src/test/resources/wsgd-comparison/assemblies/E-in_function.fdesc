@@ -1,0 +1,19 @@
+# Message: 01 01 07 63
+
+struct Header { uint8 kind; }
+
+function int64 bad (in int64 a) { return a + "b"; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  var int64 v_r = bad(v_n);
+  uint8 v_after;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

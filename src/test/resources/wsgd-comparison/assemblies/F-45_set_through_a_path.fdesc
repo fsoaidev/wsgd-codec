@@ -1,0 +1,20 @@
+# Message: 01 01 02 03 04 63
+
+struct Header { uint8 kind; }
+
+struct Part { uint8 v_x; uint8 v_y; }
+struct Outer { Part v_p; uint8 v_x; }
+
+struct Content
+{
+  Header v_header;
+  Part[2] v_l;
+  set v_l[0].v_x = 9;
+  var int64 v_r = v_l[0].v_x * 10 + v_l[1].v_x;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

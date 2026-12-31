@@ -1,0 +1,18 @@
+# Message: 01 02 0a 0b 05
+
+struct Header { uint8 kind; }
+
+alias Items uint8[v_n];
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  Items v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

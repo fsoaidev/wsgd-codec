@@ -1,0 +1,16 @@
+# Message: 01 41 00 05 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  string{ns="A"}{decoder=decoder_utf16le}(1) v_a;
+  uint8 v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

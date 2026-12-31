@@ -1,0 +1,17 @@
+# Message: 01 21 63
+
+struct Header { uint8 kind; }
+
+bitfield8 B { var uint8 i = 0; while (i < 2) { uint4 v_x; set i = i + 1; } }
+
+struct Content
+{
+  Header v_header;
+  B v_b;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

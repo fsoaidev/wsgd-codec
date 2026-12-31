@@ -1,0 +1,19 @@
+# Message: 01 01 05 63
+
+struct Header { uint8 kind; }
+
+switch_expr Rule { case (v_n == 1) : uint8 v_c; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  Rule v_s;
+  var int64 v_r = v_s.v_c;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

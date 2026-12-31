@@ -1,0 +1,17 @@
+# Message: 01 02 0a 05
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_n;
+  set v_n = 3;
+  uint8{tei=this + v_n} v_a;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

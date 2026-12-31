@@ -1,0 +1,19 @@
+# Message: 01 01 01 00 63
+
+struct Header { uint8 kind; }
+
+function void noted (in int64 a) { var int64 v_noted = a; }
+
+struct Content
+{
+  Header v_header;
+  uint8 v_k;
+  switch (v_k) { case 1 : chat ("v_chat %d", v_k); }
+  uint16 v_w16;
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

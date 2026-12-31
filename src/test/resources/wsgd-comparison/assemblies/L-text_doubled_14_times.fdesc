@@ -1,0 +1,18 @@
+# Message: 01 63
+
+struct Header { uint8 kind; }
+
+struct Content
+{
+  Header v_header;
+  var string v_t = "ab";
+  var int64 i = 0;
+  while (i < 14) { set v_t = v_t + v_t; set i = i + 1; }
+  var int64 v_r = string.length(v_t);
+  uint8 v_next;
+}
+
+switch Message
+{
+  case 1 : Content "";
+}

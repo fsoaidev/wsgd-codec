@@ -817,3 +817,17 @@ specifications;var_q_range;F-13 to F-18;01 63;v_1 20 invalid, v_1_n 20, v_next 9
 specifications;var_range;F-13 to F-18;01 63;v_1 10 invalid, v_1_n 10, v_next 99;v_1 10 invalid, v_1_n 10, v_next 99;same
 specifications;var_string_ns;F-13 to F-18;01 63;v_1 no statement, v_next 99;v_1 no statement (a), v_next 99;follow
 specifications;var_too_large_after_q;F-13 to F-18;01 63;v_1 400, v_1_n 400, v_next 99;v_1 400 (200), v_1_n 400, v_next 99;same
+assemblies;F-13_text_in_a_condition;F-13;01 41 05 63;v_a no statement, v_in 5, v_next 99;v_a no statement (A), v_next 5, then another message;safer
+assemblies;F-19_before_its_type;F-19;01 05 63;v_x 5, v_next 99;v_x 5, v_next 99;follow
+assemblies;F-19_of_itself;F-19;01 05 63;refused at load;never ends;safer
+assemblies;F-20_member_with_a_digit_first;F-20;01 01 63;v_a 1st, v_next 99;v_a 1st (1), v_next 99;follow
+assemblies;F-22_bool8_member;F-22;01 01 02 63;v_1 true, v_2 2, v_next 99;v_1 true (1), v_2 2, v_next 99;follow
+assemblies;F-22_enum_signed_member;F-22;01 f1 63;v_low one, v_high 15 invalid, v_next 99;v_low one (1), v_high 15 invalid, v_next 99;follow
+assemblies;F-28_default_twice;F-28;01 02 05 63;v_k 2, v_c 5, v_next 99;v_k 2, v_c 5, v_next 99;follow
+assemblies;F-36_backslash;F-36;01 05;v_x 5;v_x 5;follow
+assemblies;F-41_same_name_as_an_enum_member;F-41;01 63;v_r 1, v_next 99;v_r a (1), v_next 99;follow
+assemblies;F-60_print_switch;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99;v_a 5, v_b 6, v_next 99;follow
+assemblies;F-60_print_type;F-60;01 05 06 63;v_a 5, v_b 6, v_next 99;v_a 5, v_b 6, v_next 99;follow
+assemblies;P-two_arrays_alias;Types in places;01 0a 0a 0a 0a 63;v_a[0][0] 20, v_a[1][0] 20, v_a[0][1] 20, v_a[1][1] 20, v_next 99;v_a[0][0] 20 (10), v_a[1][0] 20 (10), v_a[0][1] 20 (10), v_a[1][1] 20 (10), v_next 99;same
+assemblies;T-text_on_two_lines;Text of the files;01 63;v_r a\n  b, v_next 99;v_r a   b, v_next 99;follow
+assemblies;W-17_nested;W-17;01;v_r 4;v_r 4;follow

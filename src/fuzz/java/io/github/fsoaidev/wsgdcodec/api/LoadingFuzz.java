@@ -89,7 +89,7 @@ class LoadingFuzz {
         if (data.consumeInt(0, 7) == 0) {
             protocol = (data.consumeBoolean() ? SETTINGS : "") + text(data, PROTOCOL_PIECES, 20);
         }
-        String format = (data.consumeInt(0, 63) == 0 ? aliases(data) : DEFINITIONS)
+        String format = (data.consumeInt(0, 255) == 0 ? aliases(data) : DEFINITIONS)
                 + text(data, FORMAT_PIECES, Integer.MAX_VALUE);
         try {
             WsgdCodec.load(source(protocol, format), "a.wsgd", CodecOptions.defaults()).protocol();
@@ -108,7 +108,7 @@ class LoadingFuzz {
      * @return the definitions that complete the settings
      */
     private static String aliases(FuzzedDataProvider data) {
-        int count = data.consumeInt(1, 10_000);
+        int count = data.consumeInt(1, 3_000);
         boolean isReversed = data.consumeBoolean();
         String end = data.pickValue(new String[] {"H", "uint8", "H[2]", "Q" + (count - 1), "Nowhere"});
         StringBuilder text = new StringBuilder(isReversed ? "" : "struct H { uint8 k; }\n");

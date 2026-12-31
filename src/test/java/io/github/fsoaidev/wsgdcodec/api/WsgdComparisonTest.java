@@ -62,7 +62,7 @@ class WsgdComparisonTest {
     private static final Pattern PAIR = Pattern.compile("WSGD (-?\\d+)\\s+var \\w+ (v_\\w+) =");
 
     /** Folders whose results are written as {@code v_a 5, v_b 6 invalid}, for every value. */
-    private static final Set<String> EXACT = Set.of("constructs", "specifications");
+    private static final Set<String> EXACT = Set.of("assemblies", "constructs", "specifications");
 
     /** Start of a value in one of these results. */
     private static final Pattern NEXT_VALUE = Pattern.compile(", (?=\\w+(?:\\[\\d+])* )");
@@ -289,6 +289,8 @@ class WsgdComparisonTest {
             case null -> "no statement";
             case byte[] bytes -> HexFormat.of().formatHex(bytes);
             case String text when text.isEmpty() -> "empty";
+            // A row of the table is one line.
+            case String text -> text.replace("\n", "\\n");
             case Double number when number.isNaN() -> "nan";
             case Double number when number.isInfinite() -> number > 0 ? "inf" : "-inf";
             case Double number when number == 0 -> number.equals(0.0) ? "0" : "-0";
@@ -360,7 +362,8 @@ class WsgdComparisonTest {
     @Test
     void listsEveryCase() throws IOException {
         List<String> files = new ArrayList<>();
-        for (String suite : List.of("language", "calculations", "constructs", "specifications")) {
+        for (String suite : List.of(
+                "assemblies", "language", "calculations", "constructs", "specifications")) {
             try (Stream<Path> content = Files.list(ROOT.resolve(suite))) {
                 content.map(one -> one.getFileName().toString()).filter(one -> one.endsWith(".fdesc"))
                         .map(one -> one.replace(".fdesc", "")).forEach(files::add);
@@ -368,9 +371,12 @@ class WsgdComparisonTest {
         }
         List<String> pending = Files.readAllLines(ROOT.resolve("pending.csv")).stream().skip(1)
                 .map(line -> line.split(";")[1]).toList();
-        assertEquals(Stream.concat(cases().map(Case::name), pending.stream()).sorted().toList(),
-                files.stream().sorted().toList());
-        assertEquals(818, cases().count());
+        List<String> observed = Files.readAllLines(ROOT.resolve("observed.csv")).stream().skip(1)
+                .map(line -> line.split(";")[1]).toList();
+        assertEquals(Stream.of(cases().map(Case::name), pending.stream(), observed.stream())
+                .flatMap(names -> names).sorted().toList(), files.stream().sorted().toList());
+        assertEquals(832, cases().count());
         assertEquals(221, pending.size());
+        assertEquals(1377, observed.size());
     }
 }

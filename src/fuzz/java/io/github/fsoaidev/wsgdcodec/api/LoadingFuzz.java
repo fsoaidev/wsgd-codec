@@ -89,7 +89,8 @@ class LoadingFuzz {
         if (data.consumeInt(0, 7) == 0) {
             protocol = (data.consumeBoolean() ? SETTINGS : "") + text(data, PROTOCOL_PIECES, 20);
         }
-        String format = DEFINITIONS + text(data, FORMAT_PIECES, Integer.MAX_VALUE);
+        String format = (data.consumeInt(0, 63) == 0 ? aliases(data) : DEFINITIONS)
+                + text(data, FORMAT_PIECES, Integer.MAX_VALUE);
         try {
             WsgdCodec.load(source(protocol, format), "a.wsgd", CodecOptions.defaults()).protocol();
         } catch (DescriptionException e) {
@@ -98,6 +99,24 @@ class LoadingFuzz {
                 throw new AssertionError("control character in a message", e);
             }
         }
+    }
+
+    /**
+     * Writes a long chain of aliases, that the main type uses (TH-01, CWE-674).
+     *
+     * @param data bytes chosen by the fuzzer
+     * @return the definitions that complete the settings
+     */
+    private static String aliases(FuzzedDataProvider data) {
+        int count = data.consumeInt(1, 10_000);
+        boolean isReversed = data.consumeBoolean();
+        String end = data.pickValue(new String[] {"H", "uint8", "H[2]", "Q" + (count - 1), "Nowhere"});
+        StringBuilder text = new StringBuilder(isReversed ? "" : "struct H { uint8 k; }\n");
+        for (int line = 0; line < count; line++) {
+            int rank = isReversed ? count - 1 - line : line;
+            text.append("alias Q").append(rank).append(' ').append(rank == 0 ? end : "Q" + (rank - 1)).append(";\n");
+        }
+        return text + (isReversed ? "struct H { uint8 k; }\n" : "") + "struct M { H h; Q" + (count - 1) + " q; }\n";
     }
 
     /**

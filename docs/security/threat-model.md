@@ -75,7 +75,7 @@ automated check of the build).
 
 | ID | Boundary | Agent | Threat | STRIDE | CWE | Likelihood | Impact | Requirements | Tests |
 |---|---|---|---|---|---|---|---|---|---|
-| TH-01 | TB-1 | AG-02 | Deeply nested text exhausts the stack of the parser | D | CWE-674 | M | H | QR-SEC-002, QR-REL-001 | U, F |
+| TH-01 | TB-1 | AG-02 | Deeply nested text, or a long chain of aliases, exhausts the stack of the loader | D | CWE-674 | M | H | QR-SEC-002, QR-REL-001 | U, F |
 | TH-02 | TB-1 | AG-02 | Very large files, or many includes, exhaust memory | D | CWE-770 | M | M | QR-SEC-002 | U |
 | TH-03 | TB-1 | AG-02 | A crafted text makes parsing time explode | D | CWE-407 | M | M | QR-SEC-002, QR-REL-001 | F |
 | TH-04 | TB-1 | AG-02 | An include reads a file outside the root, by path or by link | I | CWE-22, CWE-59 | H | H | QR-SEC-004 | U, F |
@@ -165,6 +165,9 @@ from descriptions, messages and maps. New threat: TH-29, on the files of a relea
 
 Findings of this version:
 
+- **TH-01**, found after the release: a chain of more than a thousand aliases exhausted the stack in the
+  check of the names. Corrected in version 0.5.0 by a list of tasks, with tests of 20,000 aliases in both
+  orders, and of cycles. The fuzzing of the loading now writes such chains.
 - **TH-26:** the default byte order, the priorities of the operators, the order of the elements
   of an array of two dimensions and other rules were not those of WSGD. Version 0.3.0 could read
   a wrong value without any warning.

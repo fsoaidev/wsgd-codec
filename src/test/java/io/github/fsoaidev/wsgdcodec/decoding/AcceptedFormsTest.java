@@ -15,9 +15,6 @@
  */
 package io.github.fsoaidev.wsgdcodec.decoding;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import io.github.fsoaidev.wsgdcodec.api.DecodeException;
 import io.github.fsoaidev.wsgdcodec.api.DescriptionException;
 import io.github.fsoaidev.wsgdcodec.api.DescriptionSources;
@@ -29,11 +26,15 @@ import io.github.fsoaidev.wsgdcodec.testing.Message;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Forms that WSGD accepts, and rules that it follows, seen in Wireshark for version 0.5.0 (ADR 0031).
@@ -186,14 +187,56 @@ class AcceptedFormsTest {
                 () -> codec.decode(Message.bytes("01"))).code());
     }
 
-    /** A long chain of aliases that wait does not use the stack (CWE-674). */
-    @Test
-    void definesAnyNumberOfWaitingAliases() {
-        StringBuilder text = new StringBuilder();
-        for (int rank = 0; rank < 20_000; rank++) {
-            text.append("alias A").append(rank).append(" A").append(rank + 1).append(";\n");
+    /**
+     * Writes a chain of aliases: {@code A0} names the end of the chain, {@code A1} names {@code A0}, and so on.
+     *
+     * @param count number of aliases
+     * @param end what the first one names
+     * @param isReversed true to write each alias before the one that it names (AMB-64)
+     * @return the definitions
+     */
+    private static String chain(int count, String end, boolean isReversed) {
+        List<String> lines = new ArrayList<>();
+        for (int rank = 0; rank < count; rank++) {
+            lines.add("alias A" + rank + " " + (rank == 0 ? end : "A" + (rank - 1)) + ";\n");
         }
-        check(Message.codec(text + "struct A20000 { uint8 x; } struct Body { A0 a; }"), "05", "a.x=5 | ");
+        return String.join("", isReversed ? lines.reversed() : lines);
+    }
+
+    /**
+     * A chain of aliases has no limit of its own, and does not use the stack, in both orders (QR-SEC-002, QR-REL-001,
+     * TH-01, CWE-674). It is used by a field, by the header and by the main type.
+     *
+     * @param count number of aliases
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {200, 201, 20_000})
+    void loadsAnyChainOfAliases(int count) {
+        String last = "A" + (count - 1);
+        String type = "struct Late { uint8 kind; }\n";
+        for (String chain : new String[] {type + chain(count, "Late", false), chain(count, "Late", true) + type}) {
+            check(Message.codec(chain + "struct Body { " + last + " a; }"), "05", "a.kind=5 | ");
+            String settings = "MSG_HEADER_TYPE " + last + "\nMSG_ID_FIELD_NAME kind\nMSG_MAIN_TYPE " + last
+                    + "\nPROTO_TYPE_DEFINITIONS\n";
+            check(Message.load(settings + chain, CodecOptions.defaults()), "05", "kind=5 | ");
+        }
+    }
+
+    /**
+     * A chain that leads back to itself, or to nothing, is refused at load in both orders (AMB-64, CWE-674).
+     *
+     * @param count number of aliases
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 200, 201, 20_000})
+    void refusesAnyCycleOfAliases(int count) {
+        String last = "A" + (count - 1);
+        for (boolean isReversed : new boolean[] {false, true}) {
+            assertEquals(ErrorCode.INVALID_DEFINITION, assertThrows(DescriptionException.class,
+                    () -> Message.codec(chain(count, last, isReversed) + "struct Body { }")).code());
+            assertEquals(ErrorCode.UNDEFINED_NAME, assertThrows(DescriptionException.class,
+                    () -> Message.codec(chain(count, "Nowhere", isReversed) + "struct Body { }")).code());
+        }
     }
 
     /**

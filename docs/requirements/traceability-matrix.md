@@ -275,7 +275,7 @@ cites a requirement.
 | QR-PER-002 | `WsgdCodecTest` | Full | - |
 | QR-COM-001 | `WsgdComparisonTest` | Partial | Constructs of the later versions |
 | QR-INT-001 | `ReadmeExampleTest` | Full | - |
-| QR-REL-001 | `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
+| QR-REL-001 | `AcceptedFormsTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz`, `LoadingFuzz`, `SyntaxErrorTest` | Full | - |
 | QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |
 | QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz` | Full | - |

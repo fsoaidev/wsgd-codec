@@ -40,15 +40,24 @@ class RoundTripFuzz {
     /** Reasons to refuse a map that comes from a message. The others would be faults of the library. */
     private static final Set<ErrorCode> ALLOWED = EnumSet.of(
             ErrorCode.UNSUPPORTED_CONSTRUCT, ErrorCode.LIMIT_EXCEEDED, ErrorCode.VALUE_OUT_OF_RANGE,
-            ErrorCode.VALUE_DOES_NOT_FIT, ErrorCode.IDENTIFIER_REQUIRED, ErrorCode.NO_MATCHING_CASE,
-            ErrorCode.LENGTH_INCONSISTENT);
+            ErrorCode.VALUE_DOES_NOT_FIT, ErrorCode.NO_MATCHING_CASE, ErrorCode.LENGTH_INCONSISTENT);
 
     /** Remarks that a map that comes from a message never deserves. */
     private static final Set<DiagnosticCode> UNEXPECTED =
             EnumSet.of(DiagnosticCode.UNUSED_KEY, DiagnosticCode.INVALID_DEFAULT);
 
+    /** Remarks on a message that is not written again as it is, which can change its content. */
+    private static final Set<DiagnosticCode> REWRITTEN = EnumSet.of(
+            // Any number but 0 is true, and is written as 1 (AMB-03).
+            DiagnosticCode.UNUSUAL_BOOLEAN,
+            // The text gets its end mark (AMB-05).
+            DiagnosticCode.UNTERMINATED_TEXT);
+
     /**
-     * Goes from a message to a map, and back.
+     * Goes from a message to a map, and back, then once more.
+     *
+     * <p>A message without any remark in {@link #REWRITTEN} keeps its values. Whatever the message, the one that the
+     * library writes keeps its values and its size.
      *
      * @param data bytes chosen by the fuzzer
      */
@@ -68,84 +77,112 @@ class RoundTripFuzz {
         } catch (DecodeException _) {
             return;
         }
+        boolean isKept = isKept(decoded);
         ByteBuffer buffer = bufferFor(message.length, decoded);
-        if (decoded.values().containsValue(true)) {
-            // Any number but 0 is true, and is written as 1: another one can choose another content (AMB-03).
-            // The message written holds only 0 and 1, so it is the one that must not change.
-            try {
-                codec.encode(decoded.values(), buffer, direction);
-            } catch (EncodeException _) {
-                return;
-            }
-            if (buffer.position() == 0) {
-                return;
-            }
-            decoded = codec.decode(buffer.flip(), direction);
-            buffer = bufferFor(buffer.limit(), decoded);
-        }
         EncodeResult encoded;
         try {
             encoded = codec.encode(decoded.values(), buffer, direction);
         } catch (EncodeException e) {
-            // The content can depend on a length. One that is equal to its no-statement value is null in the map. One
-            // that did not suit the message, which has a remark then, is replaced (ADR 0030).
-            boolean isLength = e.code() == ErrorCode.LENGTH_REQUIRED && hasNullLength(decoded)
-                    || e.code() == ErrorCode.BRANCH_CHANGED_BY_LENGTH && decoded.diagnostics().warningCount() > 0;
-            check(isLength || ALLOWED.contains(e.code()), "a decoded map is refused: " + e);
-            // With an identifier, a decoded map always names its message.
-            check(e.code() != ErrorCode.IDENTIFIER_REQUIRED || decoded.values().get("@id") == null,
-                    "the identifier of a decoded map is refused: " + e);
+            // A length that did not suit the message is replaced, and the content can depend on it (ADR 0030).
+            check(!isKept || isAllowed(e, decoded)
+                    || e.code() == ErrorCode.BRANCH_CHANGED_BY_LENGTH && hasRemarks(decoded),
+                    "a decoded map is refused: " + e);
             return;
         }
         if (encoded.writtenBytes() == 0) {
             return;
         }
-        Map<String, Object> again = codec.decode(buffer.flip(), direction).values();
+        DecodeResult again = codec.decode(buffer.flip(), direction);
+        if (isKept) {
+            checkValues(decoded, encoded, again);
+        }
+        checkStable(codec, again, encoded.writtenBytes(), direction);
+    }
+
+    /**
+     * Tells whether a message is written again with the same content.
+     *
+     * @param decoded its values and its remarks
+     * @return false if it can change, or if some remarks are not known
+     */
+    private static boolean isKept(DecodeResult decoded) {
+        List<Diagnostic> kept = decoded.diagnostics().kept();
+        // The content does not always hold the header, so nothing is said about an unusual identifier (ADR 0032).
+        return !Boolean.TRUE.equals(decoded.values().get("@id"))
+                && kept.size() == decoded.diagnostics().infoCount() + decoded.diagnostics().warningCount()
+                && kept.stream().map(Diagnostic::code).noneMatch(REWRITTEN::contains);
+    }
+
+    /**
+     * Tells whether there is anything to say about a message.
+     *
+     * @param decoded its values and its remarks
+     * @return true if there is
+     */
+    private static boolean hasRemarks(DecodeResult decoded) {
+        return decoded.diagnostics().infoCount() + decoded.diagnostics().warningCount() > 0;
+    }
+
+    /**
+     * Tells whether a map that comes from a message can be refused.
+     *
+     * @param refusal the failure
+     * @param decoded the map
+     * @return true if the contract says so
+     */
+    private static boolean isAllowed(EncodeException refusal, DecodeResult decoded) {
+        return switch (refusal.code()) {
+            // With an identifier, a decoded map always names its message.
+            case IDENTIFIER_REQUIRED -> decoded.values().get("@id") == null;
+            // A no-statement value is null in the map, which never gives a length nor the size of a loop (ADR 0030).
+            case LENGTH_REQUIRED -> decoded.values().containsValue(null);
+            default -> ALLOWED.contains(refusal.code());
+        };
+    }
+
+    /**
+     * Checks that the values do not change.
+     *
+     * @param decoded values of the first message
+     * @param encoded what the library says when it writes them
+     * @param again values of the message written
+     */
+    private static void checkValues(DecodeResult decoded, EncodeResult encoded, DecodeResult again) {
         List<DiagnosticCode> remarks = encoded.diagnostics().kept().stream().map(Diagnostic::code).toList();
         check(remarks.stream().noneMatch(UNEXPECTED::contains), "unexpected remark: " + remarks);
         String before = show(decoded.values());
-        String after = show(again);
-        // The length was wrong in the message, or its content has another size once it is written again. The library
-        // says nothing if the map gives no length, which is what a no-statement value looks like.
-        if (!before.equals(after)) {
-            check(remarks.contains(DiagnosticCode.LENGTH_REPLACED) || hasNullLength(decoded),
-                    "the values change: " + before + " / " + after);
-            checkStable(codec, again, Arrays.copyOf(buffer.array(), encoded.writtenBytes()), direction);
-        }
+        String after = show(again.values());
+        // A length can be wrong in the message, which has a remark then. The library says so when it replaces it,
+        // except if the map does not give it: this is what a no-statement value looks like.
+        boolean isLengthReplaced = remarks.contains(DiagnosticCode.LENGTH_REPLACED)
+                || decoded.values().containsValue(null) && hasRemarks(decoded);
+        check(isLengthReplaced || before.equals(after), "the values change: " + before + " / " + after);
     }
 
     /**
-     * Checks that a message written by the library does not change when it is written again.
+     * Checks that the values of a message written by the library do not change when it is written again. Its bytes can:
+     * a missing text is made of zeros, and an empty one can have a line feed.
      *
      * @param codec the codec
-     * @param values its values
-     * @param message the message
+     * @param decoded its values
+     * @param size its size
      * @param direction side that sends it
      */
-    private static void checkStable(
-            WsgdCodec codec, Map<String, Object> values, byte[] message, MessageDirection direction) {
-        ByteBuffer buffer = ByteBuffer.allocate(message.length + 1024);
+    private static void checkStable(WsgdCodec codec, DecodeResult decoded, int size, MessageDirection direction) {
+        ByteBuffer buffer = bufferFor(size, decoded);
         try {
-            codec.encode(values, buffer, direction);
+            EncodeResult encoded = codec.encode(decoded.values(), buffer, direction);
+            check(encoded.diagnostics().kept().stream().map(Diagnostic::code).noneMatch(UNEXPECTED::contains),
+                    "unexpected remark on a message of the library: " + encoded.diagnostics());
         } catch (EncodeException e) {
-            check(ALLOWED.contains(e.code()) || e.code() == ErrorCode.LENGTH_REQUIRED,
-                    "a message of the library is refused: " + e);
+            check(isAllowed(e, decoded), "a message of the library is refused: " + e);
             return;
         }
-        byte[] again = Arrays.copyOf(buffer.array(), buffer.position());
-        check(Arrays.equals(message, again), "a message of the library changes: " + Arrays.toString(message) + " / "
-                + Arrays.toString(again));
-    }
-
-    /**
-     * Tells whether a field that can give the total length is equal to its no-statement value.
-     *
-     * @param decoded the values
-     * @return true if it is
-     */
-    private static boolean hasNullLength(DecodeResult decoded) {
-        return decoded.values().entrySet().stream()
-                .anyMatch(entry -> entry.getValue() == null && entry.getKey().endsWith("size"));
+        check(size == buffer.position(), "a message of the library has another size: " + size + " / "
+                + buffer.position());
+        String before = show(decoded.values());
+        String after = show(codec.decode(buffer.flip(), direction).values());
+        check(before.equals(after), "a message of the library changes: " + before + " / " + after);
     }
 
     /**

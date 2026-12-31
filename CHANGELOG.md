@@ -26,8 +26,9 @@ from one minor version to the next.
 
 ### Fixed
 
-- A very long chain of aliases exhausted the stack when the description was loaded. Version 0.4.0
-  has this fault.
+- A long chain of aliases, more than a thousand of them, exhausted the stack when the description was
+  loaded: `WsgdCodec.load` failed with a `StackOverflowError`. Version 0.4.0 has this fault. A chain of
+  any length is now accepted.
 
 ## [0.4.0] - 2026-12-31
 

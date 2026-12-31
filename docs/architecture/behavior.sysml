@@ -59,7 +59,7 @@ package WsgdBehavior {
         first start;
         then action openOperation { doc /* Note the initial position. Create the state of this call. */ }
         then action indexMap { doc /* Read the keys, check the indexes against the limits, and count the elements of each array. */ }
-        then action computeKnownLengths { doc /* Note which fields give a size, and what the map gives for them. A condition that uses one before its content is written takes the value of the map. */ }
+        then action computeKnownLengths { doc /* Note which fields give a size, and what the map gives for them. A condition sees the fields already written. It takes the value of the map for a length that no content written so far measures. */ }
         then action selectMainType { doc /* Use the main type, or the one of the given direction. If one field of the header chooses its content, the key @id of the map gives the case. Missing key, or no case: error. */ }
         then action writeContent {
             doc /* From the start of the message, repeat for each field met. */

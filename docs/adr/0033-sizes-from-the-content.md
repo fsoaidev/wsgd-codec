@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-31
 decision-makers: fsoaidev
 ---
@@ -35,7 +35,7 @@ because it always ends, and each length is proved by what a reader will do with 
 
 - Good: most lengths can be left out of the map
 - Good: the same method serves arrays, texts, loops and the total length
-- Bad: a length that a condition reads before the content it measures must be in the map
+- Bad: a length that a condition reads must be in the map, if the content that it measures comes later
 - Bad: a loop whose size is wrong in the map is now corrected; version 0.4.0 followed this size
 
 ### Confirmation
@@ -173,20 +173,32 @@ or leaves the length out, the length is computed.
 | Same | `n=3, a[0]=10` | `03 0a` |
 | `uint8 n; uint8[n] a; uint8[n] b;` | `a[0]=1, a[1]=2, b[0]=3` | `LENGTH_INCONSISTENT` |
 
-### Lengths used before they are known
+### Lengths used by a condition
 
-An expression that is not a size, such as a condition, may read a length before its value is settled.
-It then takes the value of the map, as [ADR 0030](0030-content-chosen-by-written-values.md) says
-for the total length.
+An expression that is not a size, such as a condition, sees the fields already written, in the same
+structure or before it, as a reader does ([ADR 0030](0030-content-chosen-by-written-values.md)). The map
+is needed only for a length whose value is not known yet at this point.
 
-| Map | Result |
+| Field that the condition reads | Value that it sees |
 |---|---|
-| No length | `LENGTH_REQUIRED` |
-| The length that is written at the end | Normal |
-| Another length | `BRANCH_CHANGED_BY_LENGTH` |
+| Ordinary field | The value written, its default included |
+| Length that a content already written measures | The value that this content gives, by the rules above. The map may leave it out |
+| Length whose content comes later | The value of the map. `null` stands for the no-statement value. Without it: `LENGTH_REQUIRED` |
 
-`null` stands for the no-statement value. Example: `uint8 n; if (n > 0) { uint8[n] a; }` needs `n` in
-the map. A decoded map always has it. A variable that only leads to sizes needs nothing.
+If several values suit the content already written, and the map gives none, the code is `LENGTH_REQUIRED`
+too. At the end, if a length is not the one that a condition has seen, the code is
+`BRANCH_CHANGED_BY_LENGTH`.
+
+| Description | Map | Result |
+|---|---|---|
+| `uint8 n; uint8[n] a; if (n > 1) { uint8 b; }` | `a[0]=1, a[1]=2, b=3` | `02 01 02 03`: `a` has given `n` |
+| Same | `n=5, a[0]=1` | `01 01`, `LENGTH_REPLACED`: the condition sees 1 |
+| `uint8 k; uint8 n; if (k == 1) { uint8[n] a; }` | `k=1, a[0]=9` | `01 01 09`: `k` is an ordinary field |
+| `uint8 n; if (n > 0) { uint8[n] a; }` | `a[0]=1` | `LENGTH_REQUIRED`: the content comes later |
+| Same | `n=1, a[0]=1` | `01 01` |
+| Same | `n=2, a[0]=1` | `BRANCH_CHANGED_BY_LENGTH` |
+
+A decoded map always has these lengths. A variable that only leads to sizes needs nothing.
 
 ### Loops with a size
 
@@ -219,6 +231,6 @@ constant time, and the candidates are never listed one by one when a form has ma
 if several suit, the map is needed. So encoding stays in proportion to the message (QR-PER-001).
 The room left in the buffer is checked before a text is completed with zeros.
 
-Proposals of the engineering for version 0.5.0. Three of them wait for the project owner: a missing
-length is computed for a text that could be padded, a length read by a condition must be in the map,
-and a wrong loop size is replaced.
+Project owner decision, on 2026-12-31: a missing length is computed for a text that could be padded, a
+condition sees the fields already written and needs the map only for a length not known yet, and a
+wrong loop size is replaced.

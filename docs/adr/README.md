@@ -37,7 +37,7 @@ replaces it.
 | [0030](0030-content-chosen-by-written-values.md) | Choose the content to encode from the values written | accepted | - |
 | [0031](0031-observed-behaviour.md) | Follow the observed behaviour of WSGD | accepted | D34, D39 |
 | [0032](0032-reserved-identifier-key.md) | Give the message identifier a reserved key | accepted | D36 |
-| [0033](0033-sizes-from-the-content.md) | Compute sizes from the content, in one walk | proposed | D3, D10, D15 |
+| [0033](0033-sizes-from-the-content.md) | Compute sizes from the content, in one walk | accepted | D3, D10, D15 |
 | [0034](0034-transformations-by-expression.md) | Undo a transformation only if one raw value is possible | proposed | D34 |
 
 `Dn` are the decisions of the project owner, cited as sources by the

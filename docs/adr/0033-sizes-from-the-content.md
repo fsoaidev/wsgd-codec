@@ -73,6 +73,7 @@ The rules below were observed in WSGD ([ADR 0031](0031-observed-behaviour.md)).
 | When | Once, before the first element. An element that changes the field changes nothing |
 | Kind | An integer, a character, a boolean or an enum. A float is refused even if it is whole: `4 * 0.5` is not a size |
 | Negative, a float or a text | The field is skipped, with a `WARNING`. The map has no key for it, and reading goes on. If the size is constant, loading fails |
+| Size of a loop | A negative one skips the loop, with a `WARNING` (AMB-50). A float or a text stops the message with `EVALUATION_FAILED`, as WSGD stops it |
 | 0 | Nothing is read, without a diagnostic |
 | Beyond the data | `TRUNCATED_MESSAGE` |
 | Several dimensions | If one of them is negative or not an integer, the whole field is skipped |

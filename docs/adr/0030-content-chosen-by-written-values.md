@@ -92,7 +92,7 @@ reached, as when decoding.
 | The size comes from a field without value, directly or through variables | | `LENGTH_REQUIRED` |
 | `break` leaves before the size | Normal end | Normal end, the size is not checked |
 | The size is negative | The loop is skipped, with a `WARNING` (AMB-50) | The same |
-| The size is not an integer | Version 0.4.0: `EVALUATION_FAILED`, unless it is whole. From version 0.5.0: the loop is skipped, with a `WARNING` | The same |
+| The size is not an integer | `EVALUATION_FAILED`. From version 0.5.0, this includes a float that is whole, such as `4 * 0.5` | The same |
 
 From version 0.5.0, [ADR 0033](0033-sizes-from-the-content.md) computes the size from the iterations when
 a length gives it. The iterations of the map then decide, and a wrong size is replaced. This table still

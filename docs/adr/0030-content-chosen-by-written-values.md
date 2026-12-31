@@ -91,10 +91,12 @@ reached, as when decoding.
 | The map has iterations beyond the size | | They are not written: `WARNING` `UNUSED_KEY` |
 | The size comes from a field without value, directly or through variables | | `LENGTH_REQUIRED` |
 | `break` leaves before the size | Normal end | Normal end, the size is not checked |
-| The size is negative, or not a whole number | `EVALUATION_FAILED` | `EVALUATION_FAILED` |
+| The size is negative | The loop is skipped, with a `WARNING` (AMB-50) | The same |
+| The size is not an integer | `EVALUATION_FAILED`. From version 0.5.0, this includes a float that is whole, such as `4 * 0.5` | The same |
 
-Version 0.5.0 computes the size from the iterations. What version 0.4.0 accepts keeps the
-same result.
+From version 0.5.0, [ADR 0033](0033-sizes-from-the-content.md) computes the size from the iterations when
+a length gives it. The iterations of the map then decide, and a wrong size is replaced. This table still
+applies to the other sizes.
 
 **Header.** The key `@id` names the message ([ADR 0032](0032-reserved-identifier-key.md)). To know
 where its value goes, the encoder follows the header and the chosen case statement by
@@ -108,7 +110,7 @@ before it moves its bits, but does not change which field it is.
 | Several fields have its name, and one is inside a condition | `UNSUPPORTED_CONSTRUCT` |
 | The content does not use the header type, and has conditions of its own | `UNSUPPORTED_CONSTRUCT` |
 | The identifier is inside a loop | `UNSUPPORTED_CONSTRUCT` |
-| The total length comes after a condition or a loop | `UNSUPPORTED_CONSTRUCT`, in version 0.4.0 |
+| The total length comes after a condition or a loop | `UNSUPPORTED_CONSTRUCT` in version 0.4.0. Supported from version 0.5.0 |
 
 Once the message is written, the encoder reads its header again. If a reader would choose
 another content, could not choose, or would find another identifier, encoding fails with

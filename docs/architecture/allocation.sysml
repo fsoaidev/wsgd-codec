@@ -68,6 +68,9 @@ package WsgdAllocation {
     satisfy decoding.refuseImpossibleResults by project.codec.evaluator;
     satisfy decoding.checkAssignedValues by project.codec.evaluator;
     satisfy decoding.checkAssignedValues by project.codec.converter;
+    satisfy decoding.skipInvalidSizes by project.codec.evaluator;
+    satisfy decoding.skipInvalidSizes by project.codec.decoder;
+    satisfy decoding.skipInvalidSizes by project.codec.diagnostics;
 
     /* Encoding */
     satisfy encoding.encodeMessage by project.codec.encoder;
@@ -99,6 +102,9 @@ package WsgdAllocation {
     satisfy encoding.requireMessageIdentifier by project.codec.encoder;
     satisfy encoding.encodeLoops by project.codec.encoder;
     satisfy encoding.encodeLoops by project.codec.evaluator;
+    satisfy encoding.padShortTexts by project.codec.lengthSolver;
+    satisfy encoding.padShortTexts by project.codec.converter;
+    satisfy encoding.checkOpenContent by project.codec.encoder;
 
     /* Diagnostics and errors */
     satisfy reporting.describeDiagnostics by project.codec.diagnostics;

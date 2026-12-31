@@ -181,7 +181,8 @@ is needed only for a length whose value is not known yet at this point.
 
 | Field that the condition reads | Value that it sees |
 |---|---|
-| Ordinary field | The value written, its default included |
+| Ordinary field, with `hide` or not | The value written, its default included |
+| Variable | Its value, calculated again from what is before it. The map is not read for it. If it uses a length, the two rows below apply to this length |
 | Length that a content already written measures | The value that this content gives, by the rules above. The map may leave it out |
 | Length whose content comes later | The value of the map. `null` stands for the no-statement value. Without it: `LENGTH_REQUIRED` |
 
@@ -194,6 +195,7 @@ too. At the end, if a length is not the one that a condition has seen, the code 
 | `uint8 n; uint8[n] a; if (n > 1) { uint8 b; }` | `a[0]=1, a[1]=2, b=3` | `02 01 02 03`: `a` has given `n` |
 | Same | `n=5, a[0]=1` | `01 01`, `LENGTH_REPLACED`: the condition sees 1 |
 | `uint8 k; uint8 n; if (k == 1) { uint8[n] a; }` | `k=1, a[0]=9` | `01 01 09`: `k` is an ordinary field |
+| `uint8 k; var uint8 n = k + 1; if (n > 1) { uint8 b; }` | `k=1, b=3` | `01 03`: `n` is calculated |
 | `uint8 n; if (n > 0) { uint8[n] a; }` | `a[0]=1` | `LENGTH_REQUIRED`: the content comes later |
 | Same | `n=1, a[0]=1` | `01 01` |
 | Same | `n=2, a[0]=1` | `BRANCH_CHANGED_BY_LENGTH` |

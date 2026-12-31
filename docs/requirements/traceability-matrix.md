@@ -175,7 +175,7 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one component | 111 of 111 |
 | Requirements with at least one planned test | 111 of 111 |
 | Requirements with an acceptance criterion | 111 of 111 |
-| Decisions linked to at least one requirement | 32 of 32 |
+| Decisions linked to at least one requirement | 33 of 33 |
 | Threats linked to at least one requirement | 29 of 29 |
 | Constructs cited by at least one requirement | 85 of 85 |
 

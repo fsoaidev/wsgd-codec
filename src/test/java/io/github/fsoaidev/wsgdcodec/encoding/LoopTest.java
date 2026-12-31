@@ -67,7 +67,7 @@ class LoopTest {
             uint8 n; loop_size_bytes n { uint16 v; } uint8 z; | 00 09 | n=0, z=9
             uint8 n; loop_size_bytes n { uint16 v; } uint8 z; | 02 00 01 09 | n=2, v[0]=1, z=9
             uint8 n; loop_size_bytes n { uint16 v; } uint8 z; | 04 00 01 00 02 09 | n=4, v[0]=1, v[1]=2, z=9
-            uint8 n; loop_size_bytes n / 2.0 { uint8 v; } | 04 07 08 | n=4, v[0]=7, v[1]=8
+            uint8 n; loop_size_bytes n - 2 { uint8 v; } | 04 07 08 | n=4, v[0]=7, v[1]=8
             loop_size_bits 12 { uint4 v; } uint4 w; | 12 34 | v[0]=1, v[1]=2, v[2]=3, w=4
             uint8 n; loop_size_bytes n { set n = 9; uint8 v; } uint8 z; | 01 02 03 | n=1, v[0]=2, z=3
             var uint8 i = 0; while (i < 3) { set i = i + 1; } uint8 z; | 05 | i=0, z=5

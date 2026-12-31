@@ -74,7 +74,7 @@ public final class MessageDecoder {
         checkHeaderLength(headerBits, diagnostics);
         // Without a stated length, the message ends at the limit (FR-DEC-006).
         int size = layout.totalLength().isEmpty() ? buffer.remaining()
-                : new TotalLength(header::find).calculate(layout.totalLength().get(),
+                : new TotalLength(header).calculate(layout.totalLength().get(),
                         Math.ceilDiv(headerBits, Byte.SIZE), buffer.remaining());
         ContentDecoder content = new ContentDecoder(
                 description, buffer.slice(buffer.position(), size), Optional.of(header.headerOrders()),

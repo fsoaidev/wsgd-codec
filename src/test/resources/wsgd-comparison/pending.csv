@@ -2,38 +2,9 @@ suite;case;construct;message;wsgd
 constructs;AMB-53_break_in_struct;AMB-53;01 0a 00 05 06;v_x 10, v_x 0, rest not read
 constructs;AMB-53_break_outside;AMB-53;01 0a 05;v_a 10, rest not read
 constructs;AMB-53_continue_outside;AMB-53;01 0a 05;v_a 10, rest not read
-constructs;F-08_size_from_field;F-08;01 03 41 42 43 44 45 05;v_n 3, v_t ABC, v_u DE, v_next 5
-constructs;F-08_size_negative;F-08;01 00 05;v_n 0, error, v_next 5
-constructs;F-08_size_zero_from_field;F-08;01 00 05;v_n 0, v_t empty, v_next 5
-constructs;F-09_line_size_from_field;F-09;01 03 41 42 43 05;v_n 3, v_t ABC, v_next 5
-constructs;F-10_raw_not_aligned;F-10;01 1a b5;v_n 1, rest not read
-constructs;F-10_raw_size_from_field;F-10;01 02 0a 0b 05;v_n 2, v_t 0a0b, v_next 5
 constructs;F-15_function;F-15;01 0a 05;v_a 20 (10), v_next 5
 constructs;F-20_member_as_text;F-20;01 01;v_1 rain (1), v_t rain, v_u rain
-constructs;F-25_constant_size;F-25;01 01 02 05;v_a[0] 1, v_a[1] 2, v_next 5
-constructs;F-26_condition;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5
-constructs;F-26_decimal;F-26;01 04 0a 0b 05;v_n 4, error, v_next 10, then another message
-constructs;F-26_expression;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5
-constructs;F-26_field;F-26;01 02 0a 0b 05;v_n 2, v_a[0] 10, v_a[1] 11, v_next 5
-constructs;F-26_negative;F-26;01 00 05;v_n 0, error, v_next 5
-constructs;F-26_no_statement_size;F-26;01 02 0a 0b 05;v_n no statement (2), v_a[0] 10, v_a[1] 11, v_next 5
-constructs;F-26_quantum_size;F-26;01 01 0a 0b 05;v_n 2 (1), v_a[0] 10, v_a[1] 11, v_next 5
-constructs;F-26_too_long;F-26;01 05 0a 0b;v_n 5, v_a[0] 10, v_a[1] 11, error
-constructs;F-26_zero;F-26;01 00 05;v_n 0, v_next 5
-constructs;F-27_any;F-27;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_a[2] 12
-constructs;F-27_any_empty;F-27;01 02;size 2
-constructs;F-27_any_remainder;F-27;01 05 0a 00 0b;size 5, v_a[0] 10, MISSING_DATA not enough data to read v_a[1], error
-constructs;F-27_any_with_length;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11
-constructs;F-27_last_name;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11, v_first 10
-constructs;F-27_one;F-27;01 0a 0b 0c;v_a[0] 10, v_a[1] 11, v_a[2] 12
-constructs;F-27_one_empty;F-27;01 02;size 2, MISSING_DATA not enough data to read v_a[0], error
-constructs;F-27_one_remainder;F-27;01 05 0a 00 0b;size 5, v_a[0] 10, MISSING_DATA not enough data to read v_a[1], error
-constructs;F-27_one_with_length;F-27;01 04 0a 0b;size 4, v_a[0] 10, v_a[1] 11
-constructs;F-27_structs;F-27;01 06 01 02 03 04;size 6, v_a 1, v_b 2, v_a 3, v_b 4
-constructs;F-27_then_field;F-27;01 05 0a 0b 0c;size 5, v_a[0] 10, v_a[1] 11, v_a[2] 12, MISSING_DATA not enough data to read v_end, error
-constructs;F-39_array;F-39;01 02;v_n 2, v_a[0] 2, v_a[1] 2, v_r 29
 constructs;F-40_set_enum;F-40;01 01;v_w rain (1), v_t 0
-constructs;F-40_set_field_then_size;F-40;01 09 0a 0b 05;v_n 9, v_a[0] 10, v_a[1] 11, v_next 5
 constructs;F-41_function;F-41;01;v_s a b
 constructs;F-42_system;F-42;01;v_os win, v_bits 64, rest not read
 constructs;F-42_system_osbits_text;F-42;01;v_osbits win64
@@ -133,7 +104,7 @@ constructs;F-53_go_back;F-53;01 01 02 05;v_a 1, v_b 2, v_c 513, v_next 5
 constructs;F-54_after_end;F-54;01 05;error, v_next 5
 constructs;F-54_back;F-54;01 0a;v_a 10, v_b 10
 constructs;F-54_before_start;F-54;01 05;error, v_next 5
-constructs;F-54_beyond_length;F-54;01 03 0a 0b 0c;size 3, v_a 10, error, MISSING_DATA not enough data to read v_b, error, then another message
+constructs;F-54_beyond_length;F-54;01 03 0a 0b 0c;size 3, v_a 10, error, error, then another message
 constructs;F-54_bits;F-54;01 1f 05;v_a 1, v_next 5
 constructs;F-54_bits_back;F-54;01 1f;v_a 31, v_b 15
 constructs;F-54_bytes;F-54;01 0a 0b 05;v_next 5
@@ -159,12 +130,6 @@ constructs;F-57_own_decoder_attribute;F-57;01 fe 05;one 254, v_a 1, v_next 5
 constructs;F-57_own_decoder_block;F-57;01 fe fd fc fb 05;one 254, two 253, v_a 258, one 252, two 251, v_b 3, v_next 4, then another message
 constructs;F-58_append_only;F-58;01 0a 05;v_a 10, v_next 10, then another message
 constructs;F-58_append_type;F-58;01 07 05;one 7, two 258, rest not read
-constructs;F-65_size_from_field;F-65;01 02 0a 0b 05;v_n 2, v_next 5, rest not read
-constructs;W-09_length_condition;W-09;01 0a 05 01 0a 06;size 10, v_a 5, then another message
-constructs;W-09_length_mask;W-09;01 f2 05 01 f2 06;size 242, v_a 5, then another message
-constructs;W-09_length_times;W-09;01 01 05 01 01 06;size 1, v_a 5, then another message
-constructs;W-11_trailer_and_array;W-11;01 06 0a 0b 0c 0d;size 6, v_a[0] 10, v_a[1] 11, v_a[2] 12, v_end 13
-constructs;W-11_trailer_and_raw;W-11;01 06 0a 0b 0c 0d;size 6, v_a 0a0b0c, v_end 13
 constructs;W-13_pinfo;W-13;01 05;v_port 47100, v_number 1, v_next 5
 constructs;W-13_pinfo_without_setting;W-13;01 05;rest not read
 specifications;alias_ns_field_tei;F-13 to F-18;01 0a 00 63;v_1 no statement (10), v_1_n 10, v_next 99

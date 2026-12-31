@@ -71,6 +71,22 @@ class LargeMessageTest {
     }
 
     /**
+     * A message of 100,000 elements takes 100 times the steps of a message of 1,000 elements, when their number is
+     * calculated or when they go up to the end.
+     *
+     * @param content content of the main type, with a place for the number of elements
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"var uint32 n = %d; uint8[n] v;", "uint8[*] v; var uint32 n = %d;",
+        "string(1)[+] v; var uint32 n = %d;", "var uint32 n = %d; string(1 - 0 * n)[n] v;"})
+    void readsSizesInProportion(String content) {
+        CodecOptions options = CodecOptions.defaults()
+                .withLimit(Limit.EVALUATION_STEPS, stepsNeeded(content.formatted(FEW)) * TIMES);
+        WsgdCodec large = codec(content.formatted(FEW * TIMES), options);
+        assertEquals(FEW * TIMES + 1, large.decode(ByteBuffer.wrap(message(FEW * TIMES))).values().size());
+    }
+
+    /**
      * Finds the smallest limit with which the message is decoded.
      *
      * @param content content of the main type

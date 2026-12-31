@@ -139,6 +139,16 @@ final class ContentDecoder implements FieldHandler {
     }
 
     /**
+     * Calculates an expression for a setting of the protocol file, once the header is decoded.
+     *
+     * @param expression the expression
+     * @return a {@code Long}, a {@code Double} or a {@code String}
+     */
+    Object calculate(Expression expression) {
+        return walker.calculate(expression);
+    }
+
+    /**
      * Chooses the content of the message, once the header is decoded.
      *
      * @param selection the choice
@@ -323,6 +333,33 @@ final class ContentDecoder implements FieldHandler {
     @Override
     public long position() {
         return reader.position();
+    }
+
+    /**
+     * Tells that sizes can come from the message.
+     *
+     * @return true
+     */
+    @Override
+    public boolean readsSizes() {
+        return true;
+    }
+
+    /**
+     * Tells how much is left to read.
+     *
+     * @return the number of bits
+     */
+    @Override
+    public long remaining() {
+        return reader.remaining();
+    }
+
+    /** Reports a field that is skipped because of its size (FR-DEC-028). */
+    @Override
+    public void invalidSize() {
+        report(DiagnosticCode.INVALID_SIZE, "the size is negative or is not an integer: the field is skipped",
+                walker.path(), reader.position());
     }
 
     /** Reports a loop whose last iteration went past its size (AMB-50). */

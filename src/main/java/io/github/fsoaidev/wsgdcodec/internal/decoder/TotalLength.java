@@ -17,34 +17,16 @@ package io.github.fsoaidev.wsgdcodec.internal.decoder;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
-import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
-import java.util.Optional;
-import java.util.function.Function;
 
 /**
- * Calculates the length of one message from its header: a sum of fields and numbers (FR-DEC-006). Used once.
+ * Calculates the length of one message from its header: any expression on its fields (FR-DEC-006).
+ *
+ * @param header the header, once decoded
  */
-final class TotalLength {
-
-    /** Finds the values of the header. */
-    private final Function<Expression.Reference, Seen> header;
-
-    /** First field used, which a failure names. */
-    private Optional<Seen> field = Optional.empty();
-
-    /**
-     * Prepares the calculation.
-     *
-     * @param header finds the values of the header
-     */
-    TotalLength(Function<Expression.Reference, Seen> header) {
-        this.header = header;
-    }
+record TotalLength(ContentDecoder header) {
 
     /**
      * Calculates the length.
@@ -55,39 +37,28 @@ final class TotalLength {
      * @return the length in bytes
      */
     int calculate(Expression expression, long headerSize, int available) {
-        LengthSum sum = LengthSum.of(expression).orElseThrow(() -> FieldNames.unsupported(expression));
-        long length;
+        Object result;
         try {
-            length = sum.calculate(this::value);
-        } catch (ArithmeticException _) {
-            throw invalid("the total length exceeds 64 bits", expression);
+            result = header.calculate(expression);
+        } catch (CodecFailure failure) {
+            if (failure.code() == ErrorCode.ARITHMETIC_OVERFLOW) {
+                throw invalid("the total length exceeds 64 bits", expression);
+            }
+            throw failure;
+        }
+        // A float is refused even if it is whole, as the other sizes (ADR 0033).
+        if (!(result instanceof Long length)) {
+            throw invalid("the total length is not an integer", expression);
         }
         if (length < headerSize || length > available) {
             throw invalid("the total length is " + length + " bytes, with a header of " + headerSize + " bytes and "
                     + available + " bytes in the buffer", expression);
         }
-        return (int) length;
+        return length.intValue();
     }
 
     /**
-     * Gives the value of a field.
-     *
-     * @param reference name of the field
-     * @return its value
-     */
-    private long value(Expression.Reference reference) {
-        Seen found = header.apply(reference);
-        if (field.isEmpty()) {
-            field = Optional.of(found);
-        }
-        if (PlainValues.comparable(FieldValue.raw(found.content())) instanceof Long number) {
-            return number;
-        }
-        throw invalid("the total length is not a whole number of bytes", reference);
-    }
-
-    /**
-     * Creates the failure of a wrong length.
+     * Creates the failure of a wrong length. It names the first field used that has a key.
      *
      * @param text explanation
      * @param expression the expression
@@ -96,7 +67,16 @@ final class TotalLength {
     private CodecFailure invalid(String text, Expression expression) {
         CodecFailure.Builder failure = CodecFailure.because(ErrorCode.INVALID_MESSAGE_LENGTH, text)
                 .location(expression.location());
-        field.ifPresent(one -> failure.key(one.key()).bitOffset(one.bitOffset()));
+        for (Expression.Reference name : FieldNames.in(expression)) {
+            try {
+                Seen field = header.find(name);
+                if (!field.key().isEmpty()) {
+                    return failure.key(field.key()).bitOffset(field.bitOffset()).build();
+                }
+            } catch (CodecFailure _) {
+                // Not needed by this message, or with a calculated index: the next one may do.
+            }
+        }
         return failure.build();
     }
 }

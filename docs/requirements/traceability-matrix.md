@@ -192,8 +192,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 104 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 81 are verified in full, and 23 in part.
+State of the 105 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 84 are verified in full, and 21 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -224,13 +224,13 @@ cites a requirement.
 | FR-DEC-003 | `BasicTypeDecodingTest`, `BitReaderTest`, `ByteOrderScopeTest`, `MainTypeDecodingTest`, `ObservedValuesTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-004 | `ByteOrderScopeTest`, `IdentifierKeyTest`, `MainTypeDecodingTest`, `ReadmeExampleTest` | Full | - |
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
-| FR-DEC-006 | `DecodingContractTest`, `MainTypeDecodingTest` | Partial | Content up to the end, before the trailer |
+| FR-DEC-006 | `ComputedSizeTest`, `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `ObservedSpecificationsTest`, `TransformationTest` | Full | - |
 | FR-DEC-008 | `NumberConverterTest`, `TransformationTest` | Partial | Transformation by an expression |
 | FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `ObservedSpecificationsTest`, `ObservedValuesTest`, `TransformationTest` | Full | - |
 | FR-DEC-010 | `EnumConverterTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-011 | `StructureDecodingTest` | Full | - |
-| FR-DEC-012 | `ObservedSpecificationsTest`, `StructureDecodingTest` | Partial | Sizes that are computed or open |
+| FR-DEC-012 | `ComputedSizeTest`, `ObservedSpecificationsTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-013 | `ConditionTest`, `MainTypeDecodingTest`, `ObservedSpecificationsTest` | Full | - |
 | FR-DEC-014 | `LoopTest` | Full | - |
 | FR-DEC-015 | `ConditionTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Partial | Functions |
@@ -244,6 +244,7 @@ cites a requirement.
 | FR-DEC-025 | `ObservedValuesTest`, `StructureDecodingTest`, `TransformationTest` | Full | - |
 | FR-DEC-026 | `ConditionTest`, `ConstantTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest` | Full | - |
 | FR-DEC-027 | `ConditionTest`, `ConstantTest` | Full | - |
+| FR-DEC-028 | `ComputedSizeTest` | Full | - |
 | FR-ENC-001 | `BitWriterTest`, `ByteOrderScopeTest`, `EncodingContractTest`, `ObservedValuesTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ObservedSpecificationsTest`, `ValueEncodingTest` | Full | - |
@@ -283,7 +284,7 @@ cites a requirement.
 | QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz` | Full | - |
 | QR-SEC-002 | `AcceptedFormsTest`, `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `LoopTest`, `MapValueTest`, `ObservedRulesTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Functions and internal frames |
-| QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Sizes read in the message |
+| QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `ComputedSizeTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Keys with a huge index, when the encoder counts the elements |
 | QR-SEC-004 | `AcceptedFormsTest`, `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest`, `TransformationTest` | Full | - |
 | QR-SEC-006 | `ConditionTest`, `DecodingContractTest`, `ExpressionEvaluatorTest`, `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |

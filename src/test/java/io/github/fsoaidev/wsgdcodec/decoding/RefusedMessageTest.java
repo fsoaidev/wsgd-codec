@@ -68,13 +68,6 @@ class RefusedMessageTest {
             if (print("x") == "x") { } | @8 | a function
             if (a == system::bits) { } | @8 | the calculation of this constant
             call nothing (); | @8 | 'call'
-            uint8[a] b; | b@8 | a size
-            uint8[*] b; | b@8 | a size
-            uint8[+] b; | b@8 | a size
-            uint8[2][a] b; | b@8 | a size
-            raw(*) b; | b@8 | a size
-            raw(a) b; | b@8 | a size
-            string(a) b; | b@8 | a size
             uint8{tei=this} b; | b@8 | a transformation
             uint8{tef=this} b; | b@8 | a transformation
             uint8{ns=to_integer("1")} b; | b@16 | a value
@@ -198,12 +191,12 @@ class RefusedMessageTest {
         String settings = "MSG_HEADER_TYPE Body\nMSG_ID_FIELD_NAME a\nMSG_MAIN_TYPE Body\nMSG_TOTAL_LENGTH a[0]"
                 + " + a[0] - a[0]".repeat(5) + "\nPROTO_TYPE_DEFINITIONS struct Body { uint8[4] a; }";
         // In the header, 2 steps for the statement and its name, 4 for the values kept, 4 for them without their
-        // index, and one for each of the 11 names of the length.
+        // index, and one for each of the 11 names of the length, of their 11 indexes and of its 10 operators.
         DecodeException error = assertThrows(DecodeException.class, () -> Message.load(settings,
-                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 20)).decode(Message.bytes("04 02 03 04")));
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 41)).decode(Message.bytes("04 02 03 04")));
         assertEquals(Optional.of(Limit.EVALUATION_STEPS), error.limit());
         assertEquals("a[0]=4, a[1]=2, a[2]=3, a[3]=4", Message.decode(Message.load(settings,
-                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 21)), "04 02 03 04"));
+                CodecOptions.defaults().withLimit(Limit.EVALUATION_STEPS, 42)), "04 02 03 04"));
     }
 
     /** The limits of the options are used, to the unit. */

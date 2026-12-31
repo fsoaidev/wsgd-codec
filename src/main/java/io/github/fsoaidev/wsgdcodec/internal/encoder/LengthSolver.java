@@ -162,7 +162,7 @@ final class LengthSolver {
             throw CodecFailure.because(failure.code(), failure.getMessage()).key(key(rank)).build();
         }
         seen[rank] = whole(field, bits[rank]).orElseThrow(
-                () -> inconsistent(rank, "a field that gives the total length is not a whole number"));
+                () -> inconsistent(rank, "a field that gives the total length is not an integer"));
     }
 
     /**
@@ -291,11 +291,11 @@ final class LengthSolver {
      *
      * @param field the field
      * @param found its bits in the content
-     * @return the value, or empty if it is not a whole number
+     * @return the value, or empty if it is not an integer: a reader refuses a float, even if it is whole (ADR 0033)
      */
     private Optional<Long> whole(LengthPlan.LengthField field, long found) {
         Object value = new HeaderView(description).read(field.content(), field.header(), found);
-        return PlainValues.comparable(value) instanceof Long number ? Optional.of(number) : Optional.empty();
+        return value instanceof Long number ? Optional.of(number) : Optional.empty();
     }
 
     /**

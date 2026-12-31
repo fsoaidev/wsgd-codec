@@ -82,8 +82,11 @@ class WsgdComparisonTest {
     /** Cases that need a construct of a later version. This list must be empty in version 1.0.0. */
     private static final Set<String> LATER = Set.of(
             "AMB-05_length_of_a_text", "AMB-06_sized_line_end", "AMB-13_rest_of_decoded", "AMB-13_switch_back",
-            "AMB-13_whole_text", "AMB-35_insproto_star", "AMB-35_raw_star", "AMB-35_raw_star_without_length",
-            "AMB-35_subproto_star");
+            "AMB-13_whole_text");
+
+    /** Cases that a later version encodes: sizes that a field or an expression gives (ADR 0033). */
+    private static final Pattern ENCODED_LATER = Pattern.compile("F-(08|09|10|11|26|27|34|65)_.*"
+            + "|F-25_(changed|size|text).*|F-39_array|F-40_set_field_then_size|W-(09|11)_.*|W-17_in_a_size|P-open_.*");
 
     /** Results that the table tells in words: the values, then the diagnostics of the decoding, for each message. */
     private static final Map<String, String> IN_WORDS = Map.ofEntries(
@@ -113,6 +116,14 @@ class WsgdComparisonTest {
             Map.entry("AMB-37_struct_in_itself",
                     "@id=1, v_header.kind=1, v_node.v_more=1, v_node.v_next.v_more=1, "
                     + "v_node.v_next.v_next.v_more=0 | "),
+            Map.entry("AMB-35_insproto_star",
+                    "@id=1, v_header.kind=1, v_header.size=4, v_a=<0506> | "),
+            Map.entry("AMB-35_raw_star",
+                    "@id=1, v_header.kind=1, v_header.size=4, v_a=<0506> | "),
+            Map.entry("AMB-35_raw_star_without_length",
+                    "@id=1, v_header.kind=1, v_a=<0506> | "),
+            Map.entry("AMB-35_subproto_star",
+                    "@id=1, v_header.kind=1, v_header.size=4, v_a=<0506> | "),
             Map.entry("AMB-38_negative_not_a_member",
                     "@id=1, v_header.kind=1, v_level=-2, v_number=-2 | UNKNOWN_ENUM_VALUE v_level@8"),
             Map.entry("AMB-38_without_negative_member",
@@ -198,7 +209,9 @@ class WsgdComparisonTest {
                         ? MessageDirection.TO : MessageDirection.FROM));
             }
         } catch (DecodeException e) {
-            assertEquals(LATER.contains(one.name()), e.code() == ErrorCode.UNSUPPORTED_CONSTRUCT, e.toString());
+            // Raw data that does not start a byte is always refused.
+            assertEquals(LATER.contains(one.name()) || one.name().endsWith("_not_aligned"),
+                    e.code() == ErrorCode.UNSUPPORTED_CONSTRUCT, e.toString());
             assertTrue(LATER.contains(one.name()) || one.wanted().startsWith("error"), e.toString());
             return;
         }
@@ -232,8 +245,14 @@ class WsgdComparisonTest {
     private static void checkRoundTrip(Case one, WsgdCodec codec, List<DecodeResult> results) {
         if (results.size() == 1 && results.getFirst().diagnostics().kept().isEmpty()
                 && !ONE_WAY.matcher(one.name()).matches()) {
-            assertEquals(one.message().replace(" ", "") + " | ",
-                    Message.encode(codec, results.getFirst().values()));
+            String encoded;
+            try {
+                encoded = Message.encode(codec, results.getFirst().values());
+            } catch (EncodeException e) {
+                assertTrue(ENCODED_LATER.matcher(one.name()).matches(), e.toString());
+                return;
+            }
+            assertEquals(one.message().replace(" ", "") + " | ", encoded);
         }
     }
 
@@ -287,6 +306,7 @@ class WsgdComparisonTest {
     private static String show(Object value) {
         return switch (value) {
             case null -> "no statement";
+            case byte[] bytes when bytes.length == 0 -> "empty";
             case byte[] bytes -> HexFormat.of().formatHex(bytes);
             case String text when text.isEmpty() -> "empty";
             // A row of the table is one line.
@@ -375,8 +395,8 @@ class WsgdComparisonTest {
                 .map(line -> line.split(";")[1]).toList();
         assertEquals(Stream.of(cases().map(Case::name), pending.stream(), observed.stream())
                 .flatMap(names -> names).sorted().toList(), files.stream().sorted().toList());
-        assertEquals(832, cases().count());
-        assertEquals(221, pending.size());
-        assertEquals(1377, observed.size());
+        assertEquals(1009, cases().count());
+        assertEquals(186, pending.size());
+        assertEquals(1235, observed.size());
     }
 }

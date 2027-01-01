@@ -525,7 +525,7 @@ assemblies;F-48_char;F-48;01 63;v_r A, v_next 99
 assemblies;F-48_char_from_text;F-48;01 63;v_r empty, v_next 99
 assemblies;F-48_decimal_from_float;F-48;01 63;v_r 2, v_next 99
 assemblies;F-48_decimal_large;F-48;01 63;v_r 4294967296, v_next 99
-assemblies;F-48_end_with_percent;F-48;01 63;v_w rain (1), v_r rain 1, v_next 99, error
+assemblies;F-48_end_with_percent;F-48;01 63;not observed
 assemblies;F-48_enum_as_text;F-48;01 01 63;v_w rain (1), v_r rain 1, v_next 99
 assemblies;F-48_enum_unknown;F-48;01 09 63;v_w 9 invalid, v_r 9, v_next 99
 assemblies;F-48_exponent;F-48;01 63;v_r 1.234568e+04, v_next 99

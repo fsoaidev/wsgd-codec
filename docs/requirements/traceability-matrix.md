@@ -168,7 +168,7 @@ A dash means that no specific decision or threat applies.
 | QR-FLX-002 | minimalDependencies | Must | `build` | 0001 | TH-25 | R |
 | QR-FLX-003 | semanticVersioning | Must | `build` | - | - | R |
 | QR-SAF-001 | stateLimitsOfUse | Must | `documentation` | 0008 | - | R |
-| QR-LEG-001 | noWsgdMaterial | Must | `build`, `documentation` | 0007 | - | R |
+| QR-LEG-001 | noWsgdMaterial | Must | `build`, `documentation` | 0007 | - | U, R |
 | QR-LEG-002 | acceptedLicences | Must | `build` | 0024 | - | R |
 
 ## 9. Coverage
@@ -308,7 +308,7 @@ Requirements verified by the build or by a review, without a test class:
 | QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project. For GitHub, the workflow `release` | Partial | First real attestation, on the files of version 0.4.0 |
 | QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
 | QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
-| QR-LEG-001 | Checklist of each pull request | Full | - |
+| QR-LEG-001 | `WsgdTablesTest` | Full | - |
 | QR-LEG-002 | Licence check, each build | Full | - |
 
 **QR-PER-001.** Measured on 2026-12-30, on Linux with JDK 25 and two processors at 2.1 GHz. The time of

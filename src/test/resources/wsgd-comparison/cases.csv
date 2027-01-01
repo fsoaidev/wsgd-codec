@@ -22,8 +22,8 @@ language;AMB-06_line_ends;AMB-06;01 41 0a 42 0d 0a 43 00 05;A, B, C, v_next 5;A,
 language;AMB-06_sized;AMB-06;01 41 0a 42 43 05;v_text A, v_next 5;v_text empty, v_next 5: the text is lost;safer
 language;AMB-06_sized_full;AMB-06;01 41 42 05;v_text AB, v_next 5;v_text AB, v_next 5;same
 language;AMB-07_enum;AMB-07;01 02;accepted, without effect: green;accepted, without effect: green;follow
-language;AMB-07_alias;AMB-07;01 ff;No_Statement;No_Statement;same
-language;AMB-07_bitfield_member;AMB-07;01 1f;one member No_Statement;v_low No_Statement, v_high 1;same
+language;AMB-07_alias;AMB-07;01 ff;no statement;no statement;same
+language;AMB-07_bitfield_member;AMB-07;01 1f;one member no statement;v_low no statement, v_high 1;same
 language;AMB-08_fits_after;AMB-08;01 0a;20, without an error;20, without an error;same
 language;AMB-08_fits_before;AMB-08;01 0a;20, with an error;20, with an error;same
 language;AMB-09_short_display;AMB-09;01 0a;accepted;refused at load;wider
@@ -66,7 +66,7 @@ language;AMB-21_plus_sign;AMB-21;01 02;high (2);high (2);follow
 language;AMB-21_calculated;AMB-21;01 02;refused at load;refused at load;same
 language;AMB-22_range_first;AMB-22;01 0a;20;20;same
 language;AMB-22_display_first;AMB-22;01 0a;accepted;20, shown in hexadecimal;same
-language;AMB-22_no_statement_last;AMB-22;01 ff;No_Statement;No_Statement;same
+language;AMB-22_no_statement_last;AMB-22;01 ff;no statement;no statement;same
 language;AMB-23_colon_in_display;AMB-23;01 0a;display 10:00;shown as 10:00;same
 language;AMB-23_colon_then_range;AMB-23;01 0a;the range is part of the display text, and is not checked;the range is part of the display text, and is not checked;follow
 language;AMB-24_escaped_quote_in_settings;AMB-24;01 05;accepted;accepted;follow

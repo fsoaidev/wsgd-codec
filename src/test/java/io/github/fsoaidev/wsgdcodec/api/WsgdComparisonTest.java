@@ -359,7 +359,7 @@ class WsgdComparisonTest {
                 assertEquals(Set.of(value.group(2)), Set.copyOf(values(result, value.group(1))), shown);
             }
         } else if (!one.wanted().startsWith("accepted")) {
-            String value = one.wanted().split("[,: ]")[0];
+            String value = one.wanted().equals("no statement") ? one.wanted() : one.wanted().split("[,: ]")[0];
             assertTrue(values(result, "v_\\w+").contains(value), shown);
         }
     }
@@ -374,7 +374,7 @@ class WsgdComparisonTest {
     private static List<String> values(DecodeResult result, String name) {
         Pattern key = Pattern.compile("(?:.*\\.)?" + name + "(?:[#\\[].*)?");
         return result.values().entrySet().stream().filter(one -> key.matcher(one.getKey()).matches())
-                .map(one -> one.getValue() == null ? "No_Statement" : one.getValue().toString().replaceAll("\\.0$", ""))
+                .map(one -> one.getValue() == null ? "no statement" : one.getValue().toString().replaceAll("\\.0$", ""))
                 .toList();
     }
 

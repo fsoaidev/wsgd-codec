@@ -184,8 +184,9 @@ The library never guesses which message to write. Without `@id`, the result is
 `IDENTIFIER_REQUIRED @id: the map does not give the message identifier`. A decoded map can be
 encoded as it is: it also has `header.kind`, which must then hold the same identifier.
 
-If the description has a `MSG_TOTAL_LENGTH`, the length is computed: leave it out of the
-map.
+Lengths are computed from the content: the total length of the message, and the sizes of arrays, texts, raw
+data and loops. Leave them out of the map. A wrong one is replaced, with the `WARNING` `LENGTH_REPLACED`.
+If several values suit, the library does not guess: `LENGTH_REQUIRED` names the key to give.
 
 A loaded description never changes, and threads can share it. The contracts are
 in the [public API](docs/api/public-api.md).
@@ -197,15 +198,13 @@ A field inside a loop has the number of the iteration in its key: `sample[0]`, t
 calculated again: its value in the map has no effect.
 
 When encoding, the values that are written choose the branches and end the loops, as a
-reader will do. A field of a branch that is not taken gives the `WARNING` `UNUSED_KEY`. The
-map must give the size of a loop (`loop_size_bytes`, `loop_size_bits`), and the total length
-if a condition depends on it.
+reader will do. A field of a branch that is not taken gives the `WARNING` `UNUSED_KEY`. If
+a condition uses a length before the content that it measures, the map must give this length.
 
 ### What this version does not handle yet
 
+- Transformations with `tei` and `tef`
 - Functions, position commands and decoders
-- Arrays and texts whose size depends on another field, or on the end of the
-  message
 
 Such a construct gives a `WARNING` when loading. An operation that reaches it fails
 with the code `UNSUPPORTED_CONSTRUCT`: it never gives a wrong value or a wrong message.

@@ -304,15 +304,15 @@ class TotalLengthEncodingTest {
     }
 
     /**
-     * A length that is not a sum of whole numbers is refused.
+     * What gives no length is refused.
      *
      * @param length the total length
      * @param expected the code
      */
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            size * 2         | UNSUPPORTED_CONSTRUCT
-            size[kind]       | UNSUPPORTED_CONSTRUCT
+            size * 3         | LENGTH_INCONSISTENT
+            size[kind]       | LENGTH_REQUIRED
             text             | UNSUPPORTED_CONSTRUCT
             half + size      | LENGTH_INCONSISTENT
             size - size + 9  | LENGTH_INCONSISTENT
@@ -322,6 +322,82 @@ class TotalLengthEncodingTest {
                 "struct Header { uint8 kind; uint8 size; string(1) text; uint8{q=0.5} half; }");
         assertEquals(expected,
                 assertThrows(EncodeException.class, () -> Message.encode(codec, "half=0.5d")).code());
+    }
+
+    /**
+     * The total length can have any form that leads back to one value, and its field can also give the size of a
+     * content (FR-ENC-005, ADR 0018, ADR 0033).
+     *
+     * @param header content of the header after the identifier
+     * @param length the total length, then the size of the trailer
+     * @param content content of the message after the header
+     * @param values the map
+     * @param expected the bytes, or the failure
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            uint8 size; | size | uint8[h.size - 2] a; | h.a=0, a[1]=1 | 01040001
+            uint8 size; | size | uint8[h.size - 2] a; uint8 z; | a[1]=1, z=2 | LENGTH_INCONSISTENT h.size@8
+            uint8 n; | n + 3 | uint8[h.n] a; uint8 z; | a[0]=5, z=6 | 01010506
+            uint8 n; uint8 m; | n + m + 3 | uint8[h.n] a; string(h.m) t; | a[0]=5, t='AB' | 0101020541 42
+            uint8 n; uint8 m; | n + m + 3 | uint8[h.n] a; raw(2) t; | a[0]=5, t=<4142> | 01010205 4142
+            uint8 n; uint8 m; | n + m + 3 | raw(2) t; | t=<4142> | LENGTH_REQUIRED h.n@8
+            uint8 size; | size * 2 | uint16 x; | x=7 | 01020007
+            uint8 size; | size * 2 | uint8 x; | x=7 | LENGTH_INCONSISTENT h.size@8
+            uint8 size; | (size & 15) * 2 | uint16 x; | x=7 | LENGTH_REQUIRED h.size@8
+            uint8 size; | (size & 15) * 2 | uint16 x; | h.size=242, x=7 | 01f20007
+            uint8 size; var uint16 all = size * 4; | all | uint16 x; | x=7 | 01010007
+            uint8 size; var uint16 all = 1; set all = size - 1; | all | uint16 x; | x=7 | 01050007
+            uint8 size; | kind > 0 ? size : 9 | uint8 x; | x=7 | 010307
+            uint8 n; uint8[n] path; uint8 size; | size | uint8 x; | h.path[1]=5, x=9 | 010200050609
+            uint8 n; string(n) t; uint8 size; | size | uint8 x; | h.t='AB', x=9 | 010241420609
+            uint8 size; var uint8 all = size; set all = 3; | all | uint8 x; | x=7 | 010007
+            uint8 size; var uint8 all = size; set all = 4; | all | uint8 x; | x=7 | LENGTH_INCONSISTENT -@24
+            uint8 size; | size \\nMSG_TRAILER_LENGTH 1 | uint8[*] a; uint8 last; | a[1]=5, last=6 | 0105000506
+            uint8 size; | size | uint8[*] a; uint8 last; | a[1]=5, last=6 | LENGTH_INCONSISTENT a@24
+            """)
+    void writesAnyForm(String header, String length, String content, String values, String expected) {
+        WsgdCodec codec = codec("Body", length.replace("\\n", "\n"), "struct Header { uint8 kind; " + header
+                + " } struct Body { Header h; " + (content == null ? "" : content) + " }");
+        String given = "h.kind=1, " + values.replace("h.a=0, ", "");
+        assertEquals(expected.replace(" ", ""), (expected.startsWith("L") ? failure(codec, given)
+                : encode(codec, given)).replaceAll(" (\\| $)?", ""));
+    }
+
+    /** Raw data of the header go up to the end, which is the one of the message written. */
+    @Test
+    void writesAnOpenHeader() {
+        WsgdCodec codec = codec("Header", "size", "struct Header { uint8 kind; uint8 size; raw(*) rest; }");
+        assertEquals("010307 | ", Message.encode(codec, "kind=1, rest=<07>"));
+    }
+
+    /** A failure names a length that the map can change, and not the identifier. */
+    @Test
+    void blamesAnotherFieldThanTheIdentifier() {
+        WsgdCodec codec = codec("Any(kind)", "kind + size + other",
+                "struct Header { uint8 kind; uint8 size; uint8 other; } switch Any { default : Header h; }");
+        assertEquals("010101 | ", encode(codec, "@id=1, h.size=1, h.other=1"));
+        assertEquals("LENGTH_INCONSISTENT h.size@8", failure(codec, "@id=1, h.size=9, h.other=1"));
+    }
+
+    /** In one byte, the order of the bytes has no effect on the place of a length. */
+    @Test
+    void findsALengthInAByteOfAnotherOrder() {
+        WsgdCodec codec = codec("Body", "b.size", "struct Header { uint8 kind; bitfield8 { uint4 x; uint4 size; } b; }"
+                + " struct Body { uint8 kind; byte_order little_endian; bitfield8 { uint4 x; uint4 size; } b; }");
+        assertEquals("0027 | ", encode(codec, "b.x=7"));
+    }
+
+    /** A length of the content can take other bits than the fields of the header: only a header that reads it fails. */
+    @Test
+    void sharesBitsWithTheHeader() {
+        String content = "uint8 kind; uint4 x; uint4 n; uint8 size; uint8[n] a;";
+        assertEquals("01010405 | ", encode(codec("Body", "size",
+                "struct Header { uint8 kind; uint8 pre; uint8 size; } struct Body { " + content + " }"),
+                "kind=1, a[0]=5"));
+        assertEquals("UNSUPPORTED_CONSTRUCT", assertThrows(EncodeException.class, () -> Message.encode(codec("Body",
+                "size", "struct Header { uint8 kind; uint8 pre; if (pre > 9) { uint8 y; } uint8 size; } struct Body { "
+                + content + " }"), "kind=1, a[0]=5")).code().name());
     }
 
     /** With any size below the need, the failure is the same as without a total length. */
@@ -363,9 +439,9 @@ class TotalLengthEncodingTest {
     @Test
     void namesTheConstructThatHidesTheLength() {
         WsgdCodec codec = codec("Body", "size", "struct Header { uint8 kind; uint8 size; }"
-                + " struct Body { uint8 a; struct { uint8[a] b; } c; }");
+                + " struct Body { uint8 a; struct { uint8{tei=this} b; } c; }");
         EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "a=1"));
-        assertEquals("a size that is not a plain number is not supported yet", error.getMessage());
+        assertEquals("a transformation that must be calculated is not supported yet", error.getMessage());
         assertEquals("c.b@8", error.key().orElseThrow() + "@" + error.bitOffset().orElseThrow());
         assertTrue(error.location().isPresent());
         WsgdCodec unnamed = codec("Body", "size", "struct Header { uint8 kind; uint8 size; }"
@@ -399,7 +475,7 @@ class TotalLengthEncodingTest {
                 failure(codec("Body", "size", types.formatted("9223372036854775807", ":min=1")), ""));
     }
 
-    /** The failure names a field that the length depends on, and gives the size of the content. */
+    /** The failure names a field that the length depends on. */
     @Test
     void explainsAWrongLength() {
         WsgdCodec codec = codec("Header", "other - other + size + kind",
@@ -407,9 +483,9 @@ class TotalLengthEncodingTest {
         assertEquals("010209 | ", encode(codec, "kind=1, size=2, other=9"));
         EncodeException error = assertThrows(EncodeException.class,
                 () -> Message.encode(codec, "kind=1, size=3, other=9"));
-        assertEquals("the fields that give the total length do not match the content, which has 3 bytes",
+        assertEquals("the lengths of the map do not give, together, the size of the content",
                 error.getMessage());
-        assertEquals("size", error.key().orElseThrow());
+        assertEquals("kind", error.key().orElseThrow());
         String completed = codec("Header", "7", "struct Header { uint8 kind; }")
                 .encode(Map.of("kind", 1), ByteBuffer.allocate(7)).diagnostics().kept().getFirst().text();
         assertTrue(completed.endsWith("complete the message: 6"), completed);

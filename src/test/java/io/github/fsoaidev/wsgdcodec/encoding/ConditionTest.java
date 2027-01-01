@@ -546,9 +546,9 @@ class ConditionTest {
         assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(codec, "@id=1, kind=1"));
     }
 
-    /** The total length after a condition is read, but this version does not write it (ADR 0030). */
+    /** The total length can come after a condition: its place is known once the message is written (ADR 0033). */
     @Test
-    void refusesALengthAfterACondition() {
+    void writesALengthAfterACondition() {
         WsgdCodec codec = Message.load("""
                 MSG_HEADER_TYPE Header
                 MSG_ID_FIELD_NAME n
@@ -557,7 +557,9 @@ class ConditionTest {
                 PROTO_TYPE_DEFINITIONS struct Header { uint8 n; if (n) { uint8 pad; } uint8 size; }
                 """, CodecOptions.defaults());
         assertEquals("n=1, pad=9, size=3", Message.decode(codec, "01 09 03"));
-        assertEquals("UNSUPPORTED_CONSTRUCT -", encodeOrFail(codec, "n=1, pad=9, size=3"));
+        assertEquals("010903", encodeOrFail(codec, "n=1, pad=9, size=3"));
+        assertEquals("010903", encodeOrFail(codec, "n=1, pad=9"));
+        assertEquals("0002", encodeOrFail(codec, "n=0"));
     }
 
     /**

@@ -30,6 +30,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.TypeDefinition;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -81,6 +82,9 @@ public final class ContentWalker {
     /** Place of the last value that the commands of the header could reach, or -1. */
     private long lastReached = -1;
 
+    /** Position of the last element of the last array that ended, in its last dimension. */
+    private long lastElement;
+
     /** Place of the statement being processed. */
     private Optional<SourceLocation> location = Optional.empty();
 
@@ -97,11 +101,17 @@ public final class ContentWalker {
         BREAK
     }
 
+    /** Largest number of calculations, and of lengths, that are followed back from a size. */
+    private static final int LARGEST_CHAIN = 64;
+
     /** Number of elements of {@code [*]}: as many as the message holds. */
-    private static final long ANY = -1;
+    private static final long ANY = ContentSizes.ANY;
 
     /** Number of elements of {@code [+]}: the same, but one at least. */
-    private static final long AT_LEAST_ONE = -2;
+    private static final long AT_LEAST_ONE = ContentSizes.AT_LEAST_ONE;
+
+    /** Number of elements that only a message tells. */
+    private static final long UNKNOWN = -4;
 
     /**
      * Sizes of a field, calculated before its first element: an element changes none of them (ADR 0033).
@@ -114,6 +124,15 @@ public final class ContentWalker {
         /** Copies the list. */
         Sizes {
             counts = List.copyOf(counts);
+        }
+
+        /**
+         * Tells whether only a message tells the number of elements.
+         *
+         * @return true if one dimension at least is unknown
+         */
+        boolean isUnknown() {
+            return counts.contains(UNKNOWN);
         }
     }
 
@@ -331,6 +350,16 @@ public final class ContentWalker {
     }
 
     /**
+     * Calculates an expression from the values met so far, of which nothing depends yet.
+     *
+     * @param expression the expression
+     * @return the value, or a {@link Pending} one if a length can still change it
+     */
+    public Object calculateLater(Expression expression) {
+        return FieldValue.raw(delayed(expression, Optional.empty()));
+    }
+
+    /**
      * Calculates expressions from the values met so far.
      *
      * @return the calculator
@@ -457,49 +486,148 @@ public final class ContentWalker {
             handler.closeBranches(true);
             return;
         }
+        if (loop.hasSize()) {
+            sizedLoop(loop);
+            return;
+        }
         Optional<SourceLocation> place = location;
-        boolean isSized = loop.kind() == Statement.LoopKind.SIZE_IN_BYTES
-                || loop.kind() == Statement.LoopKind.SIZE_IN_BITS;
-        long size = isSized ? size(loop) : 0;
-        long start = handler.position();
         boolean isFirst = true;
         boolean isLeft = false;
         keys.openLoop();
-        while (!isLeft && (isSized ? handler.position() - start < size
-                : isFirst && loop.kind() == Statement.LoopKind.DO_WHILE || evaluator.holds(loop.control()))) {
-            // Counted first: a loop without any field has no other limit.
-            limits.countIterations(1);
-            keys.enterIteration();
-            isLeft = branch(loop.body()) == Flow.BREAK;
+        while (!isLeft && (isFirst && loop.kind() == Statement.LoopKind.DO_WHILE
+                || evaluator.holds(loop.control()))) {
+            isLeft = iteration(loop);
             isFirst = false;
             location = place;
         }
         keys.closeLoop();
+    }
+
+    /**
+     * Goes through a loop that ends with its size.
+     *
+     * @param loop the loop
+     */
+    private void sizedLoop(Statement.Loop loop) {
+        Optional<SourceLocation> place = location;
+        int unitBits = loop.kind() == Statement.LoopKind.SIZE_IN_BITS ? 1 : Byte.SIZE;
+        Object stated = delayed(loop.control(), Optional.empty());
+        OptionalLong iterations = OptionalLong.empty();
+        if (handler.contentSizes().isPresent() && stated instanceof Pending pending) {
+            iterations = handler.contentSizes().get().iterations(loop, pending, keys::loopPath);
+        }
+        long size = iterations.isPresent() ? 0 : size(settled(stated), loop.control().location(), unitBits);
+        long start = handler.position();
+        long lastStart = -1;
+        boolean isLeft = false;
+        keys.openLoop();
+        for (long index = 0; !isLeft && (iterations.isPresent() ? index < iterations.getAsLong()
+                : handler.position() - start < size); index++) {
+            lastStart = handler.position() - start;
+            isLeft = iteration(loop);
+            location = place;
+        }
+        keys.closeLoop();
+        long written = handler.position() - start;
         if (size < 0) {
             handler.negativeLoopSize();
-        } else if (isSized && !isLeft && handler.position() - start > size) {
+        } else if (iterations.isEmpty() && !isLeft && written > size) {
             handler.loopSizeExceeded();
+        } else if (handler.contentSizes().isPresent() && stated instanceof Pending pending) {
+            handler.contentSizes().get().loop(pending,
+                    new ContentSizes.LoopEnd(unitBits, written, lastStart, isLeft), loop.location());
         }
     }
 
     /**
-     * Calculates the size of a loop, once for all its iterations.
+     * Goes once through the content of a loop.
      *
      * @param loop the loop
-     * @return its size in bits; if it is negative, there is no iteration (AMB-50)
+     * @return true if {@code break} leaves the loop
      */
-    private long size(Statement.Loop loop) {
-        Expression control = loop.control();
+    private boolean iteration(Statement.Loop loop) {
+        // Counted first: a loop without any field has no other limit.
+        limits.countIterations(1);
+        keys.enterIteration();
+        return branch(loop.body()) == Flow.BREAK;
+    }
+
+    /**
+     * Checks the size of a loop, calculated once for all its iterations.
+     *
+     * @param stated the size
+     * @param place its place in the description
+     * @param unitBits number of bits that it counts at once
+     * @return the size in bits; if it is negative, there is no iteration (AMB-50)
+     */
+    private static long size(Object stated, SourceLocation place, int unitBits) {
         // A float is refused even if it is whole, as the other sizes (ADR 0033).
-        if (!(values.size(() -> evaluator.evaluate(control)) instanceof Long size)) {
-            throw Operations.noResult("the size of a loop must be an integer", control.location());
-        }
-        if (size < 0) {
-            return size;
+        if (!(FieldValue.raw(stated) instanceof Long size)) {
+            throw Operations.noResult("the size of a loop must be an integer", place);
         }
         // No message is so large: the exact product does not matter beyond 64 bits.
-        return loop.kind() == Statement.LoopKind.SIZE_IN_BITS ? size
-                : Math.min(size, Long.MAX_VALUE / Byte.SIZE) * Byte.SIZE;
+        return size < 0 ? size : Math.min(size, Long.MAX_VALUE / unitBits) * unitBits;
+    }
+
+    /**
+     * Calculates a value of which nothing depends yet.
+     *
+     * @param expression the expression
+     * @param type type of the variable that receives it, if there is one
+     * @return the value as the expressions see it, or a {@link Pending} one if a length can still change it
+     */
+    private Object delayed(Expression expression, Optional<ResolvedType> type) {
+        Optional<Object> found = values.delayed(() -> type.isPresent()
+                ? calculated(type.get(), expression).seen() : evaluator.copy(expression));
+        if (found.isPresent()) {
+            return found.get();
+        }
+        Calculation kept = new Calculation(description, expression, type, this::behind, limits);
+        if (kept.lengths().size() > LARGEST_CHAIN || kept.depth() > LARGEST_CHAIN) {
+            // Too long to be followed back to the lengths: the map must give them.
+            return settled(kept);
+        }
+        handler.contentSizes().ifPresent(sizes -> sizes.calculated(kept));
+        return kept;
+    }
+
+    /**
+     * Finds what an expression sees behind a name.
+     *
+     * @param reference the name
+     * @return the name with its indexes calculated, and the value; or {@code null} if an index has no value
+     */
+    private Map.Entry<String, Object> behind(Expression.Reference reference) {
+        String name;
+        try {
+            name = evaluator.nameOf(reference);
+        } catch (CodecFailure failure) {
+            if (failure.code() == ErrorCode.LENGTH_REQUIRED) {
+                throw failure;
+            }
+            // It matters only if the calculation uses this name: it fails then.
+            return null;
+        }
+        try {
+            return Map.entry(name, values.find(reference, name).seen().content());
+        } catch (CodecFailure failure) {
+            return Map.entry(name, new Unhandled(() -> failure));
+        }
+    }
+
+    /**
+     * Uses a value now: it must be right in the end.
+     *
+     * @param value the value
+     * @return the same, certain
+     */
+    private static Object settled(Object value) {
+        if (!(value instanceof Pending pending)) {
+            return value;
+        }
+        // First, since this can calculate the value again.
+        pending.rely();
+        return pending.suppose();
     }
 
     /**
@@ -594,7 +722,7 @@ public final class ContentWalker {
      */
     private void variable(Statement.Variable variable) {
         int mark = enter(variable.name());
-        sizes(variable.type(), variableType(variable)).ifPresent(sizes -> variable(variable, sizes));
+        sizes(variable.type(), variableType(variable), false).ifPresent(sizes -> variable(variable, sizes));
         keys.leave(mark);
     }
 
@@ -609,11 +737,10 @@ public final class ContentWalker {
         if (!handler.hasMessage()) {
             elements(sizes, () -> handler.variable(type, null));
         } else {
-            // The total length may be unknown: this matters only if the content depends on the variable (ADR 0030).
-            MessageValues.Supposition<FieldValue> found =
-                    values.suppose(() -> calculated(type, variable.value()), ErrorCode.LENGTH_REQUIRED);
-            FieldValue value = found.value();
-            Object content = found.content(value == null ? null : value.seen());
+            // A length may be unknown: this matters only if the content depends on the variable (ADR 0030).
+            Optional<Object> found = values.delayed(() -> calculated(type, variable.value()));
+            FieldValue value = (FieldValue) found.orElse(null);
+            Object content = value == null ? delayed(variable.value(), Optional.of(type)) : value.seen();
             elements(sizes, () -> {
                 Seen seen = handler.variable(type, value);
                 values.add(keys.name(), new Seen(seen.key(), content, seen.bitOffset()));
@@ -638,7 +765,8 @@ public final class ContentWalker {
                 ResolvedType type = description.types().resolve(field.type(), field.location());
                 TypeDefinition.Structure structure = (TypeDefinition.Structure) type.definition().orElseThrow();
                 int mark = enter(field.name().orElseThrow());
-                sizes(field.type(), type).ifPresent(sizes -> elements(sizes, () -> globalData(structure.body())));
+                sizes(field.type(), type, false)
+                        .ifPresent(sizes -> elements(sizes, () -> globalData(structure.body())));
                 keys.leave(mark);
             }
         }
@@ -652,7 +780,7 @@ public final class ContentWalker {
      */
     private void globalVariable(Statement.Variable variable) {
         int mark = enter(variable.name());
-        sizes(variable.type(), variableType(variable)).ifPresent(sizes -> globalVariable(variable, sizes));
+        sizes(variable.type(), variableType(variable), false).ifPresent(sizes -> globalVariable(variable, sizes));
         keys.leave(mark);
     }
 
@@ -663,10 +791,17 @@ public final class ContentWalker {
      * @param sizes its sizes
      */
     private void globalVariable(Statement.Variable variable, Sizes sizes) {
-        // A value that the library does not handle, such as nil, stops only the message that reads it (FR-DSC-006).
-        MessageValues.Supposition<FieldValue> found =
-                values.suppose(() -> calculated(sizes.type(), variable.value()), ErrorCode.UNSUPPORTED_CONSTRUCT);
-        Object content = found.content(found.value() == null ? null : found.value().seen());
+        Object found;
+        try {
+            found = calculated(sizes.type(), variable.value()).seen();
+        } catch (CodecFailure failure) {
+            if (failure.code() != ErrorCode.UNSUPPORTED_CONSTRUCT) {
+                throw failure;
+            }
+            // Such as nil: it stops only the message that reads it (FR-DSC-006).
+            found = new Unhandled(() -> failure);
+        }
+        Object content = found;
         elements(sizes, () -> values.addGlobal(keys.name(), new Seen("", content, 0)));
     }
 
@@ -704,10 +839,7 @@ public final class ContentWalker {
             return;
         }
         MessageValues.Slot slot = values.find(assignment.target(), evaluator.nameOf(assignment.target()));
-        Expression expression = assignment.value();
-        MessageValues.Supposition<Object> found =
-                values.suppose(() -> evaluator.copy(expression), ErrorCode.LENGTH_REQUIRED);
-        slot.change(found.content(found.value()));
+        slot.change(delayed(assignment.value(), Optional.empty()));
     }
 
     /**
@@ -718,12 +850,36 @@ public final class ContentWalker {
     private void field(Statement.Field field) {
         ResolvedType type = description.types().resolve(field.type(), field.location());
         if (field.name().isEmpty()) {
-            sizes(field.type(), type).ifPresent(sizes -> elements(sizes, () -> element(sizes.type())));
+            field(field.type(), type);
             return;
         }
         int mark = enter(field.name().get());
-        sizes(field.type(), type).ifPresent(sizes -> elements(sizes, () -> element(sizes.type())));
+        field(field.type(), type);
         keys.leave(mark);
+    }
+
+    /**
+     * Goes through all the elements of a field.
+     *
+     * @param written its type, as it is written
+     * @param type the same type, once its aliases are followed
+     */
+    private void field(FieldType written, ResolvedType type) {
+        Optional<Sizes> found = sizes(written, type, true);
+        if (found.isEmpty()) {
+            return;
+        }
+        Sizes sizes = found.get();
+        Optional<ContentSizes> finder = handler.contentSizes();
+        // Only the last dimension can be open: its elements follow each other in the message.
+        Object last = written.dimensions().isEmpty() ? null : written.dimensions().getLast().kind();
+        if (finder.isEmpty() || last == null || last == Extent.Kind.EXPRESSION) {
+            elements(sizes, () -> element(sizes.type()));
+            return;
+        }
+        long count = sizes.counts().getLast();
+        elements(sizes, () -> element(sizes.type()));
+        finder.get().open(lastElement, count, last == Extent.Kind.AT_LEAST_ONE);
     }
 
     /**
@@ -744,58 +900,95 @@ public final class ContentWalker {
      *
      * @param written type of the field, as it is written
      * @param type the same type, once its aliases are followed
+     * @param isInMessage true for a field of the message, false for a variable
      * @return the sizes, or empty to skip the field
      */
-    private Optional<Sizes> sizes(FieldType written, ResolvedType type) {
-        boolean isValid = true;
-        ResolvedType element = type;
+    private Optional<Sizes> sizes(FieldType written, ResolvedType type, boolean isInMessage) {
         // For another type, the argument is a value.
-        if (type.basic().isPresent() && type.argument().flatMap(Extent::value).isPresent()) {
-            OptionalLong size = size(type.argument().get().value().get());
-            isValid = size.isPresent();
-            element = isValid ? withSize(type, size.getAsLong()) : type;
-        }
-        List<Long> counts = new ArrayList<>(written.dimensions().size());
+        Optional<Object> bytes = type.basic().isPresent()
+                ? type.argument().flatMap(Extent::value).map(this::size) : Optional.empty();
+        List<Object> counts = new ArrayList<>(written.dimensions().size());
         for (Extent dimension : written.dimensions()) {
-            if (dimension.value().isPresent()) {
-                OptionalLong size = size(dimension.value().get());
-                isValid &= size.isPresent();
-                counts.add(size.orElse(0));
-            } else {
-                refuseOpenSize();
-                counts.add(dimension.kind() == Extent.Kind.ANY ? ANY : AT_LEAST_ONE);
-            }
+            counts.add(dimension.value().isPresent() ? size(dimension.value().get()) : dimension.kind());
         }
-        if (!isValid) {
+        if (!handler.hasMessage()) {
+            boolean isKnown = !bytes.equals(Optional.of(UNKNOWN));
+            return Optional.of(new Sizes(isKnown ? fixed(type, bytes) : type,
+                    counts.stream().map(one -> one instanceof Long count ? count : (Long) UNKNOWN).toList()));
+        }
+        if (isInMessage && handler.contentSizes().isPresent()
+                && !(counts.stream().allMatch(Long.class::isInstance)
+                && bytes.filter(Pending.class::isInstance).isEmpty())) {
+            return handler.contentSizes().get().field(new ContentSizes.Request(
+                    keys.path(), type, counts, bytes)).map(found -> found(type, found));
+        }
+        counts.replaceAll(one -> one instanceof Pending ? known(one) : one);
+        bytes = bytes.map(ContentWalker::known);
+        if (counts.contains(ContentSizes.INVALID) || bytes.equals(Optional.of(ContentSizes.INVALID))) {
             handler.invalidSize();
             return Optional.empty();
         }
-        return Optional.of(new Sizes(element, counts));
+        counts.replaceAll(one -> one == Extent.Kind.ANY ? (Object) ANY
+                : one == Extent.Kind.AT_LEAST_ONE ? (Object) AT_LEAST_ONE : one);
+        return Optional.of(new Sizes(fixed(type, bytes), counts.stream().map(Long.class::cast).toList()));
+    }
+
+    /**
+     * Keeps the sizes that the content of the message gives.
+     *
+     * @param type type of an element
+     * @param found the sizes
+     * @return the same
+     */
+    private Sizes found(ResolvedType type, ContentSizes.Found found) {
+        long product = 1;
+        for (long count : found.counts()) {
+            // Before anything is written: the elements are counted one by one only later.
+            product = count > 0 && product > Integer.MAX_VALUE / count ? Integer.MAX_VALUE : product * count;
+        }
+        limits.requireIterations(product);
+        return new Sizes(found.bytes().isPresent() ? withSize(type, found.bytes().getAsLong()) : type, found.counts());
+    }
+
+    /**
+     * Gives its size to a text or to raw data, if there is one.
+     *
+     * @param type its type
+     * @param bytes the size, or empty
+     * @return the type with this size
+     */
+    private ResolvedType fixed(ResolvedType type, Optional<Object> bytes) {
+        return bytes.isPresent() ? withSize(type, (Long) bytes.get()) : type;
     }
 
     /**
      * Calculates a size.
      *
      * @param size the size
-     * @return its value, or empty if it is negative, or is not an integer: a float is refused even if it is whole
+     * @return a {@code Long}, which can be {@link ContentSizes#INVALID}, or a {@link Pending} value
      */
-    private OptionalLong size(Expression size) {
+    private Object size(Expression size) {
         if (size instanceof Expression.IntegerValue number) {
             // The loader refuses a negative one.
-            return OptionalLong.of(number.value());
+            return number.value();
         }
-        if (!handler.readsSizes()) {
-            throw Unsupported.construct("a size that is not a plain number");
+        if (!handler.hasMessage()) {
+            return UNKNOWN;
         }
-        return values.size(() -> evaluator.evaluate(size)) instanceof Long number && number >= 0
-                ? OptionalLong.of(number) : OptionalLong.empty();
+        Object found = delayed(size, Optional.empty());
+        return found instanceof Pending ? found : known(found);
     }
 
-    /** Refuses a content that goes up to the end, if the handler does not know where this is. */
-    private void refuseOpenSize() {
-        if (!handler.readsSizes()) {
-            throw Unsupported.construct("a size up to the end of the message");
-        }
+    /**
+     * Uses a size now.
+     *
+     * @param size the size
+     * @return the same, or {@link ContentSizes#INVALID} if it is negative, or is not an integer: a float is refused
+     *     even if it is whole
+     */
+    private static Object known(Object size) {
+        return FieldValue.raw(settled(size)) instanceof Long number && number >= 0
+                ? number : (Object) ContentSizes.INVALID;
     }
 
     /**
@@ -831,6 +1024,11 @@ public final class ContentWalker {
     private void elements(Sizes sizes, Runnable action) {
         if (sizes.counts().isEmpty()) {
             action.run();
+        } else if (sizes.isUnknown()) {
+            // Without any message, the elements are like the content of a loop.
+            handler.openBranches(location, true);
+            element(new long[sizes.counts().size()], action);
+            handler.closeBranches(true);
         } else {
             elements(sizes.counts(), new long[sizes.counts().size()], 0, action);
         }
@@ -852,7 +1050,10 @@ public final class ContentWalker {
         }
         // A type can have any number of dimensions: they use the stack, as structures do.
         limits.enterStructure();
+        boolean isLast = depth == 0 && handler.contentSizes().isPresent();
+        long start = isLast ? handler.position() : 0;
         for (long index = 0; hasElement(count, index) && !handler.isDone(); index++) {
+            start = isLast ? handler.position() : 0;
             if (count < 0) {
                 // Elements can read nothing: only the limit stops them then.
                 limits.countIterations(1);
@@ -864,6 +1065,8 @@ public final class ContentWalker {
                 element(indexes, action);
             }
         }
+        // After the elements, which can hold arrays too.
+        lastElement = start;
         limits.leaveStructure();
     }
 
@@ -952,10 +1155,28 @@ public final class ContentWalker {
             // Only the padding has no size of its own: it ends with the byte.
             handler.skip(basic.bits());
         } else if (type.argument().filter(one -> one.kind() == Extent.Kind.ANY).isPresent()) {
-            refuseOpenSize();
-            keep(type, handler.value(withSize(type, Math.max(0, bitsBeforeTrailer()) / Byte.SIZE), order()));
+            openValue(type);
         } else {
             keep(type, handler.value(type, order()));
+        }
+    }
+
+    /**
+     * Goes through a text or raw data that goes up to the end.
+     *
+     * @param type its type
+     */
+    private void openValue(ResolvedType type) {
+        Optional<ContentSizes> sizes = handler.contentSizes();
+        if (!handler.hasMessage()) {
+            keep(type, handler.value(type, order()));
+        } else if (sizes.isPresent()) {
+            long size = sizes.get().openBytes(type, keys.path());
+            long start = handler.position();
+            keep(type, handler.value(withSize(type, size), order()));
+            sizes.get().open(start, ContentSizes.ANY, false);
+        } else {
+            keep(type, handler.value(withSize(type, Math.max(0, bitsBeforeTrailer()) / Byte.SIZE), order()));
         }
     }
 

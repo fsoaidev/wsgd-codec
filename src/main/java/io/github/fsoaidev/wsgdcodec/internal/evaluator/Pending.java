@@ -18,42 +18,39 @@ package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 import java.util.Set;
 
 /**
- * Value that the map does not give for certain while a message is written: the total length, a value written for a
- * missing one, or what is calculated from them (ADR 0030).
+ * Value that the content of the message can still change while the message is written: a length, or what is calculated
+ * from it (ADR 0030, ADR 0033).
  */
 public interface Pending {
 
     /**
-     * Gives the value supposed. Fails if there is none.
+     * Gives the value known at this point. Fails if there is none.
      *
      * @return the value, as the expressions see it
      */
     Object suppose();
 
-    /** Notes that the content of the message depends on this value: it must be right in the end. */
+    /** Notes that the content of the message depends on the value known at this point: it must be right in the end. */
     void rely();
 
-    /** Notes that this value gives the size of a loop. */
-    default void relyForSize() {
-        rely();
-    }
+    /**
+     * Gives the lengths that this value comes from.
+     *
+     * @return the lengths, never empty
+     */
+    Set<Pending> lengths();
 
     /**
-     * Tells whether this value replaces one that is missing.
+     * Tells how many calculations lead from a length to this value.
      *
-     * @return true if it does
+     * @return the number, 0 for a length
      */
-    default boolean isDefault() {
-        return false;
-    }
+    int depth();
 
     /**
-     * Gives the values that this one comes from. They are never calculated from others: a variable changed many times
-     * would otherwise form a very long chain.
+     * Tells when a length changed for the last time. A value calculated since then is still right.
      *
-     * @return the values
+     * @return a number that grows
      */
-    default Set<Pending> sources() {
-        return Set.of(this);
-    }
+    long version();
 }

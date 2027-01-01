@@ -17,11 +17,9 @@ package io.github.fsoaidev.wsgdcodec.decoding;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.fsoaidev.wsgdcodec.api.DecodeException;
 import io.github.fsoaidev.wsgdcodec.api.DescriptionException;
-import io.github.fsoaidev.wsgdcodec.api.EncodeException;
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
@@ -262,17 +260,5 @@ class ComputedSizeTest {
         DecodeException error = assertThrows(DecodeException.class, () -> Message.codec(
                 "struct P { } struct Body { P[*] a; }").decode(Message.bytes("01")));
         assertEquals(Optional.of(Limit.LOOP_ITERATIONS), error.limit());
-    }
-
-    /** Until the encoder computes them, such sizes are refused, and never guessed. */
-    @Test
-    void refusesToEncodeThem() {
-        for (String content : new String[] {"uint8 n; uint8[n] a;", "uint8 n; string(n) a;", "uint8 n; uint8[*] a;",
-            "uint8 n; uint8[+] a;", "uint8 n; raw(*) a;", "uint8 n; var uint8[n] a = 1;"}) {
-            EncodeException error = assertThrows(EncodeException.class,
-                    () -> Message.encode(trailed("0", content), "n=1"));
-            assertEquals(ErrorCode.UNSUPPORTED_CONSTRUCT, error.code(), content);
-            assertTrue(error.getMessage().startsWith("a size"), error.getMessage());
-        }
     }
 }

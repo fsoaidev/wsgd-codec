@@ -20,7 +20,6 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Operator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.ToLongFunction;
 
 /**
  * Length written as a sum of fields and numbers, such as {@code size + 2} (FR-DEC-006, FR-ENC-004).
@@ -77,25 +76,5 @@ public record LengthSum(List<Term> terms) {
                 || value instanceof Expression.Reference field && field.segments().stream()
                         .flatMap(segment -> segment.indexes().stream())
                         .allMatch(Expression.IntegerValue.class::isInstance);
-    }
-
-    /**
-     * Calculates the sum, from left to right.
-     *
-     * @param values gives the value of a field
-     * @return the length
-     * @throws ArithmeticException if a result exceeds 64 bits
-     */
-    public long calculate(ToLongFunction<Expression.Reference> values) {
-        long total = 0;
-        for (Term term : terms) {
-            long value = switch (term.operand()) {
-                case Expression.IntegerValue number -> number.value();
-                case Expression.Reference field -> values.applyAsLong(field);
-                default -> throw new IllegalStateException("not a term of a sum");
-            };
-            total = term.isSubtracted() ? Math.subtractExact(total, value) : Math.addExact(total, value);
-        }
-        return total;
     }
 }

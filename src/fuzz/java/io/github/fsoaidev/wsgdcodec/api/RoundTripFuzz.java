@@ -40,7 +40,7 @@ class RoundTripFuzz {
     /** Reasons to refuse a map that comes from a message. The others would be faults of the library. */
     private static final Set<ErrorCode> ALLOWED = EnumSet.of(
             ErrorCode.UNSUPPORTED_CONSTRUCT, ErrorCode.LIMIT_EXCEEDED, ErrorCode.VALUE_OUT_OF_RANGE,
-            ErrorCode.VALUE_DOES_NOT_FIT, ErrorCode.NO_MATCHING_CASE, ErrorCode.LENGTH_INCONSISTENT);
+            ErrorCode.VALUE_DOES_NOT_FIT, ErrorCode.NO_MATCHING_CASE);
 
     /** Remarks that a map that comes from a message never deserves. */
     private static final Set<DiagnosticCode> UNEXPECTED =
@@ -134,10 +134,24 @@ class RoundTripFuzz {
         return switch (refusal.code()) {
             // With an identifier, a decoded map always names its message.
             case IDENTIFIER_REQUIRED -> decoded.values().get("@id") == null;
-            // A no-statement value is null in the map, which never gives a length nor the size of a loop (ADR 0030).
-            case LENGTH_REQUIRED -> decoded.values().containsValue(null);
+            // The message itself can be wrong: its size, or the size of one of its loops.
+            case LENGTH_INCONSISTENT -> hasRemarks(decoded) || isPaddingLost(refusal, decoded);
             default -> ALLOWED.contains(refusal.code());
         };
+    }
+
+    /**
+     * Tells whether a failure comes from padding that goes up to the end, such as {@code spare[*]}. It has no key, so
+     * the map does not tell its size: the message can become shorter than its header (ADR 0033).
+     *
+     * @param refusal the failure
+     * @param decoded the map
+     * @return true if it can
+     */
+    private static boolean isPaddingLost(EncodeException refusal, DecodeResult decoded) {
+        return refusal.key().isPresent()
+                ? decoded.values().keySet().stream().noneMatch(key -> key.startsWith(refusal.key().get()))
+                : refusal.getMessage().contains("a header has at least");
     }
 
     /**

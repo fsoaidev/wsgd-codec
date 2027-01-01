@@ -128,6 +128,15 @@ public sealed interface Statement {
         public Loop {
             body = List.copyOf(body);
         }
+
+        /**
+         * Tells whether a size ends the loop, rather than a condition.
+         *
+         * @return true if it does
+         */
+        public boolean hasSize() {
+            return kind == LoopKind.SIZE_IN_BYTES || kind == LoopKind.SIZE_IN_BITS;
+        }
     }
 
     /**

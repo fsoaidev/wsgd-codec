@@ -15,19 +15,16 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
+import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
-import io.github.fsoaidev.wsgdcodec.internal.length.LengthSum;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +49,16 @@ final class LengthFinder {
     private final MainType main;
 
     /** What was found, by the rank of the case. */
-    private final Map<Integer, LengthPlan> plans = new ConcurrentHashMap<>();
+    private final Map<Integer, Set<Mark>> found = new ConcurrentHashMap<>();
+
+    /**
+     * Field of a content that takes the bits of a length of the header.
+     *
+     * @param location place of its statement
+     * @param name its key, without any index nor number
+     */
+    record Mark(Optional<SourceLocation> location, String name) {
+    }
 
     /**
      * Prepares a main type.
@@ -66,21 +72,34 @@ final class LengthFinder {
     }
 
     /**
-     * Finds how a content gives the total length. This is searched for the first message, then kept.
+     * Finds the fields of a content on which the total length depends. This is searched for the first message, then
+     * kept.
      *
      * @param choice case of the main type, if it is a switch on a value
-     * @return the plan, or empty if the description states no total length
+     * @return the fields; empty if the total length is constant, or if the description states none
      */
-    Optional<LengthPlan> find(Optional<SwitchTable.Choice> choice) {
-        return description.layout().totalLength().map(expression -> {
-            int rank = choice.map(SwitchTable.Choice::rank).orElse(NO_RANK);
-            LengthPlan known = plans.get(rank);
-            if (known == null) {
-                known = search(expression, choice);
-                plans.put(rank, known);
-            }
-            return known;
-        });
+    Set<Mark> find(Optional<SwitchTable.Choice> choice) {
+        Expression expression = description.layout().totalLength().orElse(null);
+        if (expression == null || FieldNames.in(expression).isEmpty()) {
+            return Set.of();
+        }
+        int rank = choice.map(SwitchTable.Choice::rank).orElse(NO_RANK);
+        Set<Mark> known = found.get(rank);
+        if (known == null) {
+            known = search(expression, choice);
+            found.put(rank, known);
+        }
+        return known;
+    }
+
+    /**
+     * Gives the name of a field as the marks hold it.
+     *
+     * @param key its key, or its path
+     * @return the name
+     */
+    static String nameOf(String key) {
+        return FieldNames.withoutIndexes(key).replaceAll("#\\d+", "");
     }
 
     /**
@@ -88,91 +107,55 @@ final class LengthFinder {
      *
      * @param expression the total length
      * @param choice case of the main type, if there is one
-     * @return the plan
+     * @return the fields of the content
      */
-    private LengthPlan search(Expression expression, Optional<SwitchTable.Choice> choice) {
-        LengthSum sum = LengthSum.of(expression).orElseThrow(() -> FieldNames.unsupported(expression));
-        Map<String, Long> factors = factors(sum);
-        List<String> names = List.copyOf(factors.keySet());
-        if (names.isEmpty()) {
-            return new LengthPlan(expression, sum, Map.of(), List.of());
-        }
-        List<String> identifiers = main.selection().map(Selection::names).orElse(List.of()).stream()
-                .map(FieldNames::nameOf).toList();
-        List<Predicate<FieldPlace.Field>> wanted = new ArrayList<>();
-        for (String name : names) {
-            wanted.add(field -> FieldNames.isNamed(field.key(), name));
-        }
-        for (String name : identifiers) {
-            wanted.add(field -> FieldNames.isNamed(field.key(), name));
-        }
-        FieldFinder header = new FieldFinder(description, wanted);
+    private Set<Mark> search(Expression expression, Optional<SwitchTable.Choice> choice) {
+        Set<String> names = description.namesLeadingTo(expression);
+        List<FieldPlace.Field> fields = new ArrayList<>();
+        FieldFinder header = new FieldFinder(description, List.of(field -> {
+            String name = nameOf(field.key());
+            if (field.place().unitStart() >= 0 && field.type().isMadeOfBits()
+                    && names.contains(name.substring(name.lastIndexOf('.') + 1))) {
+                fields.add(field);
+            }
+            return false;
+        }));
         header.walker().walk(description.header());
-        Set<FieldPlace.Field> chosenBy = new HashSet<>();
-        for (int index = names.size(); index < wanted.size(); index++) {
-            header.found(index).ifPresent(chosenBy::add);
+        if (fields.isEmpty()) {
+            throw FieldNames.unsupported(expression);
         }
-
-        List<FieldPlace.Field> distinct = new ArrayList<>();
-        Map<String, Integer> ranks = new LinkedHashMap<>();
-        Map<Integer, Long> total = new LinkedHashMap<>();
-        for (int index = 0; index < names.size(); index++) {
-            // A length after a condition is refused by this version (ADR 0030).
-            FieldPlace.Field field = header.found(index)
-                    .filter(one -> one.type().isMadeOfBits() && !one.place().isConditional())
-                    .orElseThrow(() -> FieldNames.unsupported(expression));
-            if (!distinct.contains(field)) {
-                distinct.add(field);
-            }
-            int rank = distinct.indexOf(field);
-            ranks.put(names.get(index), rank);
-            total.merge(rank, factors.get(names.get(index)), Long::sum);
-        }
-        List<LengthPlan.LengthField> fields = new ArrayList<>();
-        FieldFinder content = searchContent(distinct, choice, header.walker().headerOrders());
-        for (int rank = 0; rank < distinct.size(); rank++) {
-            FieldPlace.Field field = distinct.get(rank);
-            fields.add(new LengthPlan.LengthField(
-                    content.found(rank).orElseThrow(() -> Unsupported.because(
-                            "a message whose content does not hold the total length as the header does")
-                            .location(main.type().definition().orElseThrow().location()).build()),
-                    field, total.get(rank), chosenBy.contains(field)));
-        }
-        return new LengthPlan(expression, sum, ranks, fields);
-    }
-
-    /**
-     * Counts how many times a sum holds each field.
-     *
-     * @param sum the sum
-     * @return the count by name, less those that are subtracted
-     */
-    private static Map<String, Long> factors(LengthSum sum) {
-        Map<String, Long> factors = new LinkedHashMap<>();
-        for (LengthSum.Term term : sum.terms()) {
-            if (term.operand() instanceof Expression.Reference field) {
-                factors.merge(FieldNames.nameOf(field), term.isSubtracted() ? -1L : 1L, Long::sum);
-            }
-        }
-        return factors;
-    }
-
-    /**
-     * Searches fields of the header in a content.
-     *
-     * @param fields the fields
-     * @param choice case of the main type, if there is one
-     * @param headerOrders commands of the header that change the byte order
-     * @return the search, once done
-     */
-    private FieldFinder searchContent(
-            List<FieldPlace.Field> fields, Optional<SwitchTable.Choice> choice, List<OrderChange> headerOrders) {
+        Set<Mark> marks = new HashSet<>();
+        Set<FieldPlace> met = new HashSet<>();
         List<Predicate<FieldPlace.Field>> wanted = new ArrayList<>();
-        for (FieldPlace.Field field : fields) {
-            wanted.add(field::isSameAs);
+        FieldFinder[] content = new FieldFinder[1];
+        for (FieldPlace.Field one : fields) {
+            wanted.add(field -> {
+                if (field.isSameAs(one)) {
+                    met.add(one.place());
+                    marks.add(new Mark(content[0].walker().location(), nameOf(field.key())));
+                }
+                return false;
+            });
         }
-        FieldFinder finder = new FieldFinder(
-                description, wanted, fields.stream().map(FieldPlace.Field::place).toList(), headerOrders);
+        content[0] = new FieldFinder(description, wanted, fields.stream().map(FieldPlace.Field::place).toList(),
+                header.walker().headerOrders());
+        walk(content[0], choice);
+        for (FieldPlace.Field one : fields) {
+            if (!met.contains(one.place())) {
+                throw Unsupported.because("a message whose content does not hold the total length as the header does")
+                        .location(main.type().definition().orElseThrow().location()).build();
+            }
+        }
+        return Set.copyOf(marks);
+    }
+
+    /**
+     * Goes through a content.
+     *
+     * @param finder the search
+     * @param choice case of the main type, if there is one
+     */
+    private void walk(FieldFinder finder, Optional<SwitchTable.Choice> choice) {
         try {
             if (choice.isPresent()) {
                 finder.walker().walk(main.type(), choice.get().content());
@@ -183,6 +166,5 @@ final class LengthFinder {
             throw failure.locatedAt(finder.walker().location(),
                     Optional.of(finder.walker().path()).filter(path -> !path.isEmpty()), finder.smallestSize());
         }
-        return finder;
     }
 }

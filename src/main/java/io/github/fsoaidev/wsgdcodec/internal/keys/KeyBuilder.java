@@ -86,6 +86,23 @@ public final class KeyBuilder {
         places.getLast().names().numbers.clear();
     }
 
+    /**
+     * Gives the path that a field will have in the next loop, without the number of the iteration. Asked before the
+     * loop starts, about a field whose name its structure uses once.
+     *
+     * @param field its name
+     * @return the path
+     */
+    public String loopPath(String field) {
+        StringBuilder found = new StringBuilder(path);
+        if (!found.isEmpty()) {
+            found.append('.');
+        }
+        found.append(field);
+        places.element().names().appendIterations(found);
+        return found.toString();
+    }
+
     /** Notes that a loop starts at the current place. */
     public void openLoop() {
         places.element().names().loops.push(new Loop());
@@ -197,16 +214,25 @@ public final class KeyBuilder {
                 return numbers.merge(field, 1, Integer::sum);
             }
             String depth = field + '[' + loops.size();
-            Integer last = null;
-            for (Loop loop : loops) {
-                last = loop.numbers.get(depth);
-                if (last != null) {
-                    break;
-                }
-            }
-            int number = 1 + (last == null ? numbers.getOrDefault(depth, 0) : last);
+            int number = 1 + last(depth);
             loops.element().numbers.put(depth, number);
             return number;
+        }
+
+        /**
+         * Finds the last number given to a name in a loop.
+         *
+         * @param depth the name, with the number of loops around it
+         * @return the number, or 0
+         */
+        int last(String depth) {
+            for (Loop loop : loops) {
+                Integer last = loop.numbers.get(depth);
+                if (last != null) {
+                    return last;
+                }
+            }
+            return numbers.getOrDefault(depth, 0);
         }
 
         /**

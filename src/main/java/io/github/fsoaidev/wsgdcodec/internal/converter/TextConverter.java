@@ -130,6 +130,20 @@ public final class TextConverter {
     }
 
     /**
+     * Gives the size of a text, without any end mark.
+     *
+     * @param text the text
+     * @return its size in bytes, or 0 if the charset cannot hold it: it is refused when it is written
+     */
+    public long size(String text) {
+        try {
+            return encode(text).length;
+        } catch (CodecFailure _) {
+            return 0;
+        }
+    }
+
+    /**
      * Refuses a text that a reader would take for "not provided". The caller gives {@code null} to say so.
      *
      * @param value value of the map

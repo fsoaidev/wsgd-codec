@@ -115,6 +115,15 @@ public final class LimitGuard {
         return steps + iterations;
     }
 
+    /**
+     * Refuses elements that are too many, before the first one. They are still counted one by one.
+     *
+     * @param count their number
+     */
+    public void requireIterations(long count) {
+        add(iterations, count, Limit.LOOP_ITERATIONS);
+    }
+
     /** Enters a structure, or a dimension of an array. */
     public void enterStructure() {
         depth = add(depth, 1, Limit.MESSAGE_NESTING);

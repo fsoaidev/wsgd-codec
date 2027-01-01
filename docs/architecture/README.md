@@ -85,8 +85,9 @@ Of the package `api`, internal packages use only `ErrorCode`, `MessageDirection`
 and `ProtocolInfo`, which depend on nothing.
 
 Each internal component is one Java package below `io.github.fsoaidev.wsgdcodec.internal`,
-named after its part in the model. `lengthSolver` is the package `length`. The
-build checks these rules.
+named after its part in the model. `lengthSolver` is the package `length` when
+loading. When encoding, it is the class `LengthTable` of the package `encoder`,
+with `Inverse` of the package `evaluator`. The build checks these rules.
 
 ## 3. Principles
 

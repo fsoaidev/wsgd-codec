@@ -25,13 +25,13 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -168,9 +168,13 @@ final class FieldFinder implements FieldHandler {
             advance(size);
             return null;
         }
-        OptionalLong bytes = ValueWriter.size(type);
-        if (bytes.isPresent()) {
-            advance(Math.min(bytes.getAsLong(), LARGEST_SIZE) * Byte.SIZE);
+        Optional<Extent> bytes = type.argument();
+        if (bytes.isPresent() && bytes.get().value().orElse(null) instanceof Expression.IntegerValue number) {
+            advance(Math.min(number.value(), LARGEST_SIZE) * Byte.SIZE);
+        } else if (bytes.isPresent()) {
+            // Only a message tells this size: the place in the description names it.
+            texts.append(bits).append('=').append(walker.location());
+            bits = 0;
         } else {
             texts.append(bits).append(type.endsAtLine() ? 'n' : 'z');
             bits = 0;

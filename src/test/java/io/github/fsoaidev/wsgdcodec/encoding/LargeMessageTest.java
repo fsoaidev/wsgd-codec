@@ -22,12 +22,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.fsoaidev.wsgdcodec.api.DecodeException;
 import io.github.fsoaidev.wsgdcodec.api.DecodeResult;
+import io.github.fsoaidev.wsgdcodec.api.EncodeException;
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.testing.Message;
 import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -37,6 +43,10 @@ class LargeMessageTest {
 
     /** Number of fields of the small message. */
     private static final int FEW = 1_000;
+
+    /** Ways in which a map without enough lengths can be refused. */
+    private static final Set<ErrorCode> REFUSALS =
+            Set.of(ErrorCode.LENGTH_REQUIRED, ErrorCode.LENGTH_INCONSISTENT, ErrorCode.LIMIT_EXCEEDED);
 
     /** Number of times that the large message holds them. */
     private static final int TIMES = 100;
@@ -84,6 +94,89 @@ class LargeMessageTest {
                 .withLimit(Limit.EVALUATION_STEPS, stepsNeeded(content.formatted(FEW)) * TIMES);
         WsgdCodec large = codec(content.formatted(FEW * TIMES), options);
         assertEquals(FEW * TIMES + 1, large.decode(ByteBuffer.wrap(message(FEW * TIMES))).values().size());
+    }
+
+    /**
+     * The lengths are found in proportion to the message: 100,000 elements of one array, or 100,000 arrays with their
+     * own length (QR-PER-001, TH-31). The map holds no length.
+     *
+     * @param content content of the main type
+     * @param key key of an element, with a place for its rank
+     * @param bytes number of bytes of the message for each element
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            uint32 n; uint8[n] v;                                             | v[%d]    | 1
+            uint32 n; loop_size_bytes n { uint8 v; }                          | v[%d]    | 1
+            uint32 n; loop_size_bytes n { uint8 m; uint8[m] v; }              | v[%d][0] | 2
+            uint32 n; loop_size_bytes n { uint8 m; string(m) v; }             | v[%d]    | 2
+            uint32 n; loop_size_bytes n { uint8 m; loop_size_bytes m { uint8 v; } } | v[%d][0] | 2
+            uint32 n; loop_size_bytes n { uint8 m; var uint8 c = m; uint8[c] v; if (m > 0) { uint8 w; } } | v[%d][0] | 3
+            """)
+    void findsLengthsInProportion(String content, String key, int bytes) {
+        long few = encodedIn(content, key, FEW, bytes);
+        long many = encodedIn(content, key, FEW * TIMES, bytes);
+        assertTrue(many / few < 10L * TIMES, () -> "the large message takes much more than its share");
+    }
+
+    /**
+     * Encodes a message twenty times if it is small, otherwise twice.
+     *
+     * @param content content of the main type
+     * @param key key of an element, with a place for its rank
+     * @param count number of elements
+     * @param bytes number of bytes of the message for each element
+     * @return the shortest time in nanoseconds
+     */
+    private static long encodedIn(String content, String key, int count, int bytes) {
+        Map<String, Object> values = new HashMap<>();
+        for (int rank = 0; rank < count; rank++) {
+            values.put(key.formatted(rank), content.contains("string") ? "a" : (Object) 1);
+        }
+        WsgdCodec codec = codec(content, CodecOptions.defaults());
+        ByteBuffer buffer = ByteBuffer.allocate(4 + count * bytes);
+        long shortest = Long.MAX_VALUE;
+        for (int round = count == FEW ? 20 : 2; round > 0; round--) {
+            long start = System.nanoTime();
+            codec.encode(values, buffer.clear());
+            shortest = Math.min(shortest, System.nanoTime() - start);
+            assertEquals(0, buffer.remaining());
+        }
+        assertEquals(count, codec.decode(buffer.flip()).values().keySet().stream()
+                .filter(one -> one.startsWith("v")).count());
+        return Math.max(1, shortest);
+    }
+
+    /**
+     * A crafted map that makes the search of the lengths expensive meets a limit, or costs no more than its message
+     * (TH-31, QR-SEC-002).
+     *
+     * @param content content of the main type
+     * @param key key of an element, with a place for its rank
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            uint32 n; uint32 i; while (i < 30000) { uint8[n / 1000] v; set i = i + 1; }               | v[%d][0]
+            uint32 n; uint32 m; uint32 i; while (i < 30000) { uint8[n * m] v; set i = i + 1; }        | v[%d][0]
+            uint32 n; uint32 m; uint32 i; while (i < 30000) { uint8[n * m] v; set i = i + 1; } uint8[n] w; | v[%d][0]
+            uint32 n; loop_size_bytes n { uint32 m; uint8[m * n] v; uint8 x; }                       | x[%d]
+            uint32 n; uint32 i; while (i < 30000) { uint8[n] v; set n = n + 0; set i = i + 1; }       | v[%d][0]
+            uint32 n; uint32 i; while (i < 30000) { string(n) t; set n = n + n - n; set i = i + 1; }  | t[%d]
+            """)
+    void boundsTheSearch(String content, String key) {
+        Map<String, Object> values = new HashMap<>();
+        for (int rank = 0; rank < 30_000; rank++) {
+            values.put(key.formatted(rank), content.contains("string") ? "a" : (Object) 1);
+        }
+        long start = System.nanoTime();
+        WsgdCodec codec = codec(content, CodecOptions.defaults());
+        try {
+            codec.encode(values, ByteBuffer.allocate(1_000_000));
+        } catch (EncodeException e) {
+            assertTrue(REFUSALS.contains(e.code()), e::toString);
+        }
+        // Far above the time needed, and far below the one of a search through all the measures for each of them.
+        assertTrue(System.nanoTime() - start < 15_000_000_000L, "the search takes too long");
     }
 
     /**

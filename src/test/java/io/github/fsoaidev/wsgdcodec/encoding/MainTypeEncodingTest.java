@@ -268,8 +268,8 @@ class MainTypeEncodingTest {
     /** A header that no reader can read stops every message, with its place. */
     @Test
     void refusesAnUnsupportedHeader() {
-        assertEquals("UNSUPPORTED_CONSTRUCT rest",
-                failure(codec("Body", "struct Header { uint8 kind; uint8[kind] rest; } struct Body { uint8 a; }"), ""));
+        assertEquals("UNSUPPORTED_CONSTRUCT rest", failure(codec("Body",
+                "struct Header { uint8 kind; uint8{tei=this} rest; } struct Body { uint8 a; uint8 b; }"), ""));
         assertEquals("UNSUPPORTED_CONSTRUCT -", failure(codec("Body",
                 "struct Header { uint8 kind; move_position_bits 1; } struct Body { uint8 a; }"), ""));
     }
@@ -338,7 +338,7 @@ class MainTypeEncodingTest {
             Any(kind)     | switch Any { case "a" : uint8 kind; }             | EVALUATION_FAILED -
             Any           | switch_expr Any { case (kind == 2) : uint8 kind; } | NO_MATCHING_CASE @id
             Body          | struct Body { uint8 kind; move_position_bits 1; } | UNSUPPORTED_CONSTRUCT -
-            Body          | struct Body { uint8[kind] kind; }                 | UNSUPPORTED_CONSTRUCT kind
+            Body          | struct Body { uint8[kind] kind; }                 | EVALUATION_FAILED kind
             Body          | struct Body { uint4 kind; }                       | LENGTH_INCONSISTENT -
             """)
     void refusesWhatItCannotEncode(String main, String definitions, String expected) {

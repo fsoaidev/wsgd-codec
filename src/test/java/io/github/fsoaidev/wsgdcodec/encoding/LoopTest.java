@@ -156,35 +156,40 @@ class LoopTest {
         assertEquals("0500 | ", Message.encode(codec("do { uint8 x; } while (x != 0);"), "x[0]=5"));
         assertEquals("00 | UNUSED_KEY x[1]@-", Message.encode(codec("do { uint8 x; } while (x != 0);"), "x[1]=5"));
         WsgdCodec sized = codec("uint8 n; loop_size_bytes n { uint8 s; }");
-        assertEquals("020500 | ", Message.encode(sized, "n=2, s[0]=5"));
-        assertEquals("0105 | UNUSED_KEY s[1]@-", Message.encode(sized, "n=1, s[0]=5, s[1]=6"));
+        // The iterations of the map decide of a size (FR-ENC-024).
+        assertEquals("0105 | LENGTH_REPLACED n@0", Message.encode(sized, "n=2, s[0]=5"));
+        assertEquals("020506 | LENGTH_REPLACED n@0", Message.encode(sized, "n=1, s[0]=5, s[1]=6"));
         assertEquals("00 | ", Message.encode(sized, "n=0"));
     }
 
     /**
-     * The size of a loop cannot come from a value that the map does not give (ADR 0030).
+     * The size of a loop gives its length, through variables and {@code set} (FR-ENC-005, FR-ENC-024).
      *
      * @param content content of the main type
+     * @param expected the bytes, or the failure
      */
     @ParameterizedTest
-    @ValueSource(strings = {
-        "uint8 n; loop_size_bytes n { uint8 s; }", "uint8 n; loop_size_bits n * 8 { uint8 s; }",
-        "uint8 n; var uint8 v = n + 1; loop_size_bytes v { uint8 s; }",
-        "uint8 a; uint8 n; var uint8 v = 0; set v = n + n; var uint8 w = v; loop_size_bytes w { uint8 s; }"
-    })
-    void needsTheSize(String content) {
-        assertEquals("LENGTH_REQUIRED n", encodeOrFail(codec(content), "a=1, s[0]=5"));
-        assertEquals("LENGTH_REQUIRED n", encodeOrFail(codec(content), "a=1, n=null, s[0]=5"));
+    @CsvSource(delimiter = '|', textBlock = """
+            uint8 n; loop_size_bytes n { uint8 s; }                             | 0105
+            uint8 n; loop_size_bits n * 8 { uint8 s; }                          | 0105
+            uint8 n; var uint8 v = n + 1; loop_size_bytes v { uint8 s; }        | 0005
+            uint8 n; var uint8 v = 0; set v = n + n; var uint8 w = v; loop_size_bytes w { uint8 s; } \
+            | LENGTH_INCONSISTENT n
+            uint8 n; var uint8 v = 0; set v = n * 1; var uint8 w = v; loop_size_bytes w { uint8 s; } | 0105
+            """)
+    void findsTheSize(String content, String expected) {
+        assertEquals(expected, encodeOrFail(codec(content), "s[0]=5"));
+        assertEquals(expected, encodeOrFail(codec(content), "n=null, s[0]=5"));
     }
 
-    /** The size can come from the total length, which the map must then give (ADR 0030). */
+    /** The size can come from the total length, which both the loop and the message decide (ADR 0033). */
     @Test
     void usesTheTotalLength() {
         WsgdCodec codec = sized("Header h; loop_size_bytes h.size - 2 { uint8 v; }");
         assertEquals("h.kind=1, h.size=4, v[0]=5, v[1]=6", Message.decode(codec, "01 04 05 06"));
         assertEquals("01040506", encodeOrFail(codec, "h.kind=1, h.size=4, v[0]=5, v[1]=6"));
-        assertEquals("LENGTH_REQUIRED h.size", encodeOrFail(codec, "h.kind=1, v[0]=5, v[1]=6"));
-        assertEquals("BRANCH_CHANGED_BY_LENGTH h.size", encodeOrFail(
+        assertEquals("01040506", encodeOrFail(codec, "h.kind=1, v[0]=5, v[1]=6"));
+        assertEquals("LENGTH_INCONSISTENT h.size", encodeOrFail(
                 sized("Header h; loop_size_bytes h.size - 2 { uint8 v; } uint8 z;"), "h.kind=1, h.size=4, v[0]=5"));
         // The loop only uses the map: the length is still calculated.
         assertEquals("01040506", encodeOrFail(

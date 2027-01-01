@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 
@@ -76,6 +77,15 @@ public final class PreparedDescription {
 
     /** Names used by the expressions. */
     private final Map<String, Integer> usedNames;
+
+    /** Finds the fields that lead to a size. */
+    private final SizeNames sizeNames;
+
+    /** Places of the fields that lead to the sizes. */
+    private final Set<SourceLocation> lengthPlaces;
+
+    /** Tells which contents always give a key. */
+    private final SteadyKeys steadyKeys;
 
     /** Variables of the global data. */
     private final List<Statement> globals;
@@ -118,6 +128,9 @@ public final class PreparedDescription {
             plainValues.find(one.value()).ifPresent(value -> constants.put(one.name(), exact(one, value)));
         }
         usedNames = description.usedNames();
+        sizeNames = new SizeNames(types, description.types().values());
+        lengthPlaces = sizeNames.lengths();
+        steadyKeys = new SteadyKeys(types, description.types().values(), sizeNames);
         globals = layout.globalType().map(types::find).flatMap(ResolvedType::definition)
                 .map(type -> ((TypeDefinition.Structure) type).body()).orElse(List.of());
         header = types.find(layout.headerType());
@@ -283,6 +296,54 @@ public final class PreparedDescription {
      */
     Map<String, Integer> usedNames() {
         return usedNames;
+    }
+
+    /**
+     * Fields that can give a size, directly or through variables and {@code set} (ADR 0033).
+     *
+     * @return their places
+     */
+    public Set<SourceLocation> lengthPlaces() {
+        return Set.copyOf(lengthPlaces);
+    }
+
+    /**
+     * Tells whether the keys of a field can be taken for those of another field of the same structure: they do not
+     * tell how many elements there are.
+     *
+     * @param location place of the field
+     * @return true if they can
+     */
+    public boolean isConfusable(SourceLocation location) {
+        return sizeNames.isConfusable(location);
+    }
+
+    /**
+     * Tells which contents always give a key.
+     *
+     * @return what tells it
+     */
+    public SteadyKeys steadyKeys() {
+        return steadyKeys;
+    }
+
+    /**
+     * Names of the fields that an expression depends on, directly or through variables and {@code set}.
+     *
+     * @param expression the expression
+     * @return the last part of each name
+     */
+    public Set<String> namesLeadingTo(Expression expression) {
+        return sizeNames.namesLeadingTo(expression);
+    }
+
+    /**
+     * Tells whether a size of the description is not a plain number.
+     *
+     * @return true if one of them must be found in each message
+     */
+    public boolean hasSizesToFind() {
+        return sizeNames.hasSizesToFind();
     }
 
     /**

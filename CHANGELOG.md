@@ -18,6 +18,13 @@ from one minor version to the next.
   Contents that go up to the end of the message: `[*]`, `[+]` and `raw(*)`. They stop before the
   trailer.
 - When decoding, `MSG_TOTAL_LENGTH` can be any expression on the header.
+- When encoding, the lengths are computed from the content: sizes of arrays, texts, raw data and loops,
+  through variables and `set`. The map may leave them out. The highest index of the keys gives the number
+  of elements. If several values suit, the map must give one: `LENGTH_REQUIRED` names it. The total length can
+  have the same forms, and can come after a condition, a loop or a computed array.
+- When encoding, contents that go up to the end of the message. If a reader would not stop where such a content
+  ends, encoding fails with `LENGTH_INCONSISTENT`. Two arrays without a name in one structure share their keys:
+  encoding an open one fails with `UNSUPPORTED_CONSTRUCT`.
 
 ### Changed
 
@@ -31,6 +38,10 @@ from one minor version to the next.
 - The size of a loop and the total length must be integers. A float is refused, even if it is whole, such as
   `n * 0.5` or the value of a field with a decimal quantum: `EVALUATION_FAILED` for a loop,
   `INVALID_MESSAGE_LENGTH` for the total length. The encoder no longer writes such a total length.
+- When encoding, the keys of the map decide of the number of iterations of a loop whose size comes from a length.
+  A wrong size is replaced, with `LENGTH_REPLACED`. Version 0.4.0 followed this size.
+- When the description has sizes to compute, a key whose index is beyond the limit on elements fails at once with
+  `LIMIT_EXCEEDED`.
 - A constant size that is negative or is not an integer is refused when the description is loaded.
 
 ### Fixed

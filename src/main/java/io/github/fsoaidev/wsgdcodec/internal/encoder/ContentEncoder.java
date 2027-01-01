@@ -21,8 +21,10 @@ import io.github.fsoaidev.wsgdcodec.api.diagnostic.DiagnosticCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
 import io.github.fsoaidev.wsgdcodec.internal.bits.BitWriter;
 import io.github.fsoaidev.wsgdcodec.internal.converter.Encoded;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentSizes;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ContentWalker;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldHandler;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldValue;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Pending;
@@ -33,13 +35,14 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.Seen;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import io.github.fsoaidev.wsgdcodec.internal.keys.ReservedKeys;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -91,17 +94,17 @@ final class ContentEncoder implements FieldHandler {
     /** Key of the field that holds the identifier, or {@code null}. */
     private final String identifierKey;
 
-    /** How the content gives the total length, if there is one. */
-    private final Optional<LengthPlan> plan;
+    /** Fields that give the total length. */
+    private final Set<LengthFinder.Mark> marks;
 
-    /** Keys of the fields that give it. */
-    private final Set<String> lengthKeys = new HashSet<>();
+    /** The lengths of the message. */
+    private final LengthTable lengths;
 
-    /** Places of these fields, by key. They are 0 until the size is known. Also the place of the identifier. */
-    private final Map<String, Reserved> reserved = new HashMap<>();
+    /** Finds the sizes from the content. */
+    private final SizeFinder sizes;
 
-    /** Bits of the lengths on which the content depends, by key: those of the map, to be checked in the end. */
-    private final Map<String, Long> supposed = new HashMap<>();
+    /** Place of the identifier, or {@code null}. */
+    private Length.Place identifierPlace;
 
     /** Keys of the fields written. */
     private final Set<String> written = new HashSet<>();
@@ -122,18 +125,6 @@ final class ContentEncoder implements FieldHandler {
     private int unitBits;
 
     /**
-     * Place of a field to complete.
-     *
-     * @param start offset of its first bit, or of the first bit of its bitfield
-     * @param size size of the field, or of its bitfield
-     * @param shift number of bits of the bitfield that are lower than the field
-     * @param order order of the bytes
-     * @param location place in the description
-     */
-    private record Reserved(long start, int size, int shift, ByteOrder order, Optional<SourceLocation> location) {
-    }
-
-    /**
      * Prepares the encoding of a message.
      *
      * @param description what the messages of the description share
@@ -141,18 +132,17 @@ final class ContentEncoder implements FieldHandler {
      * @param headerOrders commands of the header that change the byte order, as far as they are known
      * @param values values by key, never changed
      * @param chosen content chosen, or empty if the main type is not a switch
-     * @param plan how the content gives the total length, or empty if the description states none
+     * @param marks fields that give the total length
      * @param diagnostics receives the diagnostics
      */
     ContentEncoder(
             PreparedDescription description, ByteBuffer buffer, List<OrderChange> headerOrders,
             Map<String, Object> values,
-            Optional<ContentChooser.Chosen> chosen, Optional<LengthPlan> plan, Consumer<Diagnostic> diagnostics) {
+            Optional<ContentChooser.Chosen> chosen, Set<LengthFinder.Mark> marks, Consumer<Diagnostic> diagnostics) {
         this.description = description;
         this.chosen = chosen;
         this.identifierKey = chosen.map(one -> one.identifier().content().key()).orElse(null);
-        this.plan = plan;
-        plan.ifPresent(one -> one.fields().forEach(field -> lengthKeys.add(field.content().key())));
+        this.marks = marks;
         // Another view, which has its own position.
         this.buffer = buffer.slice();
         this.writer = BitWriter.of(buffer);
@@ -160,6 +150,24 @@ final class ContentEncoder implements FieldHandler {
         this.diagnostics = diagnostics;
         this.walker = new ContentWalker(description, this, headerOrders);
         this.converter = new ValueWriter(description, walker::countSteps);
+        this.lengths = new LengthTable(description, converter);
+        this.sizes = new SizeFinder(description, values, converter, lengths, new SizeFinder.Position() {
+
+            @Override
+            public long bits() {
+                return writer.position();
+            }
+
+            @Override
+            public String path() {
+                return walker.path();
+            }
+
+            @Override
+            public Optional<SourceLocation> location() {
+                return walker.location();
+            }
+        }, this::invalidSize);
     }
 
     /**
@@ -183,9 +191,12 @@ final class ContentEncoder implements FieldHandler {
                 throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT, "the content has " + writer.position()
                         + " bits, and a header has at least " + headerBits).build();
             }
-            if (plan.isPresent()) {
-                writeLength(plan.get());
+            Optional<Expression> total = description.layout().totalLength();
+            if (total.isPresent() && !measureMessage(total.get())) {
+                return OptionalInt.empty();
             }
+            lengths.write(writer, this::report);
+            sizes.checkOpenContents(Math.ceilDiv(writer.position(), Byte.SIZE) * Byte.SIZE);
             int size = (int) Math.ceilDiv(writer.position(), Byte.SIZE);
             HeaderCheck check = new HeaderCheck(description, buffer.slice(0, size));
             headerOrders = check.read();
@@ -195,10 +206,14 @@ final class ContentEncoder implements FieldHandler {
             if (chosen.isPresent()) {
                 check.compare(main.selection().orElseThrow(), chosen.get());
             }
+            if (total.isPresent() && !Objects.equals(check.totalLength(total.get()), (long) size)) {
+                throw wrongTotal(total.get(), size);
+            }
         } catch (CodecFailure failure) {
-            if (failure.key().isPresent() && reserved.containsKey(failure.key().get())) {
-                Reserved place = reserved.get(failure.key().get());
-                throw failure.locatedAt(place.location(), failure.key(), place.start());
+            Optional<Length.Place> place = failure.key().flatMap(key -> key.equals(ReservedKeys.IDENTIFIER)
+                    ? Optional.ofNullable(identifierPlace) : lengths.place(key));
+            if (place.isPresent()) {
+                throw failure.locatedAt(place.get().location(), failure.key(), place.get().start());
             }
             throw failure.locatedAt(failure.location().or(walker::location),
                     failure.key().or(() -> known(currentKey == null ? walker.path() : currentKey)),
@@ -218,83 +233,109 @@ final class ContentEncoder implements FieldHandler {
     }
 
     /**
-     * Writes the fields that give the total length, or completes a message whose length is constant.
+     * Compares the size of the message with its total length, or completes a message whose length is constant.
      *
-     * @param length how the content gives it
+     * @param total the total length
+     * @return false if a reader would apply other commands of the header than those given
      */
-    private void writeLength(LengthPlan length) {
+    private boolean measureMessage(Expression total) {
         writer.skip(writer.bitsToNextByte());
         long size = writer.position() / Byte.SIZE;
-        if (length.fields().isEmpty()) {
-            complete(length, size);
-            return;
+        if (FieldNames.in(total).isEmpty()) {
+            complete(total, size);
+            return true;
         }
-        LengthSolver.Solution solution = new LengthSolver(description, converter, length, values,
-                chosen.map(one -> one.identifier().contentBits())).solve(size);
-        for (int rank = 0; rank < length.fields().size(); rank++) {
-            FieldPlace.Field field = length.fields().get(rank).content();
-            if (length.fields().get(rank).isIdentifier()) {
-                // Written already.
-                continue;
-            }
-            Reserved place = reserved.get(field.key());
-            long bits = solution.bits().get(rank) & -1L >>> Long.SIZE - field.type().bits();
-            if (supposed.getOrDefault(field.key(), bits) != bits) {
-                throw CodecFailure.because(ErrorCode.BRANCH_CHANGED_BY_LENGTH, "the content depends on this length, and"
-                        + " with the value of the map its size does not match").key(field.key()).build();
-            }
-            writer.fill(place.start(), bits << place.shift(), place.size(), place.order());
-            if (solution.replaced().equals(OptionalInt.of(rank))) {
-                report(DiagnosticCode.LENGTH_REPLACED, field.key(), place);
-            }
-            if (field.type().isEnum() && !description.value(field.type(), bits).content().remarks().isEmpty()) {
-                report(DiagnosticCode.UNKNOWN_ENUM_VALUE, field.key(), place);
-            }
+        HeaderCheck header = new HeaderCheck(description, buffer.slice(0, (int) size), lengths::at);
+        headerOrders = header.read();
+        if (!walker.isSameWith(headerOrders)) {
+            return false;
         }
+        if (header.totalLength(total) instanceof Pending length) {
+            lengths.measure(Measure.exactly(length, size));
+        }
+        // Otherwise a reader finds the length alone: it is compared once the message is written.
+        return true;
+    }
+
+    /**
+     * Creates the failure of a total length that does not match the message.
+     *
+     * @param total the total length
+     * @param size size of the message in bytes
+     * @return the failure, to be thrown
+     */
+    private CodecFailure wrongTotal(Expression total, long size) {
+        return CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT,
+                "the fields that give the total length do not match the content, which has " + size + " bytes")
+                .location(total.location()).build();
     }
 
     /**
      * Completes a message whose length is constant.
      *
-     * @param length the length
+     * @param total the length
      * @param size size of the content in bytes
      */
-    private void complete(LengthPlan length, long size) {
-        long stated;
-        try {
-            stated = length.sum().calculate(_ -> 0);
-        } catch (ArithmeticException _) {
-            stated = -1;
-        }
+    private void complete(Expression total, long size) {
+        long stated = walker.calculate(total) instanceof Long number ? number : -1;
         if (stated < size) {
             throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT, "the content has " + size
                     + " bytes, and the total length of the message is always " + stated)
-                    .location(length.expression().location()).build();
+                    .location(total.location()).build();
         }
         if (stated > size) {
             long start = writer.position();
             try {
                 writer.writeZeroBytes(stated - size);
             } catch (CodecFailure failure) {
-                throw failure.locatedAt(Optional.of(length.expression().location()), Optional.empty(), start);
+                throw failure.locatedAt(Optional.of(total.location()), Optional.empty(), start);
             }
             diagnostics.accept(new Diagnostic(DiagnosticCode.REMAINING_BYTES,
                     "the content is shorter than the total length: bytes at 0 complete the message: "
-                            + (stated - size), Optional.of(length.expression().location()), Optional.empty(),
+                            + (stated - size), Optional.of(total.location()), Optional.empty(),
                     OptionalLong.of(start)));
         }
     }
 
     /**
-     * Reports what must be said about a field that gives the total length.
+     * Reports what must be said about a length.
      *
      * @param code code of the diagnostic
-     * @param key key of the field
-     * @param place its place
+     * @param length the length
      */
-    private void report(DiagnosticCode code, String key, Reserved place) {
-        diagnostics.accept(new Diagnostic(code, EXPLANATIONS.get(code), place.location(), known(key),
-                OptionalLong.of(place.start())));
+    private void report(DiagnosticCode code, Length length) {
+        diagnostics.accept(new Diagnostic(code, EXPLANATIONS.get(code), length.place().location(),
+                known(length.key()), OptionalLong.of(length.place().start())));
+    }
+
+    /**
+     * Tells whether a size can depend on the current field.
+     *
+     * @return true if it can
+     */
+    private boolean isLength() {
+        Optional<SourceLocation> place = walker.location();
+        if (place.isPresent() && description.lengthPlaces().contains(place.get())) {
+            return true;
+        }
+        return !marks.isEmpty() && marks.contains(new LengthFinder.Mark(place, LengthFinder.nameOf(walker.path())));
+    }
+
+    /**
+     * Finds the sizes of the message from its content.
+     *
+     * @return the finder
+     */
+    @Override
+    public Optional<ContentSizes> contentSizes() {
+        return Optional.of(sizes);
+    }
+
+    /** Reports a field that is skipped because of its size. A reader will be told the same (FR-DEC-028). */
+    @Override
+    public void invalidSize() {
+        report(DiagnosticCode.INVALID_SIZE, "the size is negative or is not an integer: the field is skipped",
+                walker.path(), writer.position());
     }
 
     /** Reports the keys that match no field of the message (FR-ENC-012). */
@@ -322,26 +363,26 @@ final class ContentEncoder implements FieldHandler {
         long start = writer.position();
         Object seen;
         if (key.equals(identifierKey)) {
-            noteIdentifier(new Reserved(start, type.bits(), 0, order, walker.location()));
+            identifierPlace = new Length.Place(start, type.bits(), 0, order, walker.location());
             if (type.isMadeOfBits()) {
                 Encoded encoded = identifierBits(type, value);
                 writer.write(encoded.bits(), type.bits(), order);
                 report(encoded, start);
-                seen = converter.seen(type, value, encoded.bits());
+                seen = seenIdentifier(type, value, encoded);
             } else {
                 Object text = identifierText(type, value);
                 converter.writeText(type, text, writer);
                 seen = converter.seen(type, text, 0);
             }
-        } else if (lengthKeys.contains(key)) {
-            reserved.put(key, new Reserved(start, type.bits(), 0, order, walker.location()));
+        } else if (type.isMadeOfBits() && isLength()) {
+            seen = lengths.add(key, type, new Length.Place(start, type.bits(), 0, order, walker.location()), value,
+                    values.containsKey(key));
             writer.write(0, type.bits(), order);
-            seen = new SupposedLength(key, type);
         } else if (type.isMadeOfBits()) {
             Encoded encoded = converter.bits(type, value);
             writer.write(encoded.bits(), type.bits(), order);
             report(encoded, start);
-            seen = seen(type, value, encoded);
+            seen = converter.seen(type, value, encoded.bits());
         } else {
             converter.writeBytes(type, value, writer);
             seen = converter.seen(type, value, 0);
@@ -351,12 +392,16 @@ final class ContentEncoder implements FieldHandler {
     }
 
     /**
-     * Notes the place of the identifier, for the failures that concern it.
+     * Gives the identifier as the content sees it.
      *
-     * @param place its place
+     * @param type type of its field
+     * @param value value of the map for this field, or {@code null}
+     * @param encoded its bits
+     * @return the value, or the length if a size can depend on it
      */
-    private void noteIdentifier(Reserved place) {
-        reserved.put(ReservedKeys.IDENTIFIER, place);
+    private Object seenIdentifier(ResolvedType type, Object value, Encoded encoded) {
+        return isLength() ? lengths.addIdentifier(ReservedKeys.IDENTIFIER, type, identifierPlace,
+                encoded.bits() & -1L >>> Long.SIZE - type.bits()) : converter.seen(type, value, encoded.bits());
     }
 
     /**
@@ -409,108 +454,6 @@ final class ContentEncoder implements FieldHandler {
     }
 
     /**
-     * Gives the value that a reader will see.
-     *
-     * @param type its type, made of bits
-     * @param value the value of the map, or {@code null} if it is missing
-     * @param encoded what is written
-     * @return the value
-     */
-    private Object seen(ResolvedType type, Object value, Encoded encoded) {
-        Object seen = converter.seen(type, value, encoded.bits());
-        return value == null ? new DefaultValue(currentKey, seen) : seen;
-    }
-
-    /**
-     * Value written for one that the map does not give. A condition can use it, but not the size of a loop (ADR 0030).
-     *
-     * @param key key of the field
-     * @param suppose the value
-     */
-    private record DefaultValue(String key, Object suppose) implements Pending {
-
-        /** Has no effect: the value is written, so it is right. */
-        @Override
-        public void rely() {
-            // Nothing to check in the end.
-        }
-
-        /** Fails: only the caller knows the size. */
-        @Override
-        public void relyForSize() {
-            throw CodecFailure.because(ErrorCode.LENGTH_REQUIRED,
-                    "the size of a loop depends on this value, and the map does not give it").key(key).build();
-        }
-
-        /**
-         * Tells that this value replaces a missing one.
-         *
-         * @return true
-         */
-        @Override
-        public boolean isDefault() {
-            return true;
-        }
-    }
-
-    /**
-     * Total length, or a part of it, before the size of the content is known (ADR 0030).
-     */
-    private final class SupposedLength implements Pending {
-
-        /** Key of the field. */
-        private final String key;
-
-        /** Its type. */
-        private final ResolvedType type;
-
-        /**
-         * Notes a field.
-         *
-         * @param key its key
-         * @param type its type
-         */
-        SupposedLength(String key, ResolvedType type) {
-            this.key = key;
-            this.type = type;
-        }
-
-        /**
-         * Gives the value of the map.
-         *
-         * @return the value, as a reader would see it
-         */
-        @Override
-        public Object suppose() {
-            return converter.seen(type, null, bits());
-        }
-
-        /** Notes that this value must be right. */
-        @Override
-        public void rely() {
-            supposed.put(key, bits());
-        }
-
-        /**
-         * Gives the bits of the value of the map.
-         *
-         * @return the bits
-         */
-        private long bits() {
-            Object value = values.get(key);
-            if (value == null) {
-                throw CodecFailure.because(ErrorCode.LENGTH_REQUIRED,
-                        "the content depends on this length, and the map does not give it").key(key).build();
-            }
-            try {
-                return converter.bits(type, value).bits() & -1L >>> Long.SIZE - type.bits();
-            } catch (CodecFailure failure) {
-                throw CodecFailure.because(failure.code(), failure.getMessage()).key(key).build();
-            }
-        }
-    }
-
-    /**
      * Writes 0 for what is not in the map (FR-ENC-015).
      *
      * @param bits number of bits, or 0 for those that remain in the current byte
@@ -547,19 +490,21 @@ final class ContentEncoder implements FieldHandler {
         int size = type.bits();
         Object seen;
         if (key.equals(identifierKey)) {
-            noteIdentifier(new Reserved(writer.position(), unitBits, usedBits, unitOrder, walker.location()));
+            identifierPlace =
+                    new Length.Place(writer.position(), unitBits, usedBits, unitOrder, walker.location());
             Encoded encoded = identifierBits(type, value);
             unit |= encoded.bits() << usedBits;
             report(encoded, writer.position());
-            seen = converter.seen(type, value, encoded.bits());
-        } else if (lengthKeys.contains(key)) {
-            reserved.put(key, new Reserved(writer.position(), unitBits, usedBits, unitOrder, walker.location()));
-            seen = new SupposedLength(key, type);
+            seen = seenIdentifier(type, value, encoded);
+        } else if (isLength()) {
+            seen = lengths.add(key, type,
+                    new Length.Place(writer.position(), unitBits, usedBits, unitOrder, walker.location()), value,
+                    values.containsKey(key));
         } else {
             Encoded encoded = converter.bits(type, value);
             unit |= (encoded.bits() & -1L >>> Long.SIZE - size) << usedBits;
             report(encoded, writer.position());
-            seen = seen(type, value, encoded);
+            seen = converter.seen(type, value, encoded.bits());
         }
         usedBits += size;
         currentKey = null;

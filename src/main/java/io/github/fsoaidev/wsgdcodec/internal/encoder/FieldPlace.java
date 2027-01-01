@@ -15,8 +15,8 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.encoder;
 
-import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
+import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.nio.ByteOrder;
 import java.util.Optional;
 
@@ -40,15 +40,6 @@ record FieldPlace(String texts, long unitStart, int unitBits, int shift) {
 
     /** Mark of a condition, or of a loop. */
     static final char CONDITION = '?';
-
-    /**
-     * Tells whether the place depends on a condition or on a loop.
-     *
-     * @return true if only a message tells where it is
-     */
-    boolean isConditional() {
-        return texts.indexOf(CONDITION) >= 0;
-    }
 
     /**
      * Tells whether this place comes after another one.
@@ -89,10 +80,11 @@ record FieldPlace(String texts, long unitStart, int unitBits, int shift) {
         /**
          * Size of a text.
          *
-         * @return the size, or empty if it is not fixed
+         * @return the size as the description states it, or empty if an end mark gives it
          */
-        private Optional<Long> size() {
-            return type.argument().map(PlainValues::size);
+        private Optional<Object> size() {
+            return type.argument().map(one -> one.value().orElse(null) instanceof Expression.IntegerValue number
+                    ? (Object) number.value() : one);
         }
     }
 }

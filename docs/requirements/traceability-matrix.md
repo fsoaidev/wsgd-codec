@@ -192,8 +192,8 @@ These codes can arise when loading or decoding, but need parts that come later.
 
 ## 11. State of the requirements
 
-State of the 105 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 84 are verified in full, and 21 in part.
+State of the 108 requirements met so far, against their acceptance criterion, kept up
+to date with the code: 93 are verified in full, and 15 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -248,24 +248,27 @@ cites a requirement.
 | FR-ENC-001 | `BitWriterTest`, `ByteOrderScopeTest`, `EncodingContractTest`, `ObservedValuesTest`, `ReadmeExampleTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-002 | `ReadmeExampleTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-003 | `NumberEncoderTest`, `ObservedSpecificationsTest`, `ValueEncodingTest` | Full | - |
-| FR-ENC-004 | `RoundTripPropertyTest`, `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |
-| FR-ENC-005 | `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |
-| FR-ENC-006 | `TotalLengthEncodingTest` | Partial | Computed arrays, and computed sizes of loops |
-| FR-ENC-007 | `TotalLengthEncodingTest` | Partial | Expressions other than sums: their value in the map is not accepted yet |
+| FR-ENC-004 | `ComputedLengthTest`, `RoundTripPropertyTest`, `TotalLengthEncodingTest` | Full | - |
+| FR-ENC-005 | `ComputedLengthPropertyTest`, `ComputedLengthTest`, `LoopTest`, `TotalLengthEncodingTest` | Full | - |
+| FR-ENC-006 | `ComputedLengthTest`, `TotalLengthEncodingTest` | Full | - |
+| FR-ENC-007 | `ComputedLengthTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-ENC-008 | `NumberEncoderTest`, `ValueEncodingTest` | Partial | Transformation by an expression |
 | FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-010 | `ConstantTest`, `ObservedValuesTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-011 | `EncodingContractTest`, `EncodingFuzz`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-012 | `EncodingContractTest`, `ReadmeExampleTest` | Full | - |
 | FR-ENC-013 | `ConditionTest` | Full | - |
-| FR-ENC-014 | `ByteOrderScopeTest`, `ConditionTest`, `EncodingFuzz`, `MainTypeEncodingTest`, `RoundTripFuzz` | Partial | Computed lengths other than the total length |
+| FR-ENC-014 | `ByteOrderScopeTest`, `ComputedLengthTest`, `ConditionTest`, `EncodingFuzz`, `MainTypeEncodingTest`, `RoundTripFuzz` | Full | - |
 | FR-ENC-015 | `BitWriterTest`, `ValueEncodingTest` | Full | - |
+| FR-ENC-016 | `ComputedLengthPropertyTest`, `ComputedLengthTest` | Full | - |
 | FR-ENC-018 | `EncodingContractTest` | Partial | Internal frames, reading functions, and the code `NOT_ENCODABLE` |
 | FR-ENC-019 | `BitWriterTest`, `EncodingContractTest`, `EncodingFuzz`, `TotalLengthEncodingTest` | Full | - |
 | FR-ENC-020 | `IdentifierKeyTest`, `ReadmeExampleTest`, `RoundTripFuzz`, `RoundTripPropertyTest`, `RoundTripTest` | Partial | Constructs of the later versions |
 | FR-ENC-021 | `ValueEncodingTest` | Full | - |
 | FR-ENC-022 | `ByteOrderScopeTest`, `IdentifierKeyTest`, `MainTypeEncodingTest`, `ReadmeExampleTest` | Full | - |
-| FR-ENC-023 | `LoopTest` | Full | - |
+| FR-ENC-023 | `ComputedLengthPropertyTest`, `ComputedLengthTest`, `LoopTest` | Full | - |
+| FR-ENC-024 | `ComputedLengthPropertyTest`, `ComputedLengthTest`, `LoopTest` | Full | - |
+| FR-ENC-025 | `ComputedLengthTest` | Full | - |
 | FR-DIA-001 | `DiagnosticTest`, `DocumentedCodesTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-DIA-002 | `DecodingContractTest`, `DiagnosticCollectorTest`, `DiagnosticTest`, `EncodingContractTest`, `ReadmeExampleTest`, `WsgdCodecTest` | Full | - |
 | FR-DIA-003 | `CodecFailureTest`, `DecodingContractTest`, `DescriptionFaultsTest`, `DocumentedCodesTest`, `EncodingContractTest`, `WsgdExceptionTest` | Partial | Codes of the later constructs |
@@ -283,8 +286,8 @@ cites a requirement.
 | QR-REL-002 | `DecodingContractTest`, `EncodingContractTest`, `ModelContentTest`, `WsgdCodecTest` | Full | - |
 | QR-REL-003 | `DecodingContractTest`, `EncodingContractTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-001 | `BitReaderTest`, `BitWriterTest`, `DecodingContractTest`, `DecodingFuzz`, `EncodingContractTest`, `EncodingFuzz` | Full | - |
-| QR-SEC-002 | `AcceptedFormsTest`, `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LimitGuardTest`, `LoopTest`, `MapValueTest`, `ObservedRulesTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Functions and internal frames |
-| QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `ComputedSizeTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Partial | Keys with a huge index, when the encoder counts the elements |
+| QR-SEC-002 | `AcceptedFormsTest`, `ComputedLengthTest`, `ConditionTest`, `ConstantTest`, `DecodingFuzz`, `DocumentedCodesTest`, `EncodingContractTest`, `ExpressionEvaluatorTest`, `IncludeTest`, `LargeMessageTest`, `LimitGuardTest`, `LoopTest`, `MapValueTest`, `ObservedRulesTest`, `ParserLimitsTest`, `RefusedMessageTest`, `SourceReaderTest` | Partial | Functions and internal frames |
+| QR-SEC-003 | `BitReaderTest`, `BitWriterTest`, `ComputedLengthTest`, `ComputedSizeTest`, `DecodingFuzz`, `EncodingFuzz`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
 | QR-SEC-004 | `AcceptedFormsTest`, `DirectorySourceTest`, `WsgdCodecTest` | Full | - |
 | QR-SEC-005 | `DescriptionFaultsTest`, `ExpressionEvaluatorTest`, `ExpressionPropertyTest`, `TransformationTest` | Full | - |
 | QR-SEC-006 | `ConditionTest`, `DecodingContractTest`, `ExpressionEvaluatorTest`, `NumberEncoderTest`, `TransformationTest` | Partial | Texts of the later constructs |

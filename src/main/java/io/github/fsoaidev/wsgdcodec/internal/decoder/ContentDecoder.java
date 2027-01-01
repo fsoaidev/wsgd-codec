@@ -336,16 +336,6 @@ final class ContentDecoder implements FieldHandler {
     }
 
     /**
-     * Tells that sizes can come from the message.
-     *
-     * @return true
-     */
-    @Override
-    public boolean readsSizes() {
-        return true;
-    }
-
-    /**
      * Tells how much is left to read.
      *
      * @return the number of bits

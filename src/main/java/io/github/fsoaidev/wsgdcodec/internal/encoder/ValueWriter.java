@@ -160,6 +160,22 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
     }
 
     /**
+     * Gives the number of bytes that a value needs.
+     *
+     * @param type its type
+     * @param value value of the map, or {@code null}
+     * @param isText true for a text, false for raw data
+     * @return the number; 0 for a value of a wrong kind, which is refused when it is written
+     */
+    long neededBytes(ResolvedType type, Object value, boolean isText) {
+        if (!isText) {
+            return value instanceof byte[] bytes ? bytes.length : 0;
+        }
+        Object text = value == null ? description.noStatementText(type).orElse("") : value;
+        return text instanceof String content ? description.texts().size(content) : 0;
+    }
+
+    /**
      * Gives the text written for a missing value.
      *
      * @param type its type

@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -101,7 +102,7 @@ public final class MessageEncoder {
         Optional<ContentChooser.Chosen> chosen = side.chooser().choose(given);
         // First, since it names the place if the header itself is not supported.
         long headerBits = side.chooser().headerBits();
-        Optional<LengthPlan> plan = side.length().find(chosen.map(ContentChooser.Chosen::choice));
+        Set<LengthFinder.Mark> marks = side.length().find(chosen.map(ContentChooser.Chosen::choice));
         // Only the commands whose place is known, up to the first one that depends on the message.
         List<OrderChange> known = side.chooser().headerOrders();
         List<OrderChange> orders = known.stream().takeWhile(one -> one.texts().isEmpty()).toList();
@@ -109,7 +110,7 @@ public final class MessageEncoder {
         for (int attempt = 0; attempt < LARGEST_ATTEMPTS; attempt++) {
             // Kept until the message is right, if it can be written again.
             List<Diagnostic> kept = new ArrayList<>();
-            ContentEncoder encoder = new ContentEncoder(description, buffer, orders, given, chosen, plan,
+            ContentEncoder encoder = new ContentEncoder(description, buffer, orders, given, chosen, marks,
                     isWrittenOnce ? diagnostics : kept::add);
             OptionalInt size;
             try {

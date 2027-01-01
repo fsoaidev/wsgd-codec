@@ -34,6 +34,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 
 /**
  * Checks that a reader finds a whole header in a message that was just written. A reader starts with the header, even
@@ -54,6 +55,21 @@ final class HeaderCheck implements FieldHandler {
     /** Bits of the current bitfield that no member has taken yet. */
     private long unit;
 
+    /** Offset of the current bitfield. */
+    private long unitStart;
+
+    /** Size of the current bitfield. */
+    private int unitBits;
+
+    /** Number of bits that the members of the current bitfield have used. */
+    private int usedBits;
+
+    /** Order of the bytes of the current bitfield. */
+    private ByteOrder unitOrder = ByteOrder.BIG_ENDIAN;
+
+    /** Gives the length found at a place, as the header sees it, if there is one. */
+    private final BiFunction<ResolvedType, Length.Place, Optional<Object>> lengths;
+
     /** Finds the fields of the header. */
     private final ContentWalker walker;
 
@@ -67,6 +83,20 @@ final class HeaderCheck implements FieldHandler {
      * @param message the message, from its position to its limit; never changed
      */
     HeaderCheck(PreparedDescription description, ByteBuffer message) {
+        this(description, message, (_, _) -> Optional.empty());
+    }
+
+    /**
+     * Prepares a reading before the lengths are written.
+     *
+     * @param description what the messages of the description share
+     * @param message the message, from its position to its limit; never changed
+     * @param lengths gives the length found at a place, as the header sees it, if there is one
+     */
+    HeaderCheck(
+            PreparedDescription description, ByteBuffer message,
+            BiFunction<ResolvedType, Length.Place, Optional<Object>> lengths) {
+        this.lengths = lengths;
         this.reader = BitReader.of(message);
         this.description = description;
         this.fields = new ValueReader(description, reader);
@@ -90,6 +120,17 @@ final class HeaderCheck implements FieldHandler {
                     "the message does not hold a whole header, so nobody could read it").build();
         }
         return walker.headerOrders();
+    }
+
+    /**
+     * Calculates the total length as a reader does.
+     *
+     * @param expression the total length
+     * @return the length, or a {@link io.github.fsoaidev.wsgdcodec.internal.evaluator.Pending} value if the lengths are
+     *     not written yet
+     */
+    Object totalLength(Expression expression) {
+        return walker.calculateLater(expression);
     }
 
     /**
@@ -156,7 +197,23 @@ final class HeaderCheck implements FieldHandler {
      */
     @Override
     public Seen value(ResolvedType type, ByteOrder order) {
-        return new Seen("", fields.read(type, order).seen(), 0);
+        long start = reader.position();
+        Object seen = fields.read(type, order).seen();
+        return new Seen("", type.isMadeOfBits() ? length(type, start, type.bits(), 0, order).orElse(seen) : seen, 0);
+    }
+
+    /**
+     * Finds the length that takes the place of a value.
+     *
+     * @param type type of the value
+     * @param start offset of its first bit, or of the first bit of its bitfield
+     * @param size its size, or the one of its bitfield
+     * @param shift number of bits of the bitfield that are lower than the value
+     * @param order order of the bytes
+     * @return the length, or empty if the value is no length
+     */
+    private Optional<Object> length(ResolvedType type, long start, int size, int shift, ByteOrder order) {
+        return lengths.apply(type, new Length.Place(start, size, shift, order, Optional.empty()));
     }
 
     /**
@@ -177,6 +234,10 @@ final class HeaderCheck implements FieldHandler {
      */
     @Override
     public void openBitfield(int bits, ByteOrder order) {
+        unitStart = reader.position();
+        unitBits = bits;
+        unitOrder = order;
+        usedBits = 0;
         unit = reader.read(bits, order);
     }
 
@@ -191,7 +252,10 @@ final class HeaderCheck implements FieldHandler {
         int size = type.bits();
         long bits = unit & (1L << size) - 1;
         unit >>>= size;
-        return new Seen("", description.value(type, bits).seen(), 0);
+        Object seen = description.value(type, bits).seen();
+        Object found = length(type, unitStart, unitBits, usedBits, unitOrder).orElse(seen);
+        usedBits += size;
+        return new Seen("", found, 0);
     }
 
     /** Has no effect: the bitfield is already read. */
@@ -220,6 +284,16 @@ final class HeaderCheck implements FieldHandler {
     @Override
     public long position() {
         return reader.position();
+    }
+
+    /**
+     * Tells how much is left to read.
+     *
+     * @return the number of bits
+     */
+    @Override
+    public long remaining() {
+        return reader.remaining();
     }
 
     /** Has no effect: the content reports its own switches. */

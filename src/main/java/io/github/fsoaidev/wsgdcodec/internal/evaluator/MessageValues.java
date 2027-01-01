@@ -15,14 +15,13 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
-import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.failure.SafeText;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -47,8 +46,11 @@ final class MessageValues {
     /** Counts the names copied. */
     private final LimitGuard limits;
 
-    /** Uncertain values used by the current calculation, or {@code null} if its result decides of the content. */
-    private Set<Pending> supposed;
+    /** True while a calculation runs of which nothing depends yet on the result. */
+    private boolean isDelayed;
+
+    /** True if this calculation has used an uncertain value. */
+    private boolean isUncertain;
 
     /**
      * Creates an empty message.
@@ -94,64 +96,6 @@ final class MessageValues {
          */
         void change(Object content) {
             seen = new Seen(seen.key(), content, seen.bitOffset());
-        }
-    }
-
-    /**
-     * Result of a calculation that only a variable receives.
-     *
-     * @param value the result, or {@code null} after a failure
-     * @param failure the failure, or {@code null}
-     * @param supposed uncertain values that it used
-     * @param <T> type of the result
-     */
-    record Supposition<T>(T value, CodecFailure failure, Set<Pending> supposed) {
-
-        /** Copies the set. */
-        Supposition {
-            supposed = Set.copyOf(supposed);
-        }
-
-        /**
-         * Gives what the expressions will see.
-         *
-         * @param content the value, if there is no failure
-         * @return the same value, or an uncertain one
-         */
-        Object content(Object content) {
-            if (failure == null && supposed.isEmpty()) {
-                return content;
-            }
-            return new Pending() {
-                /**
-                 * Gives the value supposed.
-                 *
-                 * @return the value
-                 */
-                @Override
-                public Object suppose() {
-                    if (failure != null) {
-                        throw failure;
-                    }
-                    return content;
-                }
-
-                /** Relies on every value used. */
-                @Override
-                public void rely() {
-                    supposed.forEach(Pending::rely);
-                }
-
-                /**
-                 * Gives the values used.
-                 *
-                 * @return the values
-                 */
-                @Override
-                public Set<Pending> sources() {
-                    return supposed;
-                }
-            };
         }
     }
 
@@ -231,10 +175,37 @@ final class MessageValues {
         if (UNSUPPORTED.contains(reference.segments().getFirst().name())) {
             throw Unsupported.because("this value").location(reference.location()).build();
         }
+        throw missing(reference);
+    }
+
+    /**
+     * Creates the failure of a name that has no value.
+     *
+     * @param reference the name, as it is written
+     * @return the failure, to be thrown
+     */
+    static CodecFailure missing(Expression.Reference reference) {
         // The indexes can come from the message: they are not shown (QR-SEC-006).
         String written = reference.segments().stream().map(Expression.Segment::name).collect(Collectors.joining("."));
-        throw Operations.noResult("'" + SafeText.of(written) + "' has no value at this point of the message",
+        return Operations.noResult("'" + SafeText.of(written) + "' has no value at this point of the message",
                 reference.location());
+    }
+
+    /**
+     * Refuses what no expression can use.
+     *
+     * @param content a certain value
+     * @param reference its name, as it is written
+     * @return the same value
+     */
+    static Object usable(Object content, Expression.Reference reference) {
+        if (content instanceof byte[]) {
+            throw Operations.noResult("raw data has no value in an expression", reference.location());
+        }
+        if (content instanceof Unhandled unhandled) {
+            throw unhandled.failure().get();
+        }
+        return content;
     }
 
     /**
@@ -246,58 +217,37 @@ final class MessageValues {
      */
     Object value(Expression.Reference reference, String name) {
         Object content = find(reference, name).seen().content();
-        if (content instanceof byte[]) {
-            throw Operations.noResult("raw data has no value in an expression", reference.location());
-        }
         if (!(content instanceof Pending pending)) {
-            return content;
+            return usable(content, reference);
         }
-        Object value = pending.suppose();
-        if (supposed == null) {
-            pending.rely();
-        } else {
-            for (Pending source : pending.sources()) {
-                // One default value is enough: a loop could add any number of them.
-                if (!source.isDefault() || supposed.stream().noneMatch(Pending::isDefault)) {
-                    supposed.add(source);
-                }
-            }
+        if (isDelayed) {
+            isUncertain = true;
+            return pending.suppose();
         }
-        return value;
+        // First, since this can calculate the value again.
+        pending.rely();
+        return pending.suppose();
     }
 
     /**
-     * Calculates the size of a loop. It cannot come from a missing value: the size would be 0 without a word.
+     * Runs a calculation of which nothing depends yet on the result.
      *
      * @param work the calculation
-     * @return the result
+     * @return the result, or empty if it uses a value that is not certain yet. The calculation may then have failed
      */
-    Object size(Supplier<Object> work) {
-        Supposition<Object> found = suppose(work, null);
-        found.supposed().forEach(Pending::relyForSize);
-        return found.value();
-    }
-
-    /**
-     * Runs a calculation whose result goes to a variable. Nothing depends on it yet, so the total length may be
-     * missing.
-     *
-     * @param work the calculation
-     * @param accepted code of the failures that wait until the variable is used, or {@code null} for none
-     * @param <T> type of the result
-     * @return the result
-     */
-    <T> Supposition<T> suppose(Supplier<T> work, ErrorCode accepted) {
-        supposed = new HashSet<>();
+    Optional<Object> delayed(Supplier<Object> work) {
+        isDelayed = true;
+        isUncertain = false;
         try {
-            return new Supposition<>(work.get(), null, supposed);
+            Object result = work.get();
+            return isUncertain ? Optional.empty() : Optional.of(result);
         } catch (CodecFailure failure) {
-            if (failure.code() != accepted) {
-                throw failure;
+            if (isUncertain) {
+                return Optional.empty();
             }
-            return new Supposition<>(null, failure, supposed);
+            throw failure;
         } finally {
-            supposed = null;
+            isDelayed = false;
         }
     }
 }

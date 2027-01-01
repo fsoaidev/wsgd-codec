@@ -84,10 +84,6 @@ class WsgdComparisonTest {
             "AMB-05_length_of_a_text", "AMB-06_sized_line_end", "AMB-13_rest_of_decoded", "AMB-13_switch_back",
             "AMB-13_whole_text");
 
-    /** Cases that a later version encodes: sizes that a field or an expression gives (ADR 0033). */
-    private static final Pattern ENCODED_LATER = Pattern.compile("F-(08|09|10|11|26|27|34|65)_.*"
-            + "|F-25_(changed|size|text).*|F-39_array|F-40_set_field_then_size|W-(09|11)_.*|W-17_in_a_size|P-open_.*");
-
     /** Results that the table tells in words: the values, then the diagnostics of the decoding, for each message. */
     private static final Map<String, String> IN_WORDS = Map.ofEntries(
             Map.entry("AMB-03_two",
@@ -245,13 +241,7 @@ class WsgdComparisonTest {
     private static void checkRoundTrip(Case one, WsgdCodec codec, List<DecodeResult> results) {
         if (results.size() == 1 && results.getFirst().diagnostics().kept().isEmpty()
                 && !ONE_WAY.matcher(one.name()).matches()) {
-            String encoded;
-            try {
-                encoded = Message.encode(codec, results.getFirst().values());
-            } catch (EncodeException e) {
-                assertTrue(ENCODED_LATER.matcher(one.name()).matches(), e.toString());
-                return;
-            }
+            String encoded = Message.encode(codec, results.getFirst().values());
             assertEquals(one.message().replace(" ", "") + " | ", encoded);
         }
     }

@@ -115,7 +115,19 @@ One pass over the keys, before the walk, notes the highest index of each dimensi
 | No key | 0 |
 | Fixed dimension, or a size without any length to find | The size. A key beyond gives `UNUSED_KEY`; a missing element takes its default value |
 | Elements that give no key, such as padding alone | Not counted: the map must give the length |
-| `[+]` without a key | `EMPTY_ARRAY`: no element is invented |
+| `[+]` without a key | `EMPTY_ARRAY`: no element is invented. If an element may have no key, such as padding, one is written |
+
+The keys do not always tell the number of elements. Then the size of the map is used, and must be there:
+
+- The last elements may have no key: a structure whose fields are all in a branch, for example. A size of the map
+  that is larger than the number of elements found in the keys is kept.
+- Two fields of one structure have the same name and a loop holds one of them, or two arrays have no name: the
+  keys of one can be taken for those of the other, since a loop without iterations gives no key. This is searched
+  once, at load, through 16 types without a name inside each other and 1,000,000 statements; beyond, the keys of
+  the whole description tell nothing (TH-01). For `[*]` and `[+]`, no length of the map can help: encoding such
+  keys fails with `UNSUPPORTED_CONSTRUCT`. Giving a name to one of the arrays is enough.
+- Padding that goes up to the end, such as `spare[*]`, has no key and no length: none is written. If a reader would
+  then not find the same message, encoding fails with `LENGTH_INCONSISTENT`.
 
 An index beyond the limit on elements fails at once with `LIMIT_EXCEEDED`, before anything is written.
 So does the product of the dimensions.
@@ -152,12 +164,14 @@ When the walk meets it, its place is reserved.
   `uint8{ns=4}{q=2} n` and 4 elements, a missing `n` is written 2, and `null` is written 4.
 - Raw data without a value in the map has 0 bytes, as an array without a key has 0 elements. A text without
   a value takes its default, which is empty or its no-statement text, and a larger size is kept.
+- There is one walk: the size of a text is settled when the text is written. If a longer text, or an array,
+  then needs a larger value of the same length, the contents disagree. A value of the map that suits both is kept.
 - A length that nothing measures, because its content is in another branch, is an ordinary field.
 - The candidates come from [ADR 0018](0018-invertible-length-expressions.md). With several
   lengths in one expression, such as `rows * cols`, the map must give all of them but one.
 - A size can depend on a length through variables and `set`: the encoder follows the calculation.
   After `set n = n - 2;`, a size `[n]` with 5 elements makes the field 7. Each step counts
-  as work, and the limit on nesting applies to the chain; beyond, the map must give the length.
+  as work. A chain can have 64 calculations, and depend on 64 lengths; beyond, the map must give the length.
 
 **Skipped content.** If the map gives a length that makes a size negative, and no key for the content,
 the length is kept, with the same `WARNING` as when decoding. If the map has keys for the content,
@@ -230,8 +244,8 @@ second `[*]`, or a field after `[*]` that no trailer announces.
 ### Work
 
 Counting the keys costs one step for each index of each key. A condition on a length is checked in
-constant time, and the candidates are never listed one by one when a form has many of them:
-if several suit, the map is needed. So encoding stays in proportion to the message (QR-PER-001).
+constant time. The candidates are listed only if there are 64 of them at most, for example for a field of 6 bits:
+otherwise, if several may suit, the map is needed. So encoding stays in proportion to the message (QR-PER-001).
 The room left in the buffer is checked before a text is completed with zeros.
 
 Project owner decision, on 2026-12-31: a missing length is computed for a text that could be padded, a

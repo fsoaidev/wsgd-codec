@@ -32,6 +32,10 @@ record Identifier(FieldPlace.Field header, FieldPlace.Field content, Object valu
      * @return the bits, without any other above them
      */
     long contentBits() {
-        return HeaderView.convert(header, content, bits);
+        int size = header.type().bits();
+        long value = bits & -1L >>> Long.SIZE - size;
+        // The order has no effect inside one byte. Otherwise the field fills whole bytes: see isSameAs.
+        return header.order() == content.order() || header.place().unitBits() <= Byte.SIZE
+                ? value : Long.reverseBytes(value) >>> Long.SIZE - size;
     }
 }

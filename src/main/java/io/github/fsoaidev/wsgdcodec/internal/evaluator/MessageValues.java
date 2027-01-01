@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 final class MessageValues {
 
     /** First parts of names that the library does not know, or not yet (F-15, F-47, F-58, F-64). */
-    private static final Set<String> UNSUPPORTED = Set.of("pinfo", "this_msg", "nil", "this", "internal_frame");
+    private static final Set<String> UNSUPPORTED = Set.of("pinfo", "this_msg", "nil", "internal_frame");
 
     /** Names used by the expressions: the last part, with the largest number of parts. */
     private final Map<String, Integer> usedNames;

@@ -64,6 +64,7 @@ final class Descriptions {
             alias Grid Three[2][2];
             alias Row uint8[size];
             alias Rest raw(*);
+            alias Raised uint8{tei=this + 1};
             struct Double { Empty a; Empty b; }
             struct Four { Double a; Double b; }
             """;
@@ -82,9 +83,19 @@ final class Descriptions {
             "string{ns=\"ab\"}", "string(3){ns='a'}", "string_nl{ns=\"\"}", "bool8{ns=1:min=1}", "float32{ns=0.1}",
             "uint8{max=2}{min=9}{max=20}", "Three{min=4}", "Bits{q=2}", "raw(1){ns=1}", "uint8{ns=300}", "More", "Grid",
             "Kind{max=1}", "Wide{ns=1:min=2}", "Three{max=2}", "Points", "Pairs",
-            "uint8{tei=this}", "raw(*)", "Other(kind)", "string(size)", "string(kind - 1)", "string_nl(kind)",
+            "uint8{tei=this}", "uint8{tei=this * 2 + 1}", "int8{tef=this * 0.5}",
+            "uint8{tei=this - kind}",
+            "uint4{tei=this * this}", "float32{tef=this / 3}",
+            "uint16{ns=3:tei=this << 2:max=90}", "Raised", "raw(*)",
+            "Other(kind)", "string(size)", "string(kind - 1)", "string_nl(kind)",
             "raw(size)", "raw(kind - 2)", "subproto(size)", "insproto(*)", "Row", "Rest", "string(kind * 0.5)",
             "raw(1 << size)"
+    };
+
+    /** Types where several raw values give the same value (ADR 0034): encoding can refuse a decoded map. */
+    private static final String[] AMBIGUOUS_TYPES = {
+            "uint8{tei=this > 5 ? this - 5 : 0}", "uint8{tei=10 / this}", "uint8{tei=this / 2}", "uint8{tei=7}",
+            "int16{tef=this > 1 ? this * 0.5 : 0.5}", "uint8{tei=this > kind}"
     };
 
     /** Dimensions of fields. */
@@ -110,6 +121,7 @@ final class Descriptions {
             "uint4 u; string t; uint4 v;",
             "loop_size_bytes 3 { uint8 x; loop_size_bytes x { char c; } }", "do { string q; } while (q != \"\");",
             "var Two t = kind; if (t > 2) { char d; }",
+            "uint8{tei=this - 1} m; uint8[m] e;", "var uint8{tei=this + 1} y = kind; uint8[y] e;",
             "uint8{ns=2} n; var int8 m = n; set m = 1 ? n : 0; var int16 o = m;",
             "var bool8 f = kind; if (f > 1) { int8 g; }",
             "loop_size_bytes kind - 2 { uint8 a; }",
@@ -215,6 +227,7 @@ final class Descriptions {
      * @return the text of a protocol file
      */
     private static String description(FuzzedDataProvider data, String[] starts) {
+        boolean isPlain = starts == PLAIN_STARTS;
         StringBuilder text = new StringBuilder("MSG_HEADER_TYPE Header\nMSG_ID_FIELD_NAME kind\n");
         if (data.consumeInt(0, 7) == 0) {
             text.append("MSG_FROM_MAIN_TYPE ").append(data.pickValue(MAIN_TYPES))
@@ -224,18 +237,20 @@ final class Descriptions {
         }
         text.append(data.pickValue(SETTINGS)).append("PROTO_TYPE_DEFINITIONS\n").append(DEFINITIONS)
                 .append("struct Header { ").append(data.pickValue(starts))
-                .append(data.pickValue(new String[] {"uint8", "int8", "Kind", "Wide", "char", "bool8", "uint8{q=2}"}))
+                .append(data.pickValue(new String[] {"uint8", "int8", "Kind", "Wide", "char", "bool8", "uint8{q=2}",
+                    "uint8{tei=this - 1}"}))
                 .append(" kind; ")
                 .append(data.pickValue(ORDERS))
-                .append(data.pickValue(new String[] {"uint8", "int16", "uint8{q=0.5}", "int64", "uint8{ns=3:q=2}"}))
+                .append(data.pickValue(new String[] {"uint8", "int16", "uint8{q=0.5}", "int64", "uint8{ns=3:q=2}",
+                    "uint8{tei=this + 1}"}))
                 .append(" size; ")
                 .append(data.pickValue(new String[] {"string", "raw(1)", "float32", "uint4", "spare", "uint8[2]"}))
                 .append(" last; }\nswitch Other { ");
-        cases(data, text);
+        cases(data, text, isPlain);
         text.append("}\nswitch_expr Later { case (kind == 1) : uint8 a; }\nstruct Body { ");
-        statements(data, text);
+        statements(data, text, isPlain);
         text.append("}\nswitch Any { ");
-        cases(data, text);
+        cases(data, text, isPlain);
         return text.append("}\n").toString();
     }
 
@@ -244,11 +259,12 @@ final class Descriptions {
      *
      * @param data bytes chosen by the fuzzer
      * @param text receives them
+     * @param isPlain true if the values must make a round trip
      */
-    private static void cases(FuzzedDataProvider data, StringBuilder text) {
+    private static void cases(FuzzedDataProvider data, StringBuilder text, boolean isPlain) {
         for (int count = data.consumeInt(1, 4); count > 0; count--) {
             text.append(data.pickValue(CASES)).append(' ');
-            statements(data, text);
+            statements(data, text, isPlain);
         }
     }
 
@@ -257,13 +273,15 @@ final class Descriptions {
      *
      * @param data bytes chosen by the fuzzer
      * @param text receives them
+     * @param isPlain true if the values must make a round trip
      */
-    private static void statements(FuzzedDataProvider data, StringBuilder text) {
+    private static void statements(FuzzedDataProvider data, StringBuilder text, boolean isPlain) {
         for (int count = 6 - data.consumeInt(0, 6); count > 0; count--) {
             if (data.consumeInt(0, 7) == 0) {
                 text.append(data.pickValue(COMMANDS)).append(' ');
             } else {
-                text.append(data.pickValue(TYPES)).append(data.pickValue(DIMENSIONS)).append(' ')
+                text.append(data.pickValue(!isPlain && data.consumeInt(0, 15) == 0 ? AMBIGUOUS_TYPES : TYPES))
+                        .append(data.pickValue(DIMENSIONS)).append(' ')
                         .append(data.pickValue(NAMES)).append("; ");
             }
         }

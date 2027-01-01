@@ -291,7 +291,6 @@ class EncodingContractTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
             break; | a 'break'
-            uint8{tei=this} b; | a transformation
             string{decoder=decoder_utf8}(2) b; | a decoder
             decoder decoder_utf8; | 'decoder'
             move_position_bytes 1; | a position

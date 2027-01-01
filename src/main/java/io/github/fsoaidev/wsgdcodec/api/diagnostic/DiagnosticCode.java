@@ -37,6 +37,9 @@ public enum DiagnosticCode {
     /** A length may have to be given when encoding. */
     LENGTH_MAY_BE_REQUIRED(DiagnosticLevel.WARNING),
 
+    /** Several raw values can give the same value, so encoding may refuse it. */
+    TRANSFORMATION_NOT_INVERTIBLE(DiagnosticLevel.WARNING),
+
     /** A field of several bytes can be read before any byte order is stated: little endian is assumed. */
     BYTE_ORDER_NOT_STATED(DiagnosticLevel.WARNING),
 

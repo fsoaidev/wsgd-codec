@@ -69,10 +69,13 @@ record ValueWriter(PreparedDescription description, LongConsumer counter) {
             return new Encoded(flag, List.of());
         }
         Specifications specifications = type.specifications();
-        Number raw = NumberEncoder.rawValue(basic, value, PlainValues.number(specifications.quantum(), 1L),
-                PlainValues.number(specifications.offset(), 0L));
-        specifications.noStatement().ifPresent(
-                one -> NumberEncoder.refuseNoStatement(raw, PlainValues.number(one)));
+        Optional<Number> noStatement = specifications.noStatement().map(PlainValues::number);
+        Number raw = type.transformation().isPresent()
+                ? type.transformation().get().rawValue(basic, value, one -> noStatement.isPresent()
+                        && NumberConverter.isNoStatement(one, noStatement.get()))
+                : NumberEncoder.rawValue(basic, value, PlainValues.number(specifications.quantum(), 1L),
+                        PlainValues.number(specifications.offset(), 0L));
+        noStatement.ifPresent(one -> NumberEncoder.refuseNoStatement(raw, one));
         long bits = NumberEncoder.bits(basic, raw);
         refuseOutOfRange(type, bits);
         return new Encoded(bits, List.of());

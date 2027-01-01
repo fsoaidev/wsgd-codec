@@ -42,6 +42,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * Description with all that its messages share, ready to be used. Threads can share it: nothing in it changes.
@@ -208,6 +209,33 @@ public final class PreparedDescription {
         return new ExpressionEvaluator(
                 name -> plainValues.member(name)
                         .or(() -> Optional.ofNullable(constants.get(name))), fields, limits);
+    }
+
+    /**
+     * Prepares the transformation of the identifier, before any field is known.
+     *
+     * @param type type of the field
+     * @param limits counts the work
+     * @return the type, ready to convert values
+     */
+    public ResolvedType transformed(ResolvedType type, LimitGuard limits) {
+        return transformed(type, name -> {
+            throw Unsupported.construct("an identifier whose transformation uses another field");
+        }, limits);
+    }
+
+    /**
+     * Prepares the transformation of a field, if it has one.
+     *
+     * @param type type of the field
+     * @param behind gives what an expression sees behind a name, or {@code null}
+     * @param limits counts the work
+     * @return the type, ready to convert values
+     */
+    ResolvedType transformed(
+            ResolvedType type, Function<Expression.Reference, Map.Entry<String, Object>> behind, LimitGuard limits) {
+        return Transformation.isIn(type.specifications()) ? type.transformedBy(
+                new Transformation(this, type.specifications(), behind, limits)) : type;
     }
 
     /**
@@ -401,6 +429,10 @@ public final class PreparedDescription {
         if (specifications.noStatement().isPresent() && NumberConverter.isNoStatement(
                 raw, PlainValues.number(specifications.noStatement().get()))) {
             return new FieldValue(new Converted(null, List.of()), raw);
+        }
+        if (type.transformation().isPresent()) {
+            Number value = type.transformation().get().apply(raw);
+            return new FieldValue(new Converted(value, List.of()), value);
         }
         Number value = NumberConverter.transform(raw, PlainValues.number(specifications.quantum(), 1L),
                 PlainValues.number(specifications.offset(), 0L));

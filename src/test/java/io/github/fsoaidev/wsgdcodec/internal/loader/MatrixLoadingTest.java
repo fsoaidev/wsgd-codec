@@ -208,7 +208,7 @@ class MatrixLoadingTest {
                     """),
             new Row("F-14").content("int8{q=0.5:o=-40} a; int8{q=3.5/7} b; int8{o=1e2} c;"),
             new Row("F-15").content("int8{tei=count > 0 ? this*2 : this/3 : max=9} a; int8{tef=this*0.5} b;")
-                    .later(2),
+                    .expect(DiagnosticCode.TRANSFORMATION_NOT_INVERTIBLE, 1),
             new Row("F-16")
                     .content("""
                     uint8{d=hex} a; uint8{hex} b; uint8{q=2:d=%5.1f} c; uint8{de=print("%d}", this)} e;

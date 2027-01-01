@@ -390,6 +390,8 @@ final class LengthTable {
             Encoded encoded;
             try {
                 encoded = converter.bits(length.type(), length.value());
+                // A reader must get a value: a transformation can fail.
+                description.value(length.type(), encoded.bits() & -1L >>> Long.SIZE - length.type().bits());
             } catch (CodecFailure failure) {
                 throw CodecFailure.because(failure.code(), failure.getMessage()).key(length.key()).build();
             }

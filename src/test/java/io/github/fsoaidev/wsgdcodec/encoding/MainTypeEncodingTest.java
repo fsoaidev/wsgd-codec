@@ -269,7 +269,8 @@ class MainTypeEncodingTest {
     @Test
     void refusesAnUnsupportedHeader() {
         assertEquals("UNSUPPORTED_CONSTRUCT rest", failure(codec("Body",
-                "struct Header { uint8 kind; uint8{tei=this} rest; } struct Body { uint8 a; uint8 b; }"), ""));
+                "struct Header { uint8 kind; string{decoder=decoder_utf8}(1) rest; }"
+                        + " struct Body { uint8 a; uint8 b; }"), ""));
         assertEquals("UNSUPPORTED_CONSTRUCT -", failure(codec("Body",
                 "struct Header { uint8 kind; move_position_bits 1; } struct Body { uint8 a; }"), ""));
     }

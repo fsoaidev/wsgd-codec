@@ -193,7 +193,7 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 108 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 93 are verified in full, and 15 in part.
+to date with the code: 96 are verified in full, and 12 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -217,7 +217,7 @@ cites a requirement.
 | FR-MAP-005 | `ConditionTest`, `MainTypeDecodingTest` | Full | - |
 | FR-MAP-006 | `IdentifierKeyTest`, `StructureDecodingTest` | Full | - |
 | FR-MAP-007 | `ConditionTest` | Partial | Functions, whose variables stay out of the map |
-| FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `NumberConverterTest`, `TransformationTest` | Partial | Integers with `tei` |
+| FR-MAP-008 | `BasicTypeDecodingTest`, `EnumConverterTest`, `ExpressionTransformationTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
 | FR-MAP-009 | `ByteOrderScopeTest`, `IdentifierKeyTest`, `RefusedMessageTest`, `RoundTripPropertyTest`, `WsgdComparisonTest` | Full | - |
 | FR-DEC-001 | `DecodingContractTest`, `ReadmeExampleTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-002 | `BasicTypeDecodingTest`, `BitReaderTest`, `NumberConverterTest`, `ObservedValuesTest`, `RefusedMessageTest`, `TextConverterTest` | Full | - |
@@ -226,7 +226,7 @@ cites a requirement.
 | FR-DEC-005 | `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-006 | `ComputedSizeTest`, `DecodingContractTest`, `MainTypeDecodingTest` | Full | - |
 | FR-DEC-007 | `BasicTypeDecodingTest`, `NumberConverterTest`, `ObservedSpecificationsTest`, `TransformationTest` | Full | - |
-| FR-DEC-008 | `NumberConverterTest`, `TransformationTest` | Partial | Transformation by an expression |
+| FR-DEC-008 | `ExpressionTransformationTest`, `NumberConverterTest`, `TransformationTest` | Full | - |
 | FR-DEC-009 | `ConstantTest`, `NumberConverterTest`, `ObservedSpecificationsTest`, `ObservedValuesTest`, `TransformationTest` | Full | - |
 | FR-DEC-010 | `EnumConverterTest`, `StructureDecodingTest` | Full | - |
 | FR-DEC-011 | `StructureDecodingTest` | Full | - |
@@ -252,7 +252,7 @@ cites a requirement.
 | FR-ENC-005 | `ComputedLengthPropertyTest`, `ComputedLengthTest`, `LoopTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-ENC-006 | `ComputedLengthTest`, `TotalLengthEncodingTest` | Full | - |
 | FR-ENC-007 | `ComputedLengthTest`, `TotalLengthEncodingTest` | Full | - |
-| FR-ENC-008 | `NumberEncoderTest`, `ValueEncodingTest` | Partial | Transformation by an expression |
+| FR-ENC-008 | `ExpressionTransformationTest`, `NumberEncoderTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-009 | `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-010 | `ConstantTest`, `ObservedValuesTest`, `ValueEncodingTest` | Full | - |
 | FR-ENC-011 | `EncodingContractTest`, `EncodingFuzz`, `EnumConverterTest`, `MapValueTest`, `NumberEncoderTest`, `TextConverterTest`, `ValueEncodingTest` | Full | - |

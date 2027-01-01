@@ -322,6 +322,7 @@ before writing them to a log. `Diagnostic.toString()` leaves them out.
 | `REPORTED_BY_DESCRIPTION` | `WARNING` | An `error` or `fatal` command was reached | FR-DSC-005 |
 | `UNSUPPORTED_CONSTRUCT` | `WARNING` | A construct will stop any operation that reaches it | FR-DSC-006 |
 | `LENGTH_MAY_BE_REQUIRED` | `WARNING` | A length may have to be given when encoding | FR-ENC-005, FR-ENC-007 |
+| `TRANSFORMATION_NOT_INVERTIBLE` | `WARNING` | Several raw values can give the same value: encoding may refuse it | FR-ENC-008 |
 | `BYTE_ORDER_NOT_STATED` | `WARNING` | A field of several bytes can be read before any byte order is stated: little endian is assumed | AMB-10 |
 | `IGNORED_SPECIFICATION` | `WARNING` | A part of the description has no effect here: a specification that means nothing for its type, an `ns` that the field never holds, or the cases that follow `default` | AMB-07, AMB-56, AMB-59 |
 | `DISCOURAGED_NAME` | `WARNING` | The documentation of WSGD forbids this name, or this repetition of a name, in an enum too | AMB-25, AMB-48, AMB-58 |

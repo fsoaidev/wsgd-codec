@@ -241,7 +241,8 @@ class ConditionTest {
             Point p; if (p) { } | 01 02 | p.x=1, p.y=2 | EVALUATION_FAILED | 14
             raw(1) r; if (r) { } | 01 | r=<01> | EVALUATION_FAILED | 15
             uint8 n; switch (n) { case "a" : uint8 a; } | 01 | n=1 | EVALUATION_FAILED | 28
-            uint8 n; var uint8{tei=this + 1} v = 1; | 01 | n=1 | UNSUPPORTED_CONSTRUCT | 10
+            uint8 n; var uint8{tei=this * 0.5} v = 1; | 01 | n=1 | EVALUATION_FAILED | 24
+            uint8 n; if (n == this) { } | 01 | n=1 | EVALUATION_FAILED | 19
             uint8 n; if (n == this_msg) { } | 01 | n=1 | UNSUPPORTED_CONSTRUCT | 19
             uint8 n; if (n == nil) { } | 01 | n=1 | UNSUPPORTED_CONSTRUCT | 19
             """)

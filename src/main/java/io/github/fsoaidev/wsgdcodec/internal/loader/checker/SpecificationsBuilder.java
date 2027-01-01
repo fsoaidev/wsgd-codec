@@ -27,9 +27,11 @@ import io.github.fsoaidev.wsgdcodec.internal.loader.generated.FdescParser.NextAt
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.ByteOrder;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
+import io.github.fsoaidev.wsgdcodec.internal.model.Operator;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,6 +52,12 @@ final class SpecificationsBuilder {
 
     /** Those that have no effect on a type without a value of its own (AMB-59). */
     private static final Set<String> HARMLESS = Set.of("ns", "min", "max", "q");
+
+    /** Specifications that transform the raw value. */
+    private static final Set<String> TRANSFORMATIONS = Set.of("q", "o", "tei", "tef");
+
+    /** Those that are expressions: they stand alone. */
+    private static final Set<String> EXPRESSIONS = Set.of("tei", "tef");
 
     /** Builds the values. */
     private final ExpressionBuilder expressions;
@@ -72,6 +80,9 @@ final class SpecificationsBuilder {
     /** Name of the decoder, or {@code null}. */
     private String decoder;
 
+    /** Specifications that transform the raw value, those of the alias included. */
+    private final Set<String> transformations;
+
     /**
      * Creates a builder.
      *
@@ -83,6 +94,92 @@ final class SpecificationsBuilder {
         this.expressions = expressions;
         this.remarks = remarks;
         this.shape = shape;
+        this.transformations = new HashSet<>(shape.transformations());
+    }
+
+    /**
+     * Gives the specifications that transform the value, those of the alias included.
+     *
+     * @return their names
+     */
+    Set<String> transformations() {
+        return Set.copyOf(transformations);
+    }
+
+    /**
+     * Tells whether one raw value at most gives each value, as far as the form of the expression tells (ADR 0034).
+     *
+     * @param value the transformation
+     * @return true if it is certain
+     */
+    private boolean isAlwaysInvertible(Expression value) {
+        return switch (value) {
+            case Expression.Reference name -> isRaw(name);
+            case Expression.Signed signed -> signed.signs().stream().allMatch(
+                    sign -> sign == Operator.MINUS || sign == Operator.PLUS) && isAlwaysInvertible(signed.operand());
+            case Expression.Chain chain -> isAlwaysInvertible(chain);
+            default -> false;
+        };
+    }
+
+    /**
+     * Tells the same about operators of one priority.
+     *
+     * @param chain the values and the operators
+     * @return true if it is certain
+     */
+    private boolean isAlwaysInvertible(Expression.Chain chain) {
+        if (chain.links().size() > 1 && chain.links().getFirst().operator().isFromRight()) {
+            return false;
+        }
+        Expression inside = usesRaw(chain.first()) ? chain.first() : null;
+        for (Expression.Link link : chain.links()) {
+            boolean isInside = usesRaw(link.operand());
+            boolean isUndone = switch (link.operator()) {
+                case PLUS, MINUS, BIT_XOR -> true;
+                // A factor that is not written could be 0.
+                case MULTIPLY -> isNotZero(isInside ? chain.first() : link.operand());
+                case SHIFT_LEFT -> !isInside;
+                case DIVIDE -> !isInside && !shape.basic().orElseThrow().isInteger()
+                        || !isInside && link.operand() instanceof Expression.FloatValue;
+                default -> false;
+            };
+            if (!isUndone || isInside && inside != null) {
+                return false;
+            }
+            inside = isInside ? link.operand() : inside;
+        }
+        return inside != null && isAlwaysInvertible(inside);
+    }
+
+    /**
+     * Tells whether a value is a number that is not 0.
+     *
+     * @param value the value
+     * @return true if it is
+     */
+    private static boolean isNotZero(Expression value) {
+        return (value instanceof Expression.IntegerValue || value instanceof Expression.FloatValue) && !isZero(value);
+    }
+
+    /**
+     * Tells whether a value uses the raw value.
+     *
+     * @param value the value
+     * @return true if it does
+     */
+    private static boolean usesRaw(Expression value) {
+        return NamesInside.of(value).references().stream().anyMatch(SpecificationsBuilder::isRaw);
+    }
+
+    /**
+     * Tells whether a name is the one of the raw value.
+     *
+     * @param name the name
+     * @return true if it is
+     */
+    private static boolean isRaw(Expression.Reference name) {
+        return name.segments().size() == 1 && "this".equals(name.segments().getFirst().name());
     }
 
     /**
@@ -209,11 +306,20 @@ final class SpecificationsBuilder {
      * @param location place of the specification
      */
     private void put(String name, Expression value, SourceLocation location) {
-        if ("tei".equals(name) || "tef".equals(name)) {
-            remarks.notYet("a value of '" + name + "' that must be calculated", location);
-        }
         if (values.put(name, value) != null) {
             throw Problems.invalid("'" + name + "' is given twice", location);
+        }
+        if (TRANSFORMATIONS.contains(name)) {
+            boolean isExpression = EXPRESSIONS.contains(name);
+            if (transformations.stream().anyMatch(one -> isExpression || EXPRESSIONS.contains(one))) {
+                throw Problems.invalid("'" + name + "' and another transformation apply to the same value", location);
+            }
+            transformations.add(name);
+            if (isExpression && !isAlwaysInvertible(value)) {
+                remarks.add(DiagnosticCode.TRANSFORMATION_NOT_INVERTIBLE,
+                        "several raw values can give the same value of '" + name + "': encoding may refuse it",
+                        location);
+            }
         }
     }
 

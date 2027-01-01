@@ -15,6 +15,7 @@
  */
 package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
+import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import io.github.fsoaidev.wsgdcodec.internal.model.Expression.Link;
@@ -73,13 +74,34 @@ public final class Inverse {
      *
      * @param size a value that depends on this length. The other lengths that it depends on have their current value
      * @param length the length
-     * @param wanted the size wanted
+     * @param wanted the size wanted: a {@code Long}, or a {@code Double} that is not whole
      * @return the values
      */
-    public static Solutions solve(Pending size, Pending length, long wanted) {
+    public static Solutions solve(Pending size, Pending length, Object wanted) {
         Inverse search = new Inverse(length);
         search.follow(size, wanted);
         return new Solutions(new ArrayList<>(search.found), search.isComplete);
+    }
+
+    /**
+     * Lets a failure go out, unless a part of the expression has no value for a reader either.
+     *
+     * @param failure the failure
+     */
+    static void refuseOther(CodecFailure failure) {
+        if (!hasNoResult(failure) && failure.code() != ErrorCode.UNSUPPORTED_CONSTRUCT) {
+            throw failure;
+        }
+    }
+
+    /**
+     * Tells whether a calculation has no result for a reader either.
+     *
+     * @param failure its failure
+     * @return false if the failure only concerns the encoding, such as a length that is not known
+     */
+    static boolean hasNoResult(CodecFailure failure) {
+        return failure.code() == ErrorCode.EVALUATION_FAILED || failure.code() == ErrorCode.ARITHMETIC_OVERFLOW;
     }
 
     /**
@@ -95,7 +117,8 @@ public final class Inverse {
         } else {
             Calculation calculation = (Calculation) content;
             boolean isChanged = calculation.type().map(ResolvedType::specifications)
-                    .filter(one -> one.quantum().isPresent() || one.offset().isPresent()).isPresent();
+                    .filter(one -> one.quantum().isPresent() || one.offset().isPresent()
+                            || Transformation.isIn(one)).isPresent();
             if (isChanged) {
                 // The variable has a transformation of its own.
                 isComplete = false;
@@ -143,7 +166,8 @@ public final class Inverse {
             try {
                 // Any length gives this result, or none.
                 isComplete = isComplete && !plain(calculation, part).equals(wanted);
-            } catch (CodecFailure _) {
+            } catch (CodecFailure failure) {
+                refuseOther(failure);
                 // No length gives this result here.
             }
             return;
@@ -227,7 +251,8 @@ public final class Inverse {
                 targets = targets.stream().flatMap(target -> rightOf(operator, left, target).stream()).toList();
             }
             targets.forEach(target -> follow(calculation, uncertainPart, target));
-        } catch (CodecFailure _) {
+        } catch (CodecFailure failure) {
+            refuseOther(failure);
             // A certain part has no value: no length gives this result.
         }
     }

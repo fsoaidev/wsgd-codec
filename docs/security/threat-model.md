@@ -1,6 +1,6 @@
 # Threat model
 
-Status: accepted. Version: 0.4.0.
+Status: accepted. Version: 0.5.0.
 
 Scope: the library, as bounded in the [context](../requirements/context.md).
 Method: data flows and trust boundaries, then threats classified with STRIDE and
@@ -148,20 +148,42 @@ added, and before each minor version.
 
 ### Review of version 0.5.0
 
-Date: 2026-12-31, on the design. The state after the code is written with it. No new entry point. Sizes
-now come from messages and from maps. New threats: TH-30 to TH-32.
+Date: 2027-01-02. No new entry point. Sizes now come from messages and from maps, and expressions transform
+the values. New threats: TH-30 to TH-32.
 
-| Threats | Design |
+| Threats | State |
 |---|---|
-| TH-13 | The size of a text or of raw data is compared with the bytes that remain, then allocated. The elements of an array are never allocated in advance |
-| TH-14 | Each element counts as an iteration and as entries. A skipped field gives one diagnostic, within the number kept |
-| TH-16 | A size that is not valid gives a `WARNING`: what follows may then be read at a wrong place |
-| TH-17 | Now reachable: the highest index decides of the number of elements. The index and the product of the dimensions are compared with the limit before anything is written |
-| TH-19 | Each length is checked with the expression that a reader uses, for every content that it measures. A text can only be completed by zeros |
-| TH-30 | Stopped at the first element that reads nothing. A message alone can cause it, with `uint8 n; raw(n)[*] a;` and a size of 0 |
-| TH-31 | One pass over the keys. Candidates are never listed one by one, and their number is limited |
-| TH-32 | The encoder finds where a reader stops, and refuses the message if it is another place |
+| TH-01 | Treated for the analyses made when loading: names that can be confused, and chains of types. Each one has a limit, beyond which the map must give the lengths |
+| TH-11 | Treated for the transformations too: an overflow or a division by 0 is an error, in both directions |
+| TH-13 | Treated for every size: that of a text or of raw data is compared with the bytes that remain, then allocated. The elements of an array are never allocated in advance. Tested with a size of 2 billion in a message of 10 bytes |
+| TH-14 | Treated for arrays: each element counts as an iteration and as entries. A skipped field gives one diagnostic, within the number kept |
+| TH-16 | Treated: a size that is not valid gives a `WARNING`, since what follows may then be read at a wrong place |
+| TH-17 | Now reachable, and treated: the highest index decides of the number of elements. The index and the product of the dimensions are compared with the limit before anything is written |
+| TH-18 | Treated for the transformations: the only raw value that gives the value of the map is written. If several may give it, encoding fails |
+| TH-19 | Treated for every length: each one is checked with the expression that a reader uses, for each content that it measures. A text can only be completed by zeros |
+| TH-26 | Reduced: 2,430 descriptions were run with WSGD in Wireshark. A test compares 1,090 of them with the library in each build. The differences kept are in [ADR 0031](../adr/0031-observed-behaviour.md) and [ADR 0034](../adr/0034-transformations-by-expression.md) |
+| TH-29 | Treated, and verified on the files of version 0.4.0, downloaded from its release: their attestation names the workflow, the tag and the commit |
+| TH-30 | Treated: the array stops at the first element that reads nothing. A message alone could cause it, with `uint8 n; raw(n)[*] a;` and a size of 0 |
+| TH-31 | Treated: one pass over the keys, and a limited number of candidates, never listed one by one beyond 64. Tested with crafted maps of 30,000 keys |
+| TH-32 | Treated: the encoder finds where a reader stops, and refuses the message if it is another place |
 | Others | As in version 0.4.0 |
+
+Fuzzing ran for one hour on each entry point, on the code of this version: 7,000,000 loadings, 1,750,000 messages to
+decode, 340,000 maps to encode and 1,370,000 round trips. It found the two faults of TH-19 below; the encoding and
+the round trips then ran again for one hour each, without a finding.
+
+Findings of this version:
+
+- **TH-01:** the fault of version 0.4.0 described below, corrected.
+- **TH-01:** two searches made when loading, on names that can be confused and on chains of types, could
+  take far longer than the description. They had no limit at first, and have one since before the release.
+- **TH-30:** the limit on elements stopped such an array, but only after a million of them: about half a
+  second for a message of two bytes.
+- **TH-19**, found by fuzzing before the release: when the map left out a field that could give a size, but
+  that no content measured, the calculations made from its default value were not checked. Encoding could write a
+  message that nobody can read. It now fails.
+- **TH-19**, found by the same fuzzing: a transformation that used a length could keep an old result when encoding,
+  depending on an order that changed from one run to the next. The same map gave one message or another.
 
 ### Review of version 0.4.0
 

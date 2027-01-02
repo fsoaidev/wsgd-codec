@@ -1,6 +1,6 @@
 # Language ambiguities
 
-Status: accepted. Version: 0.4.0.
+Status: accepted. Version: 0.5.0.
 
 Points that the WSGD documentation leaves open, with the interpretation chosen for the
 library. The project owner compared each one with WSGD running in Wireshark on 2026-12-29 and 2026-12-30

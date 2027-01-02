@@ -21,6 +21,7 @@ import io.github.fsoaidev.wsgdcodec.api.WsgdCodec;
 import io.github.fsoaidev.wsgdcodec.api.option.CodecOptions;
 import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -55,7 +56,7 @@ class LinearTimeMeasure {
      *
      * @param name what is measured
      * @param content content of the main type
-     * @param bytes number of bytes for each field
+     * @param bytes number of bytes for four fields, or 1 for one byte for each field
      */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
@@ -63,6 +64,9 @@ class LinearTimeMeasure {
             loop       | loop_size_bytes %d { uint8 v; }                                           | 1
             structures | struct { uint8 a; uint8 b; uint16 c; uint8 d; }[%d / 4] p;                | 5
             branches   | loop_size_bytes %d { uint8 v; if (v > 50) { byte_order big_endian; } }     | 1
+            computed   | uint32 n; uint8[n] v;                                                     | 1
+            open       | uint8[*] v;                                                               | 1
+            lengths    | struct { uint8 m; uint8[m] v; }[*] p;                                     | 1
             """)
     void growsAsTheMap(String name, String content, int bytes) {
         double[][] ratios = new double[2][SIZES.length];
@@ -71,7 +75,12 @@ class LinearTimeMeasure {
             String sized = content.replace("%d / 4", Integer.toString(SIZES[size] / 4)).formatted(SIZES[size]);
             byte[] message = new byte[bytes == 1 ? SIZES[size] : SIZES[size] / 4 * bytes];
             for (int i = 0; i < message.length; i++) {
-                message[i] = (byte) (i % 100);
+                // For the lengths, each array has one element.
+                message[i] = (byte) (name.equals("lengths") ? 1 : i % 100);
+            }
+            if (name.equals("computed")) {
+                message = ByteBuffer.allocate(Integer.BYTES + SIZES[size]).order(ByteOrder.LITTLE_ENDIAN)
+                        .putInt(SIZES[size]).put(message).array();
             }
             measure(sized, message, size, ratios);
         }
@@ -99,12 +108,15 @@ class LinearTimeMeasure {
         ByteBuffer target = ByteBuffer.allocate(message.length);
         Map<String, Object> values = codec.decode(ByteBuffer.wrap(message)).values();
         List<Map.Entry<String, Object>> entries = new ArrayList<>(values.entrySet());
+        // The encoder computes them.
+        Map<String, Object> given = new LinkedHashMap<>(values);
+        given.keySet().removeIf(key -> key.equals("n") || key.endsWith(".m"));
         long[][] times = new long[3][MEASURES[size]];
         // One after the other, so that a slower moment touches all three.
         for (int round = 0; round < MEASURES[size]; round++) {
             times[0][round] = time(() -> codec.decode(ByteBuffer.wrap(message)).values().size());
             times[1][round] = time(() -> {
-                codec.encode(values, target.clear());
+                codec.encode(given, target.clear());
                 return target.position();
             });
             times[2][round] = time(() -> {

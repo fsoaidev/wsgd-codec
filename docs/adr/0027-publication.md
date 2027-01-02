@@ -71,8 +71,8 @@ sending, with a key made for the test, checks the content, the signatures and th
 checksums. The scripts of [config/release](../../config/release) do this in each release
 check. The workflow also checks the bundle that it sent, with the public key taken from a
 key server. For GitHub, the workflow `release` verifies the attestation of each file before it
-attaches it. The first real release verifies it once more, on the files that a user
-downloads: until then, QR-SEC-012 is verified in part.
+attaches it. It was verified once more on the files of version 0.4.0, the first release with an
+attestation, as a user downloads them.
 
 ## Pros and Cons of the Options
 

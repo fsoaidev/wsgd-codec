@@ -449,6 +449,15 @@ final class Length {
     }
 
     /**
+     * Notes the value that is written: nothing changes it any more.
+     *
+     * @param bits its bits
+     */
+    void end(long bits) {
+        choose(bits);
+    }
+
+    /**
      * Creates the failure of a length that no value suits.
      *
      * @return the failure, to be thrown

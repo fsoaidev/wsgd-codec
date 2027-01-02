@@ -309,29 +309,15 @@ final class LengthTable {
                 last.put(one, last(one));
             }
         }
+        // Once all of them are known: a field that no content measures gets the value of the map, or its default.
+        last.forEach((length, encoded) -> length.end(encoded.bits()));
         // A reader would stop at the first one that fails.
-        calculations.forEach(LengthTable::calculate);
+        calculations.forEach(Pending::suppose);
         last.forEach((length, encoded) -> {
             Length.Place place = length.place();
             writer.fill(place.start(), encoded.bits() << place.shift(), place.size(), place.order());
             encoded.remarks().forEach(code -> report.accept(code, length));
         });
-    }
-
-    /**
-     * Calculates a value again, with the right lengths.
-     *
-     * @param value the value
-     */
-    private static void calculate(Pending value) {
-        try {
-            value.suppose();
-        } catch (CodecFailure failure) {
-            if (failure.code() != ErrorCode.LENGTH_REQUIRED && failure.code() != ErrorCode.LENGTH_INCONSISTENT) {
-                throw failure;
-            }
-            // An ordinary field, that the map does not give: see last.
-        }
     }
 
     /** Decides of the lengths that depend on each other, with the values of the map. */

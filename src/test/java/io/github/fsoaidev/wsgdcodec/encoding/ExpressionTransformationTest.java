@@ -368,6 +368,29 @@ class ExpressionTransformationTest {
         }
     }
 
+    /**
+     * A transformation follows its raw value and the lengths that it uses, whatever changes last. The result is always
+     * the same: it was once found in an order that changed from one run to the next (FR-ENC-008).
+     *
+     * @param content content of the main type
+     * @param values the map
+     * @param expected the bytes and the diagnostics
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            uint8 n; uint8{tei=this ^ n}[3] x; uint8[n] a; | n=3, x[0]=10, x[1]=11, x[2]=12, a[2]=1 | 0309080f000001
+            uint8 n; uint8{tei=this + n}[3] x; uint8[n] a; | n=3, x[0]=10, x[1]=11, x[2]=12, a[2]=1 | 03070809000001
+            uint8 n; uint8 m; uint8[n - 1] b; uint8{tei=this - n}[2][3] n; uint8[m][n] a; \
+            | n=0, m=45, n#2[0][0]=1 | 002d010000000000 @INVALID_SIZE b@16
+            """)
+    void followsTheRawValueAndTheLengths(String content, String values, String expected) {
+        WsgdCodec codec = codec(content);
+        for (int round = 0; round < 64; round++) {
+            assertEquals(expected.contains("@") ? expected.replace(" @", " | ") : expected + " | ",
+                    encode(codec, values));
+        }
+    }
+
     /** An integer beyond 64 bits is the value of no raw value. */
     @Test
     void refusesALargerIntegerThanAnyResult() {

@@ -3,9 +3,10 @@
 A Java library that decodes and encodes binary messages from descriptions in the
 Wireshark Generic Dissector (WSGD) format: `.wsgd` and `.fdesc` files.
 
-Status: version 0.4.0 decodes and encodes messages with variables, conditions and
-loops. Before 1.0.0, the API may change from one minor version to the next. The
-[changelog](CHANGELOG.md) lists what differs from version 0.3.0: some values change.
+Status: version 0.5.0 decodes and encodes messages with variables, conditions, loops,
+computed sizes and transformations. Before 1.0.0, the API may change from one minor version
+to the next. The [changelog](CHANGELOG.md) lists what differs from the versions before: some
+values change.
 
 ## Example
 

@@ -79,14 +79,16 @@ Wireshark 5.0.0, on Windows. The files and the results are in
 [wsgd-comparison](../../src/test/resources/wsgd-comparison/README.md). Only what WSGD
 shows is described, in the words of this project.
 
+State in version 0.5.0:
+
 | Result | Cases | Library |
 |---|---|---|
-| Same behaviour | 542 | Nothing to change |
-| Another behaviour | 139 | Follows WSGD |
-| WSGD gives a wrong value, or stops | 59 | Gives an error, or the right value |
-| WSGD refuses the description | 47 | Accepts it |
-| WSGD sees a packet, or formats a text for the screen | 31 | Handles one message, and gives its values |
-| A construct of a later version | 221 | Not compared yet |
+| Same behaviour | 764 | Nothing to change |
+| Another behaviour | 168 | Follows WSGD |
+| WSGD gives a wrong value, or stops | 73 | Gives an error, or the right value |
+| WSGD refuses the description | 49 | Accepts it |
+| WSGD sees a packet, or formats a text for the screen | 36 | Handles one message, and gives its values |
+| Observed in WSGD only | 1,340 | Not compared yet |
 
 **What changes from version 0.3.0.** The details are in the
 [language ambiguities](../requirements/language-ambiguities.md).

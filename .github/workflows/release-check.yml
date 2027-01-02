@@ -29,7 +29,8 @@ jobs:
   quality:
     name: Mutation score, bill of materials, reproducible build
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The mutation tests take most of it, and grow with the code.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +41,7 @@ jobs:
           java-version: "25"
           cache: maven
       - name: Run every check
-        run: ./mvnw -B -ntp clean verify -P release-check
+        run: ./mvnw -B -ntp clean verify -P release-check -Dthreads=4
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

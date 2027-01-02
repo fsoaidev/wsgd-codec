@@ -4,7 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 [Semantic Versioning](https://semver.org/). Before 1.0.0, the API may change
 from one minor version to the next.
 
-## [Unreleased]
+## [0.5.0] - 2027-01-02
+
+This version handles sizes that come from the message, contents that go up to its end, and
+transformations by an expression. When encoding, it computes the lengths: leave them out of the
+map. It is on GitHub only: the next version on Maven Central will be 1.0.0. An application compiled
+with version 0.4.0 runs without being compiled again, but some descriptions give other keys or
+values, or are refused: read "Incompatible changes".
 
 ### Added
 
@@ -288,7 +294,7 @@ There is no usable code yet.
 
 - Requirements, architecture, decision records, threat model and public API.
 
-[Unreleased]: https://github.com/fsoaidev/wsgd-codec/compare/0.4.0...HEAD
+[0.5.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/fsoaidev/wsgd-codec/compare/0.1.0...0.2.0

@@ -1,6 +1,6 @@
 # Public Java API
 
-Status: accepted. Version: 0.4.0.
+Status: accepted. Version: 0.5.0.
 
 Signatures and contracts only. The Javadoc of the code carries these contracts
 from version 0.1.0.
@@ -14,6 +14,7 @@ that makes it work:
 | 0.2.0 | `decode`, `DecodeResult`, `MessageDirection`. The types move to four packages, and `DescriptionSource.ofDirectory` becomes `DescriptionSources.ofDirectory` |
 | 0.3.0 | `encode`, `EncodeResult` |
 | 0.4.0 | No method. The reserved key `@id` names the message, in both directions. Diagnostic codes `IGNORED_SPECIFICATION`, `DISCOURAGED_NAME`, `UNTERMINATED_TEXT` and `LOOP_SIZE_EXCEEDED`. The default charset of the descriptions becomes ISO-8859-1, and a `char` is a `Long` |
+| 0.5.0 | No method. When encoding, the map may leave the lengths out. Diagnostic codes `INVALID_SIZE` and `TRANSFORMATION_NOT_INVERTIBLE`. `NOT_ENCODABLE` also covers a value that several raw values can give through `tei` or `tef` |
 
 Limits and options are complete from 0.1.0. Codes can be added. Those that concern messages
 have no effect before the version that uses them.

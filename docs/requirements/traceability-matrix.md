@@ -1,6 +1,6 @@
 # Traceability matrix
 
-Status: accepted. Version: 0.4.0.
+Status: accepted. Version: 0.5.0.
 
 One row for each of the 114 requirements: the components that satisfy it, the
 decisions and the threats behind it, and the planned tests. Components come from
@@ -178,11 +178,11 @@ A dash means that no specific decision or threat applies.
 | Requirements with at least one component | 114 of 114 |
 | Requirements with at least one planned test | 114 of 114 |
 | Requirements with an acceptance criterion | 114 of 114 |
-| Decisions linked to at least one requirement | 33 of 33 |
+| Decisions linked to at least one requirement | 34 of 34 |
 | Threats linked to at least one requirement | 32 of 32 |
 | Constructs cited by at least one requirement | 85 of 85 |
 
-## 10. Codes tested after version 0.4.0
+## 10. Codes tested after version 0.5.0
 
 These codes can arise when loading or decoding, but need parts that come later.
 
@@ -193,7 +193,7 @@ These codes can arise when loading or decoding, but need parts that come later.
 ## 11. State of the requirements
 
 State of the 108 requirements met so far, against their acceptance criterion, kept up
-to date with the code: 96 are verified in full, and 12 in part.
+to date with the code: 97 are verified in full, and 11 in part.
 
 A test checks the first table against the code: it lists every test class that
 cites a requirement.
@@ -308,30 +308,33 @@ Requirements verified by the build or by a review, without a test class:
 | QR-MNT-004 | Checkstyle, each build | Full | - |
 | QR-FLX-001 | Continuous integration on Linux and Windows | Full | - |
 | QR-FLX-002 | Maven Enforcer, each build | Full | - |
-| QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project. For GitHub, the workflow `release` | Partial | First real attestation, on the files of version 0.4.0 |
+| QR-SEC-012 | `config/release/try-tags.sh` and `config/release/try-publication.sh`, in the workflow `release-check`; and the workflow `publish`, which checked version 0.3.0 with the public key of the project. For GitHub, the workflow `release`, and the attestation of the files of version 0.4.0, verified once downloaded | Full | - |
 | QR-FLX-003 | Review | Partial | Comparison of the API, from 1.0.0 |
 | QR-SAF-001 | Review of the README and of the Javadoc | Full | - |
 | QR-LEG-001 | `WsgdTablesTest` | Full | - |
 | QR-LEG-002 | Licence check, each build | Full | - |
 
-**QR-PER-001.** Measured on 2026-12-30, on Linux with JDK 25 and two processors at 2.1 GHz. The time of
+**QR-PER-001.** Measured on 2027-01-02, on Linux with JDK 25 and two ARM processors (Cortex-A78). The time of
 the library is divided by the time to fill a `LinkedHashMap` with the same keys, already
-created. Each time is the median of 60 to 2,000 measures, after a warm-up.
+created. Each time is the median of 60 to 2,000 measures, after a warm-up. When encoding, the map
+holds no length.
 
 | Content | Decoding: 1,000, 10,000, 100,000 fields | Encoding: 1,000, 10,000, 100,000 fields |
 |---|---|---|
-| Array | 8.6, 6.2, 5.4 | 12.7, 8.7, 7.4 |
-| Loop | 18.2, 14.9, 12.6 | 21.7, 17.7, 15.2 |
-| Structures | 17.6, 16.8, 12.5 | 21.9, 18.6, 12.2 |
-| Condition in a loop | 29.6, 19.6, 15.8 | 34.2, 22.8, 19.5 |
+| Array | 11.1, 6.9, 6.1 | 17.5, 11.1, 10.0 |
+| Loop | 31.9, 23.3, 19.0 | 39.2, 29.3, 25.0 |
+| Structures | 29.4, 22.8, 17.8 | 36.8, 29.2, 25.8 |
+| Condition in a loop | 40.3, 29.9, 31.5 | 47.2, 35.6, 28.2 |
+| Array whose size is a field | 9.2, 7.0, 5.7 | 24.4, 17.0, 19.4 |
+| Array up to the end | 9.7, 7.3, 6.8 | 20.9, 15.9, 18.7 |
+| One length for each two fields | 29.1, 25.5, 24.6 | 241.6, 207.8, 127.0 |
 
-The ratio does not grow, where the requirement lets it double. A second run gave the same
-result, with 1.06 as the largest growth. 100,000 fields took 53 to 154 ms to decode and 74 to
-183 ms to encode; the map alone took 9 to 11 ms. `LinearTimeMeasure` makes these measures,
-outside the ordinary build. In each build, `LargeMessageTest` checks that the number of steps
-grows in proportion.
+No ratio is larger than the one of 1,000 fields, where the requirement lets it double. The values of version 0.4.0
+came from another machine: they cannot be compared. 100,000 fields took 36 to 193 ms to decode and 58 to 165 ms to
+encode; the map alone took 6 to 8 ms. With 50,000 lengths to find, encoding took 1 s: each one costs about
+20 microseconds. `LinearTimeMeasure` makes these measures, outside the ordinary build. In each build,
+`LargeMessageTest` checks that the number of steps grows in proportion.
 
-**Compatibility.** An application compiled with version 0.3.0, which calls every public method, runs
-with version 0.4.0 without being compiled again, on the class path as on the module path. Its
-results change where the changelog says so: the map must name the message with `@id`. The
-public API has four more diagnostic codes, and nothing less.
+**Compatibility.** An application compiled with version 0.4.0, which loads, decodes and encodes, runs
+with version 0.5.0 without being compiled again, on the class path as on the module path. Its
+results change where the changelog says so. The public API has two more diagnostic codes, and nothing less.

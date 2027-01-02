@@ -247,7 +247,50 @@ class ComputedSizeTest {
                 + " }"), "00 94 35 77 01 02 03 04 05 06"));
     }
 
-    /** The limit on elements applies to calculated sizes, to the unit, and stops open arrays that read nothing. */
+    /**
+     * An open array stops at its first element that reads nothing, if another one would follow: it would never end
+     * (QR-SEC-002, TH-30). One bit read is enough to go on.
+     *
+     * @param trailer size of the trailer
+     * @param content content of the main type
+     * @param message the bytes
+     * @param expected the values, or the failure
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            0 | raw(0)[+] a;                          | 01          | LIMIT_EXCEEDED a
+            0 | raw(0)[*] a;                          | 01          | LIMIT_EXCEEDED a
+            0 | raw(0)[2][*] a;                       | 01          | LIMIT_EXCEEDED a
+            0 | struct { }[*] a;                      | 01          | LIMIT_EXCEEDED a
+            0 | uint8 n; raw(n)[*] a;                 | 00 01       | LIMIT_EXCEEDED a
+            0 | uint8 n; raw(n)[+] a;                 | 00 01       | LIMIT_EXCEEDED a
+            0 | uint8 n; raw(n)[*] a;                 | 01 07 08    | n=1, a[0]=<07>, a[1]=<08>
+            0 | uint8 n; raw(n)[*] a;                 | 00          | n=0
+            0 | uint8 n; raw(n)[+] a;                 | 00          | EMPTY_ARRAY a
+            1 | uint8 n; raw(n)[*] a; uint8 last;     | 00 05       | n=0, last=5
+            1 | uint8 n; raw(n)[+] a; uint8 last;     | 00 05       | n=0, a[0]=<>, last=5
+            0 | struct { uint8 x; raw(x)[*] y; }[*] a; | 01 07 08   | a[0].x=1, a[0].y[0]=<07>, a[0].y[1]=<08>
+            0 | struct { uint8 x; if (x) { raw(0)[*] y; } }[*] a; | 00 01 02 | LIMIT_EXCEEDED a[1].y
+            0 | uint8 x; struct { if (x) { uint8 y; } set x = 0; }[*] a; | 01 07 08 | LIMIT_EXCEEDED a
+            0 | uint1[*] a;                           | a0          | a[0]=1, a[1]=0, a[2]=1, a[3]=0, a[4]=0, \
+            a[5]=0, a[6]=0, a[7]=0
+            """)
+    void stopsAnOpenArrayThatReadsNothing(String trailer, String content, String message, String expected) {
+        assertEquals(expected, result(trailed(trailer, content), message));
+    }
+
+    /** The first such element is enough: the work does not depend on the limits (TH-30). */
+    @Test
+    void stopsAtTheFirstElementThatReadsNothing() {
+        CodecOptions options = CodecOptions.defaults().withLimit(Limit.LOOP_ITERATIONS, Integer.MAX_VALUE)
+                .withLimit(Limit.EVALUATION_STEPS, Integer.MAX_VALUE).withLimit(Limit.MAP_ENTRIES, 1);
+        WsgdCodec codec = Message.codec("struct Body { raw(0)[+] a; }", options);
+        DecodeException error = assertThrows(DecodeException.class, () -> codec.decode(Message.bytes("01")));
+        assertEquals(ErrorCode.LIMIT_EXCEEDED, error.code());
+        assertEquals(Optional.of(Limit.LOOP_ITERATIONS), error.limit());
+    }
+
+    /** The limit on elements applies to calculated sizes, to the unit, and to open arrays. */
     @Test
     void limitsTheElements() {
         CodecOptions options = CodecOptions.defaults().withLimit(Limit.LOOP_ITERATIONS, 3);

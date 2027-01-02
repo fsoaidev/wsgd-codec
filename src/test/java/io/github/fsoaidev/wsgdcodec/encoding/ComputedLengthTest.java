@@ -369,6 +369,16 @@ class ComputedLengthTest {
             3 | raw(*) a; uint8 b; | b=2 | 02
             0 | raw(*)[2] a; | a[0]=<0102> | 0102
             1 | uint8 n; uint8[n] a; uint8[*] b; uint8 c; | a[0]=1, b[1]=2, c=3 | 0101000203
+            0 | uint8 k; raw(0)[+] a; | k=1, a[0]=<> | LENGTH_INCONSISTENT a
+            0 | uint8 k; raw(0)[*] a; | k=1, a[1]=<> | LENGTH_INCONSISTENT a
+            0 | uint8 k; raw(0)[*] a; | k=1 | 01
+            0 | uint8 n; raw(n)[*] a; | | 00
+            0 | uint8 n; raw(n)[*] a; | a[0]=<07>, a[1]=<08> | 010708
+            0 | uint8 n; raw(n)[*] a; | n=0, a[0]=<> | LENGTH_INCONSISTENT a
+            1 | uint8 n; raw(n)[+] a; uint8 b; | a[0]=<>, b=5 | 0005
+            1 | uint8 n; raw(n)[+] a; uint8 b; | a[0]=<>, a[1]=<>, b=5 | LENGTH_INCONSISTENT a
+            0 | uint8 x; struct { if (x) { uint8 y; } set x = 1; }[*] a; | x=0, a[1].y=7 | LENGTH_INCONSISTENT a
+            0 | uint8 x; struct { if (x) { uint8 y; } set x = 1; }[*] a; | x=1, a[1].y=7 | 010007
             """)
     void checksTheOpenContents(String trailer, String content, String values, String expected) {
         check(trailer, content, values, expected);

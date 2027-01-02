@@ -17,6 +17,7 @@ package io.github.fsoaidev.wsgdcodec.internal.evaluator;
 
 import io.github.fsoaidev.wsgdcodec.api.ErrorCode;
 import io.github.fsoaidev.wsgdcodec.api.diagnostic.SourceLocation;
+import io.github.fsoaidev.wsgdcodec.api.option.Limit;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.keys.KeyBuilder;
 import io.github.fsoaidev.wsgdcodec.internal.limits.LimitGuard;
@@ -84,6 +85,9 @@ public final class ContentWalker {
 
     /** Position of the last element of the last array that ended, in its last dimension. */
     private long lastElement;
+
+    /** True if, in this array, an element without any bit came before another one, in its last dimension. */
+    private boolean hasIdleElement;
 
     /** Place of the statement being processed. */
     private Optional<SourceLocation> location = Optional.empty();
@@ -880,6 +884,11 @@ public final class ContentWalker {
         }
         long count = sizes.counts().getLast();
         elements(sizes, () -> element(sizes.type()));
+        if (hasIdleElement) {
+            // It is never the last one, so a reader meets it before the end, and stops there.
+            throw CodecFailure.because(ErrorCode.LENGTH_INCONSISTENT, "a reader stops this content at an element that"
+                    + " takes no space, before the last one").build();
+        }
         finder.get().open(lastElement, count, last == Extent.Kind.AT_LEAST_ONE);
     }
 
@@ -1051,12 +1060,18 @@ public final class ContentWalker {
         }
         // A type can have any number of dimensions: they use the stack, as structures do.
         limits.enterStructure();
-        boolean isLast = depth == 0 && handler.contentSizes().isPresent();
-        long start = isLast ? handler.position() : 0;
+        boolean isFollowed = count < 0 || depth == 0 && handler.contentSizes().isPresent();
+        boolean isIdle = false;
+        long start = isFollowed ? handler.position() : 0;
         for (long index = 0; hasElement(count, index) && !handler.isDone(); index++) {
-            start = isLast ? handler.position() : 0;
+            long next = isFollowed ? handler.position() : 0;
+            isIdle |= isFollowed && index > 0 && next == start;
+            start = next;
             if (count < 0) {
-                // Elements can read nothing: only the limit stops them then.
+                if (isIdle) {
+                    throw CodecFailure.because(ErrorCode.LIMIT_EXCEEDED, "an array up to the end of the message has an"
+                            + " element that reads nothing: it would never end").limit(Limit.LOOP_ITERATIONS).build();
+                }
                 limits.countIterations(1);
             }
             indexes[rank] = index;
@@ -1068,6 +1083,7 @@ public final class ContentWalker {
         }
         // After the elements, which can hold arrays too.
         lastElement = start;
+        hasIdleElement = isIdle;
         limits.leaveStructure();
     }
 

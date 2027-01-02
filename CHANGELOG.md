@@ -16,7 +16,8 @@ from one minor version to the next.
 - When decoding, sizes that the message gives, or that must be calculated: arrays, texts, raw data. If a size
   is negative or is not an integer, the field is skipped, with the new diagnostic code `INVALID_SIZE`.
   Contents that go up to the end of the message: `[*]`, `[+]` and `raw(*)`. They stop before the
-  trailer.
+  trailer. If an element of such an array reads nothing before this point, decoding fails at once with
+  `LIMIT_EXCEEDED`.
 - When decoding, `MSG_TOTAL_LENGTH` can be any expression on the header.
 - When encoding, the lengths are computed from the content: sizes of arrays, texts, raw data and loops,
   through variables and `set`. The map may leave them out. The highest index of the keys gives the number

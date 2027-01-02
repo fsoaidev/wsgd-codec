@@ -99,7 +99,7 @@ by the limits.
 | `raw(*)`, `subproto(*)`, `insproto(*)` | All the bytes up to *end - trailer*. There may be none. The position must be on a byte |
 | Place | `[*]` and `[+]` can only be the last dimension: `[2][*]` is accepted, `[*][2]` is an error at load. The dimensions of an alias come first (AMB-34) |
 | Inside a loop with a size | The size of the loop does not bound them |
-| Elements that read nothing | The limit on elements stops them, with `LIMIT_EXCEEDED` |
+| Elements that read nothing | The first one that reads no bit stops the message, with `LIMIT_EXCEEDED`, if another one would follow. A `[+]` can have its only element empty, in the trailer |
 
 Example, with `MSG_TRAILER_LENGTH 1`: `uint8[*] a; uint8 last;` and the bytes `0a 0b 0c` give
 `a[0]=10, a[1]=11, last=12`.
@@ -239,7 +239,8 @@ Open contents have no length. After the walk, the encoder checks that a reader s
 the last element starts before *end - trailer*, or is the first of a `[+]`, and what follows it starts
 at *end - trailer* or after. For `raw(*)`, what follows starts exactly there, or after if it is empty.
 Otherwise the code is `LENGTH_INCONSISTENT`, with the key of the content. This refuses elements in a
-second `[*]`, or a field after `[*]` that no trailer announces.
+second `[*]`, or a field after `[*]` that no trailer announces. It also refuses an element that takes no
+space before another one, since a reader stops there.
 
 ### Work
 
@@ -251,3 +252,6 @@ The room left in the buffer is checked before a text is completed with zeros.
 Project owner decision, on 2026-12-31: a missing length is computed for a text that could be padded, a
 condition sees the fields already written and needs the map only for a length not known yet, and a
 wrong loop size is replaced.
+
+Project owner decision, on 2027-01-02: an open array stops at its first element that reads nothing, rather than
+at the limit on elements, which took seconds with the default limits.

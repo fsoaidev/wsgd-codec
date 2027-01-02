@@ -104,7 +104,7 @@ automated check of the build).
 | TH-27 | Release | AG-04 | The signing key or the token of Maven Central is stolen, and a false version is published in the name of the project | S, T | CWE-522, CWE-494 | L | H | QR-SEC-012 | R |
 | TH-28 | Release | AG-05 | A faulty or unchecked version is published on Maven Central, where nothing can be changed or removed | T, D | - | M | H | QR-SEC-012, QR-REL-001, QR-MNT-002 | R |
 | TH-29 | Release | AG-04 | The library attached to a release on GitHub is replaced, or was not built from its tag | S, T | CWE-345, CWE-494 | L | H | QR-SEC-012 | R |
-| TH-30 | TB-1 | AG-02 | An array up to the end, whose elements read nothing, never ends | D | CWE-835 | M | H | QR-SEC-002 | U, F |
+| TH-30 | TB-1, TB-2 | AG-01, AG-02 | An array up to the end, whose elements read nothing, never ends. The description can say so, or a size read in the message | D | CWE-835 | M | H | QR-SEC-002 | U, F |
 | TH-31 | TB-3 | AG-03 | A crafted map makes the search of the lengths, or the count of the elements, cost far more than the message | D | CWE-407 | M | M | QR-SEC-002, QR-PER-001 | U, F |
 | TH-32 | TB-3 | AG-03 | A content that goes up to the end hides another one: a reader finds other values than those of the map | T | CWE-436 | M | H | FR-ENC-025, FR-ENC-014 | U, P, F |
 
@@ -158,7 +158,7 @@ now come from messages and from maps. New threats: TH-30 to TH-32.
 | TH-16 | A size that is not valid gives a `WARNING`: what follows may then be read at a wrong place |
 | TH-17 | Now reachable: the highest index decides of the number of elements. The index and the product of the dimensions are compared with the limit before anything is written |
 | TH-19 | Each length is checked with the expression that a reader uses, for every content that it measures. A text can only be completed by zeros |
-| TH-30 | Stopped by the limit on elements |
+| TH-30 | Stopped at the first element that reads nothing. A message alone can cause it, with `uint8 n; raw(n)[*] a;` and a size of 0 |
 | TH-31 | One pass over the keys. Candidates are never listed one by one, and their number is limited |
 | TH-32 | The encoder finds where a reader stops, and refuses the message if it is another place |
 | Others | As in version 0.4.0 |

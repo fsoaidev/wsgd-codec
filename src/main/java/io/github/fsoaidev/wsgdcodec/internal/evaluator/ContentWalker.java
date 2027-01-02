@@ -586,7 +586,7 @@ public final class ContentWalker {
         if (found.isPresent()) {
             return found.get();
         }
-        Calculation kept = new Calculation(description, expression, type, this::behind, limits);
+        Calculation kept = new Calculation(description, expression, type, null, this::behind, limits);
         if (kept.lengths().size() > LARGEST_CHAIN || kept.depth() > LARGEST_CHAIN) {
             // Too long to be followed back to the lengths: the map must give them.
             return settled(kept);

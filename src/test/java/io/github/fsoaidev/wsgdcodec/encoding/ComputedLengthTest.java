@@ -385,6 +385,29 @@ class ComputedLengthTest {
     }
 
     /**
+     * A field that could give a size, but that no content measures here, gets the value of the map or its default. What
+     * a reader calculates from it must have a result too (FR-ENC-014).
+     *
+     * @param content content of the main type
+     * @param values the map, which does not give the field most of the time
+     * @param expected the bytes, or the failure
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+            uint8{ns=200} n; var uint8 w = n * 2; uint8 z; if (z) { uint8[n] a; } | | EVALUATION_FAILED -
+            uint8{ns=200} n; var uint8 w = n * 2; uint8 z; if (z) { uint8[n] a; } | n=null | EVALUATION_FAILED -
+            uint8{ns=200} n; var uint8 w = n * 2; uint8 z; if (z) { uint8[n] a; } | n=4 | 0400
+            uint8{ns=200} n; var uint8 w = n * 2; uint8 z; if (z) { uint8[n] a; } | z=1, a[0]=7 | 010107
+            uint8 n; var uint8 w = 1 / n; uint8 z; if (z) { uint8[n] a; } | | EVALUATION_FAILED -
+            uint8 n; uint8 x; set x = 1 / n; uint8 z; if (z) { uint8[n] a; } | | EVALUATION_FAILED -
+            uint8 n; var uint8 v = n + 255; var uint8 w = v + 1; uint8 z; if (z) { uint8[n] a; } | | EVALUATION_FAILED -
+            uint8 n; var uint8 v = n + 1; var uint8 w = v; uint8 z; if (z) { uint8[n] a; } | | 0000
+            """)
+    void calculatesFromTheDefaults(String content, String values, String expected) {
+        check("0", content, values, expected);
+    }
+
+    /**
      * Comparing the names stays in proportion to the description, even if types without a name hold each other many
      * times (QR-SEC-002, TH-01). The keys then tell nothing: the map must give the sizes.
      */

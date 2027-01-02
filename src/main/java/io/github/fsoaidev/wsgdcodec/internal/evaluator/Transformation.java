@@ -150,7 +150,7 @@ public final class Transformation {
             Function<Expression.Reference, Map.Entry<String, Object>> behind, LimitGuard limits) {
         isFloat = specifications.floatExpression().isPresent();
         Expression expression = specifications.floatExpression().or(specifications::integerExpression).orElseThrow();
-        calculation = new Calculation(description, expression, Optional.empty(), name -> {
+        calculation = new Calculation(description, expression, Optional.empty(), raw, name -> {
             if (isRaw(name)) {
                 return Map.entry(RAW, raw);
             }

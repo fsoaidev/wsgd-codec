@@ -21,7 +21,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.Expression;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -47,7 +47,13 @@ final class Calculation implements Pending {
     private final Map<String, Object> names = new HashMap<>();
 
     /** Lengths that it depends on. */
-    private final Set<Pending> lengths = new HashSet<>();
+    private final Set<Pending> lengths = new LinkedHashSet<>();
+
+    /** Value that changes apart from the lengths, or {@code null}. */
+    private final Pending own;
+
+    /** One of the other lengths, or {@code null}: they all have the same version. */
+    private final Pending shared;
 
     /** Calculates the expression. */
     private final ExpressionEvaluator evaluator;
@@ -76,15 +82,17 @@ final class Calculation implements Pending {
      * @param description what the messages of the description share
      * @param expression the expression
      * @param type type of the variable that receives the result, if there is one
+     * @param own value that changes apart from the lengths, or {@code null}
      * @param seen gives what the expression sees behind a name, or {@code null}
      * @param limits counts the work
      */
     Calculation(
-            PreparedDescription description, Expression expression, Optional<ResolvedType> type,
+            PreparedDescription description, Expression expression, Optional<ResolvedType> type, Pending own,
             Function<Expression.Reference, Map.Entry<String, Object>> seen, LimitGuard limits) {
         this.description = description;
         this.expression = expression;
         this.type = type;
+        this.own = own;
         this.evaluator = description.evaluator(this::value, limits);
         int deepest = 0;
         for (Expression.Reference reference : FieldNames.in(expression)) {
@@ -100,6 +108,7 @@ final class Calculation implements Pending {
             }
         }
         this.depth = deepest + 1;
+        this.shared = lengths.stream().filter(one -> one != own).findFirst().orElse(null);
     }
 
     /**
@@ -222,13 +231,13 @@ final class Calculation implements Pending {
     }
 
     /**
-     * Tells when a length changed for the last time.
+     * Tells when a length, or the value of its own, changed for the last time.
      *
      * @return a number that grows
      */
     @Override
     public long version() {
-        // An expression without any length never changes.
-        return lengths.isEmpty() ? 0 : lengths.iterator().next().version();
+        // Both only grow, so the sum tells each change. An expression without any length never changes.
+        return (shared == null ? 0 : shared.version()) + (own == null ? 0 : own.version());
     }
 }

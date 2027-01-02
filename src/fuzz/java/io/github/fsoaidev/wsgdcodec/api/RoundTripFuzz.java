@@ -151,7 +151,9 @@ class RoundTripFuzz {
     private static boolean isPaddingLost(EncodeException refusal, DecodeResult decoded) {
         return refusal.key().isPresent()
                 ? decoded.values().keySet().stream().noneMatch(key -> key.startsWith(refusal.key().get()))
-                : refusal.getMessage().contains("a header has at least");
+                : refusal.getMessage().contains("a header has at least")
+                // The same, if the size of the header depends on a condition.
+                || refusal.getMessage().contains("does not hold a whole header");
     }
 
     /**

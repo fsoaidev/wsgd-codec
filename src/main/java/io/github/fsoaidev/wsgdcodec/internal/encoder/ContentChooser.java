@@ -20,6 +20,7 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.FieldNames;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.OrderChange;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription.MainType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Selection;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.SwitchTable;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.Unsupported;
@@ -107,15 +108,17 @@ final class ContentChooser {
         long bits;
         Object seen;
         try {
-            ValueWriter writer = new ValueWriter(description, new LimitGuard(description.options())::countSteps);
-            if (header.type().isMadeOfBits()) {
-                bits = writer.bits(header.type(), value).bits() & -1L >>> Long.SIZE - header.type().bits();
+            LimitGuard limits = new LimitGuard(description.options());
+            ValueWriter writer = new ValueWriter(description, limits::countSteps);
+            ResolvedType type = description.transformed(header.type(), limits);
+            if (type.isMadeOfBits()) {
+                bits = writer.bits(type, value).bits() & -1L >>> Long.SIZE - type.bits();
             } else {
                 // Checked as it will be when it is written: a reader gets the same text.
-                writer.providedBytes(header.type(), value);
+                writer.providedBytes(type, value);
                 bits = 0;
             }
-            seen = writer.seen(header.type(), value, bits);
+            seen = writer.seen(type, value, bits);
         } catch (CodecFailure failure) {
             throw CodecFailure.because(failure.code(), failure.getMessage()).key(ReservedKeys.IDENTIFIER)
                     .location(failure.location().orElse(null)).build();

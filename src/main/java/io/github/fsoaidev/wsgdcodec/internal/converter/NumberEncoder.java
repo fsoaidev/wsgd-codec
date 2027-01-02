@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Finds the raw value of a number to write: the reverse of {@link NumberConverter}.
@@ -107,7 +108,8 @@ public final class NumberEncoder {
             throw MapValue.doesNotFit("the value is outside the bounds of the field");
         }
         return quantum instanceof Long && offset instanceof Long ? raw.longValue()
-                : nearest(type, raw.longValue(), exact(value), quantum, offset).longValue();
+                : nearest(type, raw.longValue(), exact(value),
+                        one -> NumberConverter.transform(one, quantum, offset).doubleValue()).longValue();
     }
 
     /**
@@ -129,7 +131,45 @@ public final class NumberEncoder {
         BigDecimal raw = exact(value).subtract(exact(offset)).divide(exact(quantum), MathContext.DECIMAL128);
         // Each one rounds once: a float64 rounded to a float32 could be rounded twice.
         double rounded = fitted(type, 0, type.bits() == Float.SIZE ? raw.floatValue() : raw.doubleValue());
-        return nearest(type, rounded, exact(value), quantum, offset).doubleValue();
+        return nearest(type, rounded, exact(value),
+                one -> NumberConverter.transform(one, quantum, offset).doubleValue()).doubleValue();
+    }
+
+    /**
+     * Gives the number that the map holds.
+     *
+     * @param value value of the map
+     * @param isInteger true if the field is decoded as an integer: a float would show a mistake of the caller
+     * @return a {@code BigInteger} or a {@code Double}
+     */
+    public static Number wanted(Object value, boolean isInteger) {
+        return isInteger ? MapValue.integer(value) : MapValue.number(value);
+    }
+
+    /**
+     * Finds the raw value nearest to the one that a linear transformation needs.
+     *
+     * @param type an integer or a float
+     * @param raw the raw value needed, which the type may not hold
+     * @param value value of the map, which is finite
+     * @param isInteger true if the transformation gives integers
+     * @param read gives the value that a reader gets, or NaN if it gets none
+     * @return the raw value
+     */
+    public static Number nearestRaw(
+            BasicType type, BigDecimal raw, Number value, boolean isInteger, ToDoubleFunction<Number> read) {
+        if (type.isInteger()) {
+            BigInteger whole = raw.setScale(0, RoundingMode.HALF_EVEN).toBigIntegerExact();
+            if (whole.bitLength() >= Long.SIZE || !type.canHold(whole.longValue())) {
+                throw MapValue.doesNotFit("the value is outside the bounds of the field");
+            }
+            return isInteger ? (Number) whole.longValue() : nearest(type, whole.longValue(), exact(value), read);
+        }
+        double rounded = fitted(type, 0, type.bits() == Float.SIZE ? raw.floatValue() : raw.doubleValue());
+        Number found = nearest(type, rounded, exact(value), read);
+        // Two floats are 0: the reader must get the sign of the map.
+        return found.doubleValue() == 0 && Double.compare(read.applyAsDouble(-0.0), value.doubleValue()) == 0
+                ? (Number) (-0.0) : found;
     }
 
     /**
@@ -138,18 +178,18 @@ public final class NumberEncoder {
      * @param type an integer or a float
      * @param start the raw value found by the exact calculation
      * @param wanted value of the map
-     * @param quantum the quantum
-     * @param offset the offset
+     * @param read gives the value that a reader gets, or NaN if it gets none
      * @return the best raw value
      */
-    private static Number nearest(BasicType type, Number start, BigDecimal wanted, Number quantum, Number offset) {
+    private static Number nearest(
+            BasicType type, Number start, BigDecimal wanted, ToDoubleFunction<Number> read) {
         Number best = start;
-        BigDecimal distance = distance(start, wanted, quantum, offset);
+        BigDecimal distance = distance(start, wanted, read);
         for (int direction = -1; direction <= 1; direction += 2) {
             Number next = start;
             for (int count = 0; count < TRIED_NEIGHBOURS && distance.signum() != 0; count++) {
                 next = neighbour(type, next, direction);
-                BigDecimal found = distance(next, wanted, quantum, offset);
+                BigDecimal found = distance(next, wanted, read);
                 if (found.compareTo(distance) < 0) {
                     best = next;
                     distance = found;
@@ -183,14 +223,13 @@ public final class NumberEncoder {
      *
      * @param raw a raw value
      * @param wanted value of the map
-     * @param quantum the quantum
-     * @param offset the offset
+     * @param reader gives the value that a reader gets, or NaN if it gets none
      * @return the distance
      */
-    private static BigDecimal distance(Number raw, BigDecimal wanted, Number quantum, Number offset) {
-        double read = NumberConverter.transform(raw, quantum, offset).doubleValue();
+    private static BigDecimal distance(Number raw, BigDecimal wanted, ToDoubleFunction<Number> reader) {
+        double read = reader.applyAsDouble(raw);
         // A result that overflows for the reader is farther than any other.
-        BigDecimal value = Double.isInfinite(read) ? FARTHEST.multiply(new BigDecimal(Math.signum(read)))
+        BigDecimal value = !Double.isFinite(read) ? FARTHEST.multiply(new BigDecimal(read < 0 ? -1 : 1))
                 : new BigDecimal(read);
         return value.subtract(wanted).abs();
     }
@@ -216,7 +255,7 @@ public final class NumberEncoder {
      * @param number a {@code BigInteger}, a {@code Long} or a finite {@code Double}
      * @return the same value
      */
-    private static BigDecimal exact(Number number) {
+    public static BigDecimal exact(Number number) {
         return switch (number) {
             case BigInteger integer -> new BigDecimal(integer);
             case Long integer -> BigDecimal.valueOf(integer);

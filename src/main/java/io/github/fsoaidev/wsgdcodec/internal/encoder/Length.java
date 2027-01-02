@@ -386,12 +386,16 @@ final class Length {
         }
         Set<Long> found = new LinkedHashSet<>();
         Inverse.Solutions solutions = Inverse.solve(measure.size(), view, measure.preferred());
-        if (solutions.isComplete()) {
-            for (Object value : solutions.values()) {
-                view.bitsOf(value).ifPresent(found::add);
-            }
+        boolean isComplete = solutions.isComplete();
+        for (Object value : solutions.values()) {
+            LengthValue.Found some = view.bitsOf(value);
+            found.addAll(some.bits());
+            isComplete = isComplete && some.isComplete();
+        }
+        if (isComplete) {
             return found;
         }
+        found.clear();
         if (type.bits() > LARGEST_TRIED) {
             return null;
         }

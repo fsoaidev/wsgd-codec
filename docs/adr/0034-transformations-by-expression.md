@@ -89,6 +89,7 @@ against the ranges.
 | Other form of the table, one candidate gives exactly the value | This one |
 | No raw value gives it, or none that the type can hold | `VALUE_DOES_NOT_FIT` |
 | Several raw values give it, or the form is not in the table | `NOT_ENCODABLE` |
+| A field of 6 bits at most, whatever the form | Every raw value is tried, as for a length ([ADR 0033](0033-sizes-from-the-content.md)) |
 | No value in the map, or `null` | The no-statement value, or raw 0, as for any field ([ADR 0016](0016-default-value-zero.md)) |
 
 | Description | Map | Byte |
@@ -99,7 +100,16 @@ against the ranges.
 | `uint8{tei=this / 10} a` | `a=3` | `NOT_ENCODABLE`: 30 to 39 all give 3 |
 | `uint8{tei=7} a` | `a=7` | `NOT_ENCODABLE` |
 
-A warning at load tells that a transformation cannot always be undone. Priorities are those of
+In an array, the expression sees the fields met before the first element, as in WSGD. It never sees an element of
+its own array.
+
+Limits of the library, each one with `UNSUPPORTED_CONSTRUCT`: an index that depends on `this`, and, when encoding,
+an identifier whose transformation uses another field. This field is not written yet when `@id` chooses the message.
+
+A float divided by 0 stops the message, as in any expression (ADR 0028), while WSGD shows an infinite value. So does a
+result beyond 64 bits, while WSGD keeps its lowest bits.
+
+A warning at load, `TRANSFORMATION_NOT_INVERTIBLE`, tells that a transformation cannot always be undone. Priorities are those of
 [ADR 0028](0028-expressions.md): `this * 3 / 2` is `this * (3 / 2)`, which is `this`.
 
 An expression that uses another field takes the value written for it. If this field is a length that is

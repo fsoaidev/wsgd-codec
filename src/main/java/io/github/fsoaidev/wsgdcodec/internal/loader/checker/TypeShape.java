@@ -19,6 +19,7 @@ import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Extent;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * What the checks need to know about a type, once its aliases are followed.
@@ -29,14 +30,17 @@ import java.util.Optional;
  * @param bits size, or 0 if it is not fixed
  * @param hasArgument true if an alias already gives the size, or the value of the switch
  * @param dimensions dimensions of the array that an alias names, none otherwise (AMB-34)
+ * @param transformations specifications that already transform the values of an alias: {@code q}, {@code o},
+ *     {@code tei} or {@code tef}
  */
 record TypeShape(
         Category category, String root, Optional<BasicType> basic, int bits, boolean hasArgument,
-        List<Extent> dimensions) {
+        List<Extent> dimensions, Set<String> transformations) {
 
-    /** Copies the list. */
+    /** Copies the lists. */
     TypeShape {
         dimensions = List.copyOf(dimensions);
+        transformations = Set.copyOf(transformations);
     }
 
     /**
@@ -71,7 +75,7 @@ record TypeShape(
      * @return its shape
      */
     static TypeShape of(String name, BasicType type) {
-        return new TypeShape(Category.BASIC, name, Optional.of(type), type.bits(), false, List.of());
+        return new TypeShape(Category.BASIC, name, Optional.of(type), type.bits(), false, List.of(), Set.of());
     }
 
     /**
@@ -83,7 +87,7 @@ record TypeShape(
      * @return its shape
      */
     static TypeShape of(Category category, String name, int bits) {
-        return new TypeShape(category, name, Optional.empty(), bits, false, List.of());
+        return new TypeShape(category, name, Optional.empty(), bits, false, List.of(), Set.of());
     }
 
     /**
@@ -92,7 +96,7 @@ record TypeShape(
      * @return the shape of the alias
      */
     TypeShape withArgument() {
-        return new TypeShape(category, root, basic, bits, true, dimensions);
+        return new TypeShape(category, root, basic, bits, true, dimensions, transformations);
     }
 
     /**
@@ -102,7 +106,17 @@ record TypeShape(
      * @return the shape of the alias
      */
     TypeShape withDimensions(List<Extent> all) {
-        return new TypeShape(category, root, basic, bits, hasArgument, all);
+        return new TypeShape(category, root, basic, bits, hasArgument, all, transformations);
+    }
+
+    /**
+     * Describes an alias that transforms the values of this type.
+     *
+     * @param all specifications that transform them, those of this type included
+     * @return the shape of the alias
+     */
+    TypeShape withTransformations(Set<String> all) {
+        return new TypeShape(category, root, basic, bits, hasArgument, dimensions, all);
     }
 
     /**

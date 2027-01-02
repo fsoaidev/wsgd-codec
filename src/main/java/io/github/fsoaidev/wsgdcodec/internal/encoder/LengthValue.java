@@ -21,6 +21,7 @@ import io.github.fsoaidev.wsgdcodec.internal.evaluator.Pending;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PlainValues;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.PreparedDescription;
 import io.github.fsoaidev.wsgdcodec.internal.evaluator.ResolvedType;
+import io.github.fsoaidev.wsgdcodec.internal.evaluator.Transformation;
 import io.github.fsoaidev.wsgdcodec.internal.failure.CodecFailure;
 import io.github.fsoaidev.wsgdcodec.internal.model.BasicType;
 import io.github.fsoaidev.wsgdcodec.internal.model.Specifications;
@@ -94,12 +95,46 @@ final class LengthValue implements Pending {
     }
 
     /**
+     * Bits that give a value.
+     *
+     * @param bits the bits of the length, which another reader may refuse
+     * @param isComplete false if others may give it
+     */
+    record Found(List<Long> bits, boolean isComplete) {
+
+        /** Copies the list. */
+        Found {
+            bits = List.copyOf(bits);
+        }
+    }
+
+    /**
      * Finds the bits that this reader takes for a value.
+     *
+     * @param value a {@code Long} or a {@code Double}
+     * @return the bits that the length can have
+     */
+    Found bitsOf(Object value) {
+        if (type.transformation().isEmpty()) {
+            return new Found(plainBitsOf(value).stream().toList(), true);
+        }
+        BasicType basic = type.basic().orElseThrow();
+        Transformation.Candidates candidates = type.transformation().get()
+                .candidates(basic, PlainValues.comparable(value));
+        List<Number> raws = new ArrayList<>(candidates.raws());
+        type.specifications().noStatement().map(PlainValues::number).ifPresent(raws::add);
+        long mask = -1L >>> Long.SIZE - type.bits();
+        return new Found(raws.stream().map(one -> turned(NumberEncoder.bits(basic, one) & mask)).distinct()
+                .filter(one -> isValue(one, value)).filter(length::canBe).toList(), candidates.isComplete());
+    }
+
+    /**
+     * Finds the bits that this reader takes for a value, without any expression in the type.
      *
      * @param value a {@code Long} or a {@code Double}
      * @return the bits of the length, or empty if it cannot hold this value
      */
-    Optional<Long> bitsOf(Object value) {
+    private Optional<Long> plainBitsOf(Object value) {
         List<Long> candidates = new ArrayList<>();
         Specifications specifications = type.specifications();
         BasicType basic = type.basic().orElse(null);

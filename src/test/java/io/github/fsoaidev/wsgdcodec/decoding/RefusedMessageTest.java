@@ -68,11 +68,8 @@ class RefusedMessageTest {
             if (print("x") == "x") { } | @8 | a function
             if (a == system::bits) { } | @8 | the calculation of this constant
             call nothing (); | @8 | 'call'
-            uint8{tei=this} b; | b@8 | a transformation
-            uint8{tef=this} b; | b@8 | a transformation
             uint8{ns=to_integer("1")} b; | b@16 | a value
             string{decoder=decoder_utf8}(2) b; | b@8 | a decoder
-            bitfield8 { uint4{tei=this} c; } b; | b@16 | a transformation
             uint8{q=to_integer("1")} b; | b@16 | a value
             uint8{o=to_integer("1")} b; | b@16 | a value
             uint8{min=to_integer("1")} b; | b@16 | a value

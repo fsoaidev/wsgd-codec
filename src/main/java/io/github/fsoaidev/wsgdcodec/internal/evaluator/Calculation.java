@@ -228,6 +228,7 @@ final class Calculation implements Pending {
      */
     @Override
     public long version() {
-        return lengths.iterator().next().version();
+        // An expression without any length never changes.
+        return lengths.isEmpty() ? 0 : lengths.iterator().next().version();
     }
 }

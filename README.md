@@ -203,7 +203,6 @@ a condition uses a length before the content that it measures, the map must give
 
 ### What this version does not handle yet
 
-- Transformations with `tei` and `tef`
 - Functions, position commands and decoders
 
 Such a construct gives a `WARNING` when loading. An operation that reaches it fails

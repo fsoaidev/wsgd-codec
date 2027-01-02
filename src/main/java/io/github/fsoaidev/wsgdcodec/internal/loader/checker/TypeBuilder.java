@@ -190,8 +190,8 @@ final class TypeBuilder {
     private Checked build(TypeUseContext syntax, TypeShape shape) {
         Optional<Extent> argument = Optional.ofNullable(syntax.typeArgument())
                 .map(one -> argument(one, shape));
-        Specifications specifications =
-                new SpecificationsBuilder(expressions, remarks, shape).build(syntax.attributes());
+        SpecificationsBuilder builder = new SpecificationsBuilder(expressions, remarks, shape);
+        Specifications specifications = builder.build(syntax.attributes());
         // Those of the alias come first, and change the fastest: its array is read whole for each element (AMB-34).
         List<Extent> dimensions = new ArrayList<>(shape.dimensions());
         dimensions.addAll(dimensions(syntax.dimension()));
@@ -203,7 +203,8 @@ final class TypeBuilder {
                     .limit(Limit.TEXT_NESTING).location(expressions.locate(syntax)).build();
         }
         return new Checked(
-                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications, dimensions), shape);
+                new FieldType.Named(syntax.IDENTIFIER().getText(), argument, specifications, dimensions),
+                shape.withTransformations(builder.transformations()));
     }
 
     /**

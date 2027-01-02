@@ -814,7 +814,7 @@ public final class ContentWalker {
     private ResolvedType variableType(Statement.Variable variable) {
         ResolvedType type = description.types().resolve(variable.type(), variable.location());
         refuseLater(type.specifications());
-        return type;
+        return transformed(type);
     }
 
     /**
@@ -865,7 +865,8 @@ public final class ContentWalker {
      * @param type the same type, once its aliases are followed
      */
     private void field(FieldType written, ResolvedType type) {
-        Optional<Sizes> found = sizes(written, type, true);
+        // Before the first element: the expression does not see the elements of its own array, as in WSGD.
+        Optional<Sizes> found = sizes(written, transformed(type), true);
         if (found.isEmpty()) {
             return;
         }
@@ -1136,9 +1137,6 @@ public final class ContentWalker {
      * @param specifications specifications of a field
      */
     private static void refuseLater(Specifications specifications) {
-        if (specifications.integerExpression().isPresent() || specifications.floatExpression().isPresent()) {
-            throw Unsupported.construct("a transformation that must be calculated");
-        }
         if (specifications.decoder().isPresent()) {
             throw Unsupported.construct("a decoder");
         }
@@ -1159,6 +1157,16 @@ public final class ContentWalker {
         } else {
             keep(type, handler.value(type, order()));
         }
+    }
+
+    /**
+     * Prepares the transformation of a field, with the values met so far.
+     *
+     * @param type type of the field
+     * @return the type, ready to convert values
+     */
+    private ResolvedType transformed(ResolvedType type) {
+        return handler.hasMessage() ? description.transformed(type, this::behind, limits) : type;
     }
 
     /**
@@ -1235,7 +1243,8 @@ public final class ContentWalker {
      * @param member the member: a number, a boolean of one bit or an enum
      */
     private void member(Statement.Field member) {
-        ResolvedType type = description.types().resolve(member.type(), member.location()).asMember();
+        ResolvedType type = transformed(
+                description.types().resolve(member.type(), member.location()).asMember());
         refuseLater(type.specifications());
         if (member.name().isEmpty()) {
             keep(type, handler.member(type));

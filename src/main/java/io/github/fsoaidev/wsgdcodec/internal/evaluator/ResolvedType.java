@@ -32,6 +32,7 @@ import java.util.stream.Stream;
  * @param argument size, or value given to a switch
  * @param specifications specifications of the field and of its aliases
  * @param isMember true for a member of a bitfield, where an enum has no sign (AMB-38)
+ * @param transformation what {@code tei} or {@code tef} does at the place of the field, once a message reaches it
  */
 public record ResolvedType(
         String name,
@@ -39,7 +40,8 @@ public record ResolvedType(
         Optional<TypeDefinition> definition,
         Optional<Extent> argument,
         Specifications specifications,
-        boolean isMember) {
+        boolean isMember,
+        Optional<Transformation> transformation) {
 
     /** Basic type of the texts that also end with the line. */
     private static final String LINE_TYPE = "string_nl";
@@ -57,7 +59,7 @@ public record ResolvedType(
      * @return the type
      */
     public static ResolvedType of(String name, Optional<BasicType> basic, Optional<TypeDefinition> definition) {
-        return new ResolvedType(name, basic, definition, Optional.empty(), NONE, false);
+        return new ResolvedType(name, basic, definition, Optional.empty(), NONE, false, Optional.empty());
     }
 
     /**
@@ -117,7 +119,7 @@ public record ResolvedType(
                 added.floatExpression().or(specifications::floatExpression),
                 Stream.concat(specifications.bounds().stream(), added.bounds().stream()).toList(),
                 added.byteOrder().or(specifications::byteOrder),
-                added.decoder().or(specifications::decoder)), isMember);
+                added.decoder().or(specifications::decoder)), isMember, Optional.empty());
     }
 
     /**
@@ -126,6 +128,16 @@ public record ResolvedType(
      * @return the new type
      */
     ResolvedType asMember() {
-        return new ResolvedType(name, basic, definition, argument, specifications, true);
+        return new ResolvedType(name, basic, definition, argument, specifications, true, transformation);
+    }
+
+    /**
+     * Gives to this type the transformation of one field, with what its expression sees there.
+     *
+     * @param one the transformation
+     * @return the same type with it
+     */
+    ResolvedType transformedBy(Transformation one) {
+        return new ResolvedType(name, basic, definition, argument, specifications, isMember, Optional.of(one));
     }
 }

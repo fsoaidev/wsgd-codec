@@ -439,9 +439,9 @@ class TotalLengthEncodingTest {
     @Test
     void namesTheConstructThatHidesTheLength() {
         WsgdCodec codec = codec("Body", "size", "struct Header { uint8 kind; uint8 size; }"
-                + " struct Body { uint8 a; struct { uint8{tei=this} b; } c; }");
+                + " struct Body { uint8 a; struct { string{decoder=decoder_utf8}(1) b; } c; }");
         EncodeException error = assertThrows(EncodeException.class, () -> Message.encode(codec, "a=1"));
-        assertEquals("a transformation that must be calculated is not supported yet", error.getMessage());
+        assertEquals("a decoder is not supported yet", error.getMessage());
         assertEquals("c.b@8", error.key().orElseThrow() + "@" + error.bitOffset().orElseThrow());
         assertTrue(error.location().isPresent());
         WsgdCodec unnamed = codec("Body", "size", "struct Header { uint8 kind; uint8 size; }"

@@ -25,6 +25,10 @@ from one minor version to the next.
 - When encoding, contents that go up to the end of the message. If a reader would not stop where such a content
   ends, encoding fails with `LENGTH_INCONSISTENT`. Two arrays without a name in one structure share their keys:
   encoding an open one fails with `UNSUPPORTED_CONSTRUCT`.
+- Transformations by an expression, `tei` and `tef`, in both directions. `tei` gives a `Long` and `tef` a
+  `Double`. When encoding, the library writes the only raw value that gives the value of the map. If several
+  raw values may give it, encoding fails with `NOT_ENCODABLE`. The new diagnostic code
+  `TRANSFORMATION_NOT_INVERTIBLE` tells it when the description is loaded.
 
 ### Changed
 
@@ -43,6 +47,8 @@ from one minor version to the next.
 - When the description has sizes to compute, a key whose index is beyond the limit on elements fails at once with
   `LIMIT_EXCEEDED`.
 - A constant size that is negative or is not an integer is refused when the description is loaded.
+- Two transformations of one value are refused when the description is loaded: `tei` with `tef`, or one of them
+  with `q` or `o`, those of an alias included.
 
 ### Fixed
 

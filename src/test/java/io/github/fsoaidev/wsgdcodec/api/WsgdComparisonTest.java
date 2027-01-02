@@ -74,7 +74,9 @@ class WsgdComparisonTest {
     /** Cases whose map does not give the same bytes back: the line ends (AMB-06), and others. */
     private static final Pattern ONE_WAY = Pattern.compile("AMB-06_line_ends|AMB-01_.*"
             // One name for two values (AMB-58), no value for the identifier (ADR 0032), and two identifiers.
-            + "|F-20_same_name_.*|AMB-16_identifier_is_no_statement|AMB-54_two_fields");
+            + "|F-20_same_name_.*|AMB-16_identifier_is_no_statement|AMB-54_two_fields"
+            // Several raw values can give the same value (ADR 0034).
+            + "|mix_tei_constant|F-15_(comparison|tef_condition|this_twice|without_this)");
 
     /** Number of digits that WSGD shows for a float. */
     private static final MathContext SHOWN_DIGITS = new MathContext(6);
@@ -385,8 +387,8 @@ class WsgdComparisonTest {
                 .map(line -> line.split(";")[1]).toList();
         assertEquals(Stream.of(cases().map(Case::name), pending.stream(), observed.stream())
                 .flatMap(names -> names).sorted().toList(), files.stream().sorted().toList());
-        assertEquals(1009, cases().count());
-        assertEquals(186, pending.size());
-        assertEquals(1235, observed.size());
+        assertEquals(1090, cases().count());
+        assertEquals(133, pending.size());
+        assertEquals(1207, observed.size());
     }
 }
